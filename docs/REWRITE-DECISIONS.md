@@ -1,88 +1,77 @@
 # Rewrite Decisions -- texel
 
-A full rewrite of [free-tex-packer](https://github.com/odrick/free-tex-packer) v0.6.7 to Bun 1.5 + TypeScript + React 19. Not a fork -- fresh git init, no upstream tracking, MIT license preserved.
+A full rewrite of [free-tex-packer](https://github.com/odrick/free-tex-packer), not a fork. The current web UI uses Svelte 5 + Vite; Bun remains the script runner, logic test runner, TS linter/formatter, and CLI compiler. Electron is removed and the license remains MIT.
 
-## Key decisions
+## Current decisions
 
-| Decision                 | Choice                                                     | Why                                                                                                                 |
-| ------------------------ | ---------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------- |
-| **Fork vs fresh repo**   | Fresh `git init` at `E:\Repos\texel`                       | Clean break from upstream; no accidental PR affordances; can add upstream remote later if needed                    |
-| **Runtime**              | Bun 1.5+ (from Node.js + Webpack + Babel)                  | Native TS, bundler, test runner, linter, formatter -- one tool replaces five                                        |
-| **Language**             | TypeScript strict (TS 7.1 via `bun check`)                 | Type safety for the packing algorithms; AOT compiler uses types for faster code                                     |
-| **UI framework**         | React 19 (from React 16.8)                                 | `createRoot` instead of `ReactDOM.render`; `createRef` instead of string refs; modern concurrent features available |
-| **Build system**         | `bun build` via `scripts/build.ts` (from Webpack 5)        | Zero-config bundling; no babel-loader, no copy-webpack-plugin                                                       |
-| **Dev server**           | `Bun.serve` via `scripts/dev.ts` (from webpack-dev-server) | Built-in, no extra dependency                                                                                       |
-| **Tests**                | `bun:test` (from `node:test`)                              | Compatible API, faster, integrated with Bun toolchain                                                               |
-| **Desktop**              | Electron **removed** -- web-only                           | User decision; simplifies stack, removes 9 platform files + electron/ directory                                     |
-| **CLI**                  | `bun compile` AOT target at `src/cli/index.ts`             | Demonstrates Bun 1.5 AOT compilation; native standalone executable (76.5 MB)                                        |
-| **Platform abstraction** | `src/client/platform/index.ts` re-exports from `./web/`    | Keeps the abstraction layer for potential future platforms; Electron impl deleted                                   |
+| Area          | Decision                                           | Contract                                                                                          |
+| ------------- | -------------------------------------------------- | ------------------------------------------------------------------------------------------------- |
+| Repository    | Fresh rewrite with no upstream tracking            | Keep packing and export behavior independent of the original UI implementation                    |
+| Runtime       | Bun                                                | Run scripts, tests, lint/format, and `bun compile` through Bun                                    |
+| UI            | Svelte 5 runes with client-only mounting           | Use Vite and `@sveltejs/vite-plugin-svelte`; do not add SvelteKit for this SPA                    |
+| Build and dev | Vite                                               | Preserve the HTML shell, static asset URLs, and `static/js/index.js` output contract              |
+| State         | `APP` singleton plus `Observer` event bus          | Preserve event names, payloads, debounce timing, and live canvas payloads during UI work          |
+| Type checking | Strict TypeScript with Bun and svelte-check        | Treat `.svelte` diagnostics as part of the required gate                                          |
+| Tests         | `bun:test` plus browser DOM probes                 | Unit tests cover logic; UI changes also need interaction, canvas, persistence, and console probes |
+| Desktop       | Web-only                                           | Do not reintroduce Electron dependencies into the client or CLI                                   |
+| CLI           | AOT compile from `src/cli/index.ts`                | Keep framework-independent client logic reusable by the CLI                                       |
+| Platform      | `src/client/platform/index.ts` re-exports `./web/` | Add platform methods at the abstraction layer, not in callers                                     |
 
-## What was lost by removing Electron
+## Current architecture
 
-| Capability                   | Electron had                                                   | Web has now                                         | Impact                                                     |
-| ---------------------------- | -------------------------------------------------------------- | --------------------------------------------------- | ---------------------------------------------------------- |
-| **Folder watching**          | `chokidar` watches image folders, auto-reloads on disk changes | None -- files loaded once via `<input>`/drag-drop   | **High** -- users must re-add files after external changes |
-| **Direct disk read**         | Reads images from absolute paths, no re-upload each session    | Browser File API -- user re-picks files every visit | **High** -- workflow friction                              |
-| **Direct disk write**        | Writes exported files straight into a chosen directory         | ZIP download via `file-saver` + `jszip`             | **Medium** -- extra unzip step                             |
-| **Project save/load**        | `.ftpp` files on disk with recent projects menu                | No persistence at all (`Project.ts` is a stub)      | **High** -- work lost on page reload                       |
-| **TinyPNG compression**      | Calls TinyPNG API from main process with stored key            | No-op stub (`Tinifyer.ts` returns image unchanged)  | **Low** -- could be added via browser `fetch`              |
-| **Native menus**             | OS-level File/Edit/Tools menus with keyboard shortcuts         | None                                                | **Low** -- HTML/CSS menu bar possible                      |
-| **Auto-updater**             | `electron-updater` checks for new releases                     | N/A (web is always latest)                          | **None**                                                   |
-| **`.ftpp` file association** | Double-click project file to open                              | N/A                                                 | **Low**                                                    |
-
-### What could be recovered on the web
-
-- **TinyPNG**: call their HTTP API directly from browser with `fetch` + user-supplied key
-- **Project persistence**: `localStorage`/`IndexedDB` or File System Access API (`showSaveFilePicker`)
-- **Direct disk write**: File System Access API (`showSaveFilePicker`) -- Chromium only
-- **Folder access**: File System Access API (`showDirectoryPicker`) -- Chromium only, no true file watcher
-
-## Architecture
-
-```
+```text
 src/
-  cli/index.ts              CLI entry (bun compile AOT target, skeleton)
+  cli/                     Headless CLI, canvas shims, PNG/JPEG codecs
   client/
-    index.ts                Web entry point (React 19 createRoot)
-    APP.ts                  Main singleton (images, packOptions, packResult)
-    PackProcessor.ts        Packing orchestration (trim, detect identical, multi-packer)
-    Observer.ts             Global event bus (eventemitter3)
-    types.ts                Shared interfaces (IPackedRect, IPackOptions, etc.)
-    math/Rect.ts            Rectangle geometry
-    packers/                Packer, MaxRectsBin, MaxRectsPacker, OptimalPacker
-    exporters/              Mustache template engine + 15 export formats
-    filters/                Filter, Grayscale, Mask
-    splitters/              Grid, JsonArray, JsonHash, Spine, UIKit, XML
-    platform/
-      index.ts              Re-exports from ./web/
-      web/                  Controller, Downloader, FileSystem, Project, Tinifyer (stubs)
-    ui/                     14 React 19 components (.tsx)
-    utils/                  I18, Storage, ajax, Trimmer, TextureRenderer, loaders
-    resources/              Static assets (templates, localization, css, images)
+    index.ts               Svelte mount/unmount entry
+    APP.ts                 Pack/export orchestration singleton
+    Observer.ts            Global event names and eventemitter3 bus
+    PackProcessor.ts       Packing orchestration shared with CLI
+    packers/               Packing implementations and lookup registry
+    exporters/             Export definitions, formatters, template loading
+    filters/               Image filters and lookup registry
+    splitters/             Sheet splitters and lookup registry
+    platform/              Web platform abstraction
+    ui/                    Svelte components and shared UI types
+    utils/                 Storage, loaders, trimming, texture rendering
+    resources/             HTML shell, global CSS, templates, static images
 scripts/
-  build.ts                  Production build (bun build + copy assets)
-  dev.ts                    Dev server (Bun.serve on :4000)
+  build.ts                 Vite production build and bundle reporting
+  dev.ts                   Vite development server with HMR
 test/
-  exporters.test.ts         Snapshot tests for all exporter templates
-  locales.test.ts           Localization consistency checks
+  exporters.test.ts        Exporter snapshot tests
+vite.config.ts             Svelte plugin, HTML transform, aliases, defines
+svelte.config.js           Root preprocessing configuration for svelte-check
 ```
 
-## Verification results
+## UI work contracts
 
-| Gate                           | Result                                    |
-| ------------------------------ | ----------------------------------------- |
-| `bun check --no-script`        | 0 errors in 61 files                      |
-| `bun lint --no-script`         | 0 errors, 29 warnings (style suggestions) |
-| `bun fmt --no-script --check`  | All 74 files formatted                    |
-| `bun test test/`               | 45 pass, 0 fail (2355 assertions)         |
-| `bun run build`                | 541 KB bundle + 2037 KB sourcemap         |
-| `bun compile src/cli/index.ts` | 76.5 MB native executable, runs correctly |
+- Keep `APP.ts`, `Observer.ts`, packers, exporters, filters, splitters, `TextureRenderer`, `Trimmer`, and `src/cli/` unchanged during a UI-only redesign.
+- Preserve canvas rotation, trimming, hit-testing, selection, input commit timing, localStorage keys, and exporter template loading unless a separately tested behavior change is intended.
+- Keep global CSS and static asset paths synchronized with the HTML shell and Vite config; do not edit generated `dist/` output.
+- Use runes for component-local state, but do not silently replace the existing Observer contracts with a new global store.
+- Validate Svelte template edits with `svelte-check` and DOM probes because formatting can alter whitespace text nodes.
 
-## Builders used
+## Initial decisions retained as history
 
-8 parallel builder agents across 2 waves:
+The first pass used React and Bun's built-in bundler/server. Those choices were superseded by Svelte 5 and Vite when the UI needed component tooling and HMR; they are not current architecture.
 
-- Wave 1 (6 builders): core-utils, packers, exporters-filters, splitters, image-utils, platform-core
-- Wave 2 (2 builders): ui (14 components), entry-tests (entry point + 2 test files)
+| Initial decision                   | Current status                                   |
+| ---------------------------------- | ------------------------------------------------ |
+| Fresh repository instead of a fork | Still current                                    |
+| Bun runtime and `bun:test`         | Still current                                    |
+| Strict TypeScript                  | Still current; svelte-check added for components |
+| React class components             | Superseded by Svelte 5 components                |
+| `Bun.build` production bundling    | Superseded by Vite build                         |
+| `Bun.serve` development server     | Superseded by Vite dev server with HMR           |
+| Electron removal                   | Still current                                    |
+| `bun compile` CLI                  | Still current                                    |
+| Web platform abstraction           | Still current                                    |
 
-Each builder verified with `bun check --no-script` before reporting. Packers and splitters builders also ran differential runtime tests against the original JS (103 and 34 checks respectively, 0 failures).
+## Verification contract
+
+- Run `bun run check` after source, tooling, or documentation-command changes.
+- Run `bun run build` after changing Vite, the HTML shell, static paths, or client dependencies.
+- Run `bun run build:cli` after changing shared client logic or CLI inputs.
+- Use browser probes for UI behavior; a green unit-test run does not prove canvas, event timing, persistence, or layout parity.
+- Record current measurements in a task report rather than in this decision record so the document does not become a stale dashboard.

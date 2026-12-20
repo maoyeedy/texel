@@ -1,16 +1,36 @@
 import listJson from "./list.json";
 import appInfo from "../../../package.json";
 import { GET } from "../utils/ajax.ts";
-import mustache from "mustache";
-import wax from "@jvitela/mustache-wax";
 import formatters from "./formatters.ts";
 import type { IExporterDef, IExporterTemplateData, IPackedRect, IPackOptions } from "../types.ts";
 
-wax(mustache);
-
-mustache.Formatters = formatters;
+type MustacheStatic = (typeof import("mustache"))["default"];
 
 const list = listJson as IExporterDef[];
+
+let mustachePromise: Promise<MustacheStatic> | null = null;
+
+/**
+ * Loads mustache and mustache-wax on demand, then applies the shared setup
+ * (wax formatters and the exporter formatters) exactly once. The result is
+ * cached, so concurrent callers share one chunk load. A rejected load resets
+ * the cache so a transient chunk failure can be retried by the next call.
+ */
+function loadMustache(): Promise<MustacheStatic> {
+  if (!mustachePromise) {
+    const pending = Promise.all([import("mustache"), import("@jvitela/mustache-wax")]).then(([mustacheModule, waxModule]) => {
+      const mustache = mustacheModule.default;
+      waxModule.default(mustache);
+      mustache.Formatters = formatters;
+      return mustache;
+    });
+    mustachePromise = pending;
+    pending.catch(() => {
+      if (mustachePromise === pending) mustachePromise = null;
+    });
+  }
+  return mustachePromise;
+}
 
 /** Pack options augmented with computed fields for template rendering. */
 interface IPreparedConfig extends IPackOptions {
@@ -121,32 +141,41 @@ function prepareData(data: IPackedRect[], options: IPackOptions): { rects: IPack
  * @returns The rendered output string.
  */
 function startExporter(exporter: IExporterDef, data: IPackedRect[], options: IPackOptions): Promise<string> {
-  return new Promise((resolve, reject) => {
-    const { rects, config } = prepareData(data, options);
-    const renderOptions: IExporterTemplateData = {
-      rects: rects,
-      config: config,
-      appInfo: appInfo as unknown as IExporterTemplateData["appInfo"],
-    };
+  return loadMustache().then(
+    (mustache) =>
+      new Promise<string>((resolve, reject) => {
+        const { rects, config } = prepareData(data, options);
+        const renderOptions: IExporterTemplateData = {
+          rects: rects,
+          config: config,
+          appInfo: appInfo as unknown as IExporterTemplateData["appInfo"],
+        };
 
-    if (exporter.content) {
-      finishExporter(exporter, renderOptions, resolve, reject);
-      return;
-    }
+        if (exporter.content) {
+          finishExporter(mustache, exporter, renderOptions, resolve, reject);
+          return;
+        }
 
-    GET(
-      "static/exporters/" + exporter.template,
-      null,
-      (template: string) => {
-        exporter.content = template;
-        finishExporter(exporter, renderOptions, resolve, reject);
-      },
-      () => reject(exporter.template + " not found"),
-    );
-  });
+        GET(
+          "static/exporters/" + exporter.template,
+          null,
+          (template: string) => {
+            exporter.content = template;
+            finishExporter(mustache, exporter, renderOptions, resolve, reject);
+          },
+          () => reject(exporter.template + " not found"),
+        );
+      }),
+  );
 }
 
-function finishExporter(exporter: IExporterDef, renderOptions: IExporterTemplateData, resolve: (value: string | PromiseLike<string>) => void, reject: (reason?: unknown) => void): void {
+function finishExporter(
+  mustache: MustacheStatic,
+  exporter: IExporterDef,
+  renderOptions: IExporterTemplateData,
+  resolve: (value: string | PromiseLike<string>) => void,
+  reject: (reason?: unknown) => void,
+): void {
   try {
     const ret = mustache.render(exporter.content!, renderOptions);
     resolve(ret);
@@ -155,5 +184,5 @@ function finishExporter(exporter: IExporterDef, renderOptions: IExporterTemplate
   }
 }
 
-export { getExporterByType, startExporter };
+export { getExporterByType, startExporter, loadMustache };
 export default list;

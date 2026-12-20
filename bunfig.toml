@@ -1,5 +1,5 @@
 [lint]
-ignorePatterns = ["node_modules/", "dist/", "test/__snapshots__/", "src/client/resources/"]
+ignorePatterns = ["node_modules/", "dist/", "upstream/", "test/__snapshots__/", "src/client/resources/"]
 
 [lint.rules]
 "@typescript-eslint/no-unused-vars" = ["error", { args = "none", caughtErrors = "none" }]
@@ -11,6 +11,8 @@ ignorePatterns = ["node_modules/", "dist/", "test/__snapshots__/", "src/client/r
 printWidth = 200
 endOfLine = "lf"
 sortImports = false
+# Svelte templates are whitespace-sensitive; formatting can change rendered text nodes.
+ignorePatterns = ["src/**/*.svelte", "upstream/"]
 
 [test]
 timeout = 10000

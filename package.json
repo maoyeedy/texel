@@ -19,8 +19,8 @@
     "dev": "bun run scripts/dev.ts",
     "build": "bun run scripts/build.ts",
     "build:cli": "bun compile src/cli/index.ts --outfile dist/ftp",
-    "check": "bun check --no-script -i && bun lint --no-script && bun fmt --no-script --check && bun test",
-    "typecheck": "bun check --no-script -i",
+    "check": "bun run typecheck && bun lint --no-script && bun fmt --no-script --check && bun run test",
+    "typecheck": "bun check --no-script -i && svelte-check --workspace . --tsconfig tsconfig.json --config svelte.config.js",
     "lint": "bun lint --no-script",
     "fmt": "bun fmt --no-script",
     "fmt:check": "bun fmt --no-script --check",
@@ -43,21 +43,24 @@
     "2d"
   ],
   "devDependencies": {
+    "@sveltejs/vite-plugin-svelte": "^7.3.3",
     "@types/bun": "1.5.0",
     "@types/file-saver": "^2.0.7",
-    "@types/react": "^19.3.4",
-    "@types/react-dom": "^19.3.0"
+    "svelte-check": "^4.8.1",
+    "typescript": "^5",
+    "vite": "^8.4.4"
   },
   "dependencies": {
     "@jvitela/mustache-wax": "^1.0.4",
     "eventemitter3": "^5.0.4",
+    "events": "^3.3.0",
     "file-saver": "^2.0.5",
     "jszip": "^3.10.1",
     "maxrects-packer": "^2.7.2",
     "mustache": "^4.2.0",
     "plist": "^5.2.2",
-    "react": "^19.0.0",
-    "react-dom": "^19.0.0",
+    "svelte": "^5.63.0",
+    "timers-browserify": "^2.0.12",
     "xml2js": "^0.6.2"
   }
 }
