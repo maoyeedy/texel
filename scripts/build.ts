@@ -1,48 +1,32 @@
-// Build script: bundles the web app with bun build and copies static assets.
+// Build script: bundles the web app with Vite and reports bundle sizes.
 // Usage: bun run scripts/build.ts
 
-import { cp, mkdir, rm } from "node:fs/promises";
-import { join } from "node:path";
+import { readdir, stat } from "node:fs/promises";
+import { join, relative } from "node:path";
+import { build as viteBuild } from "vite";
 
 const ROOT = join(import.meta.dir, "..");
 const DIST = join(ROOT, "dist");
-const SRC = join(ROOT, "src", "client");
-const RESOURCES = join(SRC, "resources");
 
-async function build() {
-  console.log("Cleaning dist...");
-  await rm(DIST, { recursive: true, force: true });
-  await mkdir(DIST, { recursive: true });
+async function listFiles(dir: string): Promise<string[]> {
+  const entries = await readdir(dir, { withFileTypes: true });
+  const files = await Promise.all(
+    entries.map(async (entry) => {
+      const path = join(dir, entry.name);
+      return entry.isDirectory() ? listFiles(path) : [path];
+    }),
+  );
+  return files.flat();
+}
 
-  console.log("Bundling client...");
-  const result = await Bun.build({
-    entrypoints: [join(SRC, "index.ts")],
-    outdir: join(DIST, "static", "js"),
-    target: "browser",
-    format: "esm",
-    splitting: true,
-    minify: true,
-    sourcemap: "linked",
-    define: {
-      "process.env.NODE_ENV": '"production"',
-      PLATFORM: '"web"',
-    },
-    drop: ["console", "debugger"],
-  });
+async function build(): Promise<void> {
+  console.log("Bundling client with Vite...");
+  await viteBuild({ configFile: join(ROOT, "vite.config.ts") });
 
-  if (!result.success) {
-    console.error("Build failed:");
-    for (const log of result.logs) console.error(log);
-    process.exit(1);
-  }
-
-  console.log("Copying static assets...");
-  await cp(join(RESOURCES, "static"), join(DIST, "static"), { recursive: true });
-  await cp(join(RESOURCES, "index.html"), join(DIST, "index.html"));
-
-  // Bundle analysis: sort outputs by size, largest first.
-  const outputs = [...result.outputs].sort((a, b) => b.size - a.size);
-  const totalSize = outputs.reduce((sum, o) => sum + o.size, 0);
+  const files = (await listFiles(DIST)).filter((path) => path.endsWith(".js"));
+  const outputs = await Promise.all(files.map(async (path) => ({ path, size: (await stat(path)).size })));
+  outputs.sort((a, b) => b.size - a.size);
+  const totalSize = outputs.reduce((sum, output) => sum + output.size, 0);
 
   console.log("");
   console.log("Build complete. Output in dist/");
@@ -50,7 +34,7 @@ async function build() {
   console.log("Bundle analysis (largest first):");
   for (const output of outputs) {
     const pct = ((output.size / totalSize) * 100).toFixed(1);
-    const label = output.path.replace(DIST, "").replace(/^[/\\]/, "");
+    const label = relative(DIST, output.path);
     console.log(`  ${(output.size / 1024).toFixed(1).padStart(8)} KB  ${pct.padStart(5)}%  ${label}`);
   }
   console.log("");

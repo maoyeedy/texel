@@ -34,7 +34,7 @@ jobs:
 
       - name: Gates
         run: |
-          bun check --no-script -i
+          bun run typecheck
           bun lint --no-script
           bun fmt --no-script --check
           bun test test/
