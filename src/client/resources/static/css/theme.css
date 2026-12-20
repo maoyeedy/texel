@@ -1,0 +1,310 @@
+/*
+ * Texel Unity Editor Theme
+ * Design tokens following Unity Editor Foundations (foundations.unity.com)
+ * Dark theme default, Light theme secondary.
+ * Floors: text 4.5:1, graphics 3:1, 12px minimum, 24px tap targets.
+ */
+
+:root {
+  /* === Dark Theme (default) === */
+
+  /* Window and panel backgrounds */
+  --window-bg: #383838;
+  --window-border: #242424;
+  --pane-bg: #282828;
+  --pane-bg-alt: #3F3F3F;
+
+  /* Toolbar */
+  --toolbar-bg: #3C3C3C;
+  --toolbar-border: #232323;
+  --toolbar-btn-hover: #464646;
+  --toolbar-btn-checked: #505050;
+
+  /* Inspector */
+  --inspector-titlebar: #3E3E3E;
+  --inspector-titlebar-hover: #474747;
+  --inspector-titlebar-border: #1A1A1A;
+
+  /* Buttons */
+  --button-bg: #585858;
+  --button-hover: #676767;
+  --button-pressed: #46607C;
+  --button-border: #303030;
+  --button-text: #EEEEEE;
+  --button-disabled-opacity: 0.4;
+
+  /* Inputs */
+  --input-bg: #2A2A2A;
+  --input-border: #212121;
+  --input-hover-border: #656565;
+  --input-focus-border: #3A79BB;
+  --input-text: #D2D2D2;
+
+  /* Dropdowns */
+  --dropdown-bg: #515151;
+  --dropdown-border: #212121;
+
+  /* Selection and rows */
+  --selected-row: #2C5D87;
+  --selected-row-unfocused: #4D4D4D;
+  --selected-row-text: #FFFFFF;
+  --row-hover: rgba(255, 255, 255, 0.063);
+  --row-alt: #3F3F3F;
+
+  /* Text */
+  --text-default: #D2D2D2;
+  --text-label: #C4C4C4;
+  --text-muted: #B0B0B0;
+  --text-error: #FF8F88;
+  --text-warning: #F4BC02;
+  --text-ok: #14D368;
+  --text-link: #81B4FF;
+  --text-label-focused: #81B4FF;
+
+  /* Icons */
+  --icon-default: #C4C4C4;
+  --icon-error: #FF534A;
+  --icon-warning: #FFC107;
+  --icon-ok: #14D368;
+  --foldout-arrow: #7A7A7A;
+
+  /* Help box */
+  --helpbox-bg: rgba(96, 96, 96, 0.204);
+  --helpbox-border: #808080;
+  --helpbox-text: #BDBDBD;
+
+  /* Tooltip */
+  --tooltip-bg: #373737;
+  --tooltip-border: #191919;
+  --tooltip-text: #D2D2D2;
+
+  /* Scrollbar */
+  --scrollbar-thumb: #5F5F5F;
+  --scrollbar-track: transparent;
+
+  /* Object field */
+  --object-field-bg: #282828;
+  --object-field-button: #373737;
+
+  /* Tab strip */
+  --tab-bg: #353535;
+  --tab-checked: #3C3C3C;
+
+  /* Focus */
+  --focus-outline: #3A79BB;
+
+  /* Prefab override (used for "changed since load" indicator) */
+  --override-bar: rgb(5, 147, 224);
+
+  /* === Typography === */
+  --font-family: "Inter", "Verdana", system-ui, sans-serif;
+  --font-size-body: 12px;
+  --font-size-small: 11px;
+  --font-size-label: 12px;
+  --font-size-title: 19px;
+  --font-size-list: 14px;
+  --line-height-field: 18px;
+  --line-height-mini: 16px;
+  --line-height-titlebar: 20px;
+  --font-weight-normal: 400;
+  --font-weight-semibold: 600;
+  --font-weight-bold: 700;
+
+  /* === Spacing === */
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-5: 24px;
+  --space-6: 32px;
+  --inspector-padding-left: 18px;
+  --inspector-padding-right: 4px;
+  --inspector-padding-top: 8px;
+  --field-row-height: 18px;
+  --field-row-gap: 2px;
+  --field-group-gap: 8px;
+  --tree-indent: 15px;
+  --toolbar-height: 24px;
+  --statusbar-height: 20px;
+
+  /* === Shape === */
+  --radius-none: 0;
+  --radius-small: 2px;
+  --radius-medium: 3px;
+  --border-hairline: 1px;
+  --border-frame: 1.5px;
+  --border-accent-rail: 3px;
+
+  /* === Motion === */
+  --motion-fast: 120ms;
+  --motion-normal: 150ms;
+  --motion-slow: 200ms;
+  --ease-out: cubic-bezier(0.25, 0.46, 0.45, 0.94);
+
+  /* === Component sizes (lifted for web tap targets) === */
+  --button-height-mini: 18px;
+  --button-height-default: 24px;
+  --button-height-large: 28px;
+  --input-height: 18px;
+  --checkbox-size: 14px;
+  --tree-row-height: 20px;
+  --tooltip-max-width: 300px;
+  --tooltip-delay: 400ms;
+}
+
+/* === Light Theme === */
+[data-theme="light"] {
+  --window-bg: #C8C8C8;
+  --window-border: #939393;
+  --pane-bg: #A5A5A5;
+  --pane-bg-alt: #CACACA;
+
+  --toolbar-bg: #CBCBCB;
+  --toolbar-border: #999999;
+  --toolbar-btn-hover: #C1C1C1;
+  --toolbar-btn-checked: #EFEFEF;
+
+  --inspector-titlebar: #CBCBCB;
+  --inspector-titlebar-hover: #D6D6D6;
+  --inspector-titlebar-border: #7F7F7F;
+
+  --button-bg: #E4E4E4;
+  --button-hover: #ECECEC;
+  --button-pressed: #96C3FB;
+  --button-border: #B2B2B2;
+  --button-text: #090909;
+
+  --input-bg: #F0F0F0;
+  --input-border: #B7B7B7;
+  --input-hover-border: #6C6C6C;
+  --input-focus-border: #1D5087;
+  --input-text: #090909;
+
+  --dropdown-bg: #DFDFDF;
+  --dropdown-border: #B7B7B7;
+
+  --selected-row: #3A72B0;
+  --selected-row-unfocused: #AEAEAE;
+  --selected-row-text: #FFFFFF;
+  --row-hover: rgba(0, 0, 0, 0.063);
+  --row-alt: #CACACA;
+
+  --text-default: #090909;
+  --text-label: #090909;
+  --text-muted: #2E2E2E;
+  --text-error: #5A0000;
+  --text-warning: #333308;
+  --text-ok: #004D17;
+  --text-link: #1D5087;
+  --text-label-focused: #003C88;
+
+  --icon-default: #555555;
+  --icon-error: #B10C0C;
+  --icon-warning: #C99700;
+  --icon-ok: #008126;
+  --foldout-arrow: #686868;
+
+  --helpbox-bg: rgba(235, 235, 235, 0.204);
+  --helpbox-border: #595959;
+  --helpbox-text: #161616;
+
+  --tooltip-bg: #DEDEDE;
+  --tooltip-border: #8A8A8A;
+  --tooltip-text: #090909;
+
+  --scrollbar-thumb: #9A9A9A;
+
+  --object-field-bg: #EDEDED;
+  --object-field-button: #DEDEDE;
+
+  --tab-bg: #B6B6B6;
+  --tab-checked: #CBCBCB;
+
+  --focus-outline: #1D5087;
+
+  --override-bar: rgb(50, 163, 225);
+}
+
+/* === Base reset === */
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html,
+body {
+  padding: 0;
+  margin: 0;
+  width: 100%;
+  height: 100%;
+  font-family: var(--font-family);
+  font-size: var(--font-size-body);
+  background-color: var(--window-bg);
+  color: var(--text-default);
+  overflow: hidden;
+}
+
+/* Allow text selection in inputs and textareas */
+input,
+textarea,
+[contenteditable] {
+  -webkit-user-select: text;
+  -moz-user-select: text;
+  -ms-user-select: text;
+  user-select: text;
+}
+
+/* Disable text selection on UI chrome */
+button,
+.toolbar,
+.tab-strip,
+.tree-view,
+.statusbar {
+  -webkit-user-select: none;
+  -moz-user-select: none;
+  -ms-user-select: none;
+  user-select: none;
+}
+
+/* === Scrollbar styling === */
+::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+
+::-webkit-scrollbar-track {
+  background: var(--scrollbar-track);
+}
+
+::-webkit-scrollbar-thumb {
+  background: var(--scrollbar-thumb);
+  border-radius: var(--radius-small);
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: var(--text-muted);
+}
+
+/* Firefox */
+* {
+  scrollbar-width: thin;
+  scrollbar-color: var(--scrollbar-thumb) var(--scrollbar-track);
+}
+
+/* === Focus visible === */
+:focus-visible {
+  outline: var(--border-hairline) solid var(--focus-outline);
+  outline-offset: -1px;
+}
+
+/* === Reduced motion === */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}
