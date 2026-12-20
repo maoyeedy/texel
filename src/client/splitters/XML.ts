@@ -71,7 +71,9 @@ export default class XML extends Splitter {
 
         cb(res);
       });
-    } catch (e) {}
+    } catch (e) {
+      // Ignore malformed data; return the entries collected so far.
+    }
 
     cb(res);
   }

@@ -22,8 +22,8 @@ interface IMainLayoutState {
   sheetSplitter: boolean;
 }
 
-class MainLayout extends React.Component<{}, IMainLayoutState> {
-  constructor(props: {}) {
+class MainLayout extends React.Component<Record<string, never>, IMainLayoutState> {
+  constructor(props: Record<string, never>) {
     super(props);
 
     this.state = {

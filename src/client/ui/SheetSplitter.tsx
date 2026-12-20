@@ -16,7 +16,7 @@ interface ISheetSplitterState {
   scale: number;
 }
 
-class SheetSplitter extends React.Component<{}, ISheetSplitterState> {
+class SheetSplitter extends React.Component<Record<string, never>, ISheetSplitterState> {
   private textureBackColors: string[];
   private step: number;
 
@@ -43,7 +43,7 @@ class SheetSplitter extends React.Component<{}, ISheetSplitterState> {
 
   private buffer: HTMLCanvasElement;
 
-  constructor(props: {}) {
+  constructor(props: Record<string, never>) {
     super(props);
 
     this.textureBackColors = ["grid-back", "white-back", "pink-back", "black-back"];

@@ -1,9 +1,28 @@
 // CLI entry point for bun compile (AOT).
-// Packs images from a directory into a sprite sheet without a browser.
+// Packs images from a directory into sprite sheets headlessly:
+// PNG/JPEG decoding via pure-TS decoders (node:zlib + vendored jpeg-js),
+// packing via the client PackProcessor/packers, sheet rendering through a
+// minimal canvas shim (src/cli/canvas.ts) and data export via the client
+// mustache templates embedded at build time (src/cli/exporter.ts).
+//
 // Usage: ftp <input-dir> <output-dir> [options]
 
-import { readdir, mkdir } from "node:fs/promises";
-import { extname } from "node:path";
+import { readdir, mkdir, readFile, writeFile } from "node:fs/promises";
+import { extname, join } from "node:path";
+
+import PackProcessor from "../client/PackProcessor.ts";
+import type { IPackError } from "../client/PackProcessor.ts";
+import TextureRenderer from "../client/utils/TextureRenderer.ts";
+import I18 from "../client/utils/I18.ts";
+import { getPackerByType } from "../client/packers/index.ts";
+import type { IImageMap, IPackOptions, IPackResult } from "../client/types.ts";
+
+import { CliCanvas, installDomShim } from "./canvas.ts";
+import { decodePng, encodePng } from "./png.ts";
+import { decodeJpegImage, jpegDimensions } from "./jpeg.ts";
+import { getExporterByType, listExporters, renderExporter } from "./exporter.ts";
+
+import enCsv from "../client/resources/static/localization/en.csv" with { type: "text" };
 
 interface CliOptions {
   input: string;
@@ -12,8 +31,61 @@ interface CliOptions {
   height: number;
   padding: number;
   extrude: number;
+  scale: number;
+  alphaThreshold: number;
   exporter: string;
   format: string;
+  textureName: string;
+  packer: string;
+  packerMethod: string;
+  allowTrim: boolean;
+  allowRotation: boolean;
+  powerOfTwo: boolean;
+  fixedSize: boolean;
+  detectIdentical: boolean;
+  base64Export: boolean;
+  removeFileExtension: boolean;
+  listExporters: boolean;
+  help: boolean;
+}
+
+const IMAGE_EXTENSIONS = new Set([".png", ".jpg", ".jpeg"]);
+
+function printUsage(): void {
+  console.log("Usage: ftp <input-dir> <output-dir> [options]");
+  console.log("");
+  console.log("Packs PNG/JPEG images from <input-dir> into sprite sheet(s) in <output-dir>.");
+  console.log("");
+  console.log("Options:");
+  console.log("  -w, --width <px>          Bin width (default: 2048)");
+  console.log("  -h, --height <px>         Bin height (default: 2048)");
+  console.log("  -p, --padding <px>        Padding between sprites (default: 0)");
+  console.log("  -e, --extrude <px>        Extrude pixels (default: 0)");
+  console.log('  -x, --exporter <type>     Exporter type (default: "JSON (hash)")');
+  console.log("  -f, --format <fmt>        Texture format: png (default: png)");
+  console.log("  -n, --name <name>         Texture base name (default: texture)");
+  console.log("      --scale <factor>      Scale the output sheets (default: 1)");
+  console.log("      --packer <type>       Packer: MaxRectsBin, MaxRectsPacker, Optimal (default: MaxRectsBin)");
+  console.log("      --packer-method <id>  Packer method (default: first of the packer)");
+  console.log("      --trim / --no-trim    Trim transparent borders (default: on)");
+  console.log("      --rotate / --no-rotate  Allow 90-degree rotation (default: on)");
+  console.log("      --alpha-threshold <0-255>  Alpha threshold for trimming (default: 0)");
+  console.log("      --pot                 Power-of-two sheet size (default: off)");
+  console.log("      --fixed-size          Keep the bin size as the sheet size (default: tight fit)");
+  console.log("      --no-identical        Disable identical sprite detection (default: on)");
+  console.log("      --base64              Embed the sheet as base64 in the data file");
+  console.log("      --strip-extensions    Remove file extensions from sprite names");
+  console.log("      --list-exporters      List available exporter types");
+  console.log("      --help                Show this help");
+  console.log("");
+  console.log("Long options also accept --option=value syntax.");
+}
+
+/** Read the value of an option that takes one (supports --opt=value pre-split). */
+function takeValue(flat: string[], index: number, name: string): { value: string; nextIndex: number } {
+  const value = flat[index + 1];
+  if (value === undefined) throw new Error(`Missing value for ${name}`);
+  return { value, nextIndex: index + 1 };
 }
 
 function parseArgs(args: string[]): CliOptions {
@@ -22,78 +94,339 @@ function parseArgs(args: string[]): CliOptions {
     output: "./out",
     width: 2048,
     height: 2048,
-    padding: 2,
-    extrude: 1,
+    padding: 0,
+    extrude: 0,
+    scale: 1,
+    alphaThreshold: 0,
     exporter: "JSON (hash)",
     format: "png",
+    textureName: "texture",
+    packer: "MaxRectsBin",
+    packerMethod: "",
+    allowTrim: true,
+    allowRotation: true,
+    powerOfTwo: false,
+    fixedSize: false,
+    detectIdentical: true,
+    base64Export: false,
+    removeFileExtension: false,
+    listExporters: false,
+    help: false,
   };
 
-  for (let i = 0; i < args.length; i++) {
-    const arg = args[i];
-    if (arg === "--width" || arg === "-w") opts.width = parseInt(args[++i], 10);
-    else if (arg === "--height" || arg === "-h") opts.height = parseInt(args[++i], 10);
-    else if (arg === "--padding" || arg === "-p") opts.padding = parseInt(args[++i], 10);
-    else if (arg === "--extrude" || arg === "-e") opts.extrude = parseInt(args[++i], 10);
-    else if (arg === "--exporter" || arg === "-x") opts.exporter = args[++i];
-    else if (arg === "--format" || arg === "-f") opts.format = args[++i];
-    else if (!arg.startsWith("-")) {
-      if (opts.input === ".") opts.input = arg;
-      else opts.output = arg;
+  // Split --opt=value into two entries so the loop below stays simple.
+  const flat: string[] = [];
+  for (const arg of args) {
+    const eq = arg.indexOf("=");
+    if (arg.startsWith("--") && eq > 0) {
+      flat.push(arg.slice(0, eq), arg.slice(eq + 1));
+    } else {
+      flat.push(arg);
     }
   }
+
+  const positionals: string[] = [];
+
+  for (let i = 0; i < flat.length; i++) {
+    const arg = flat[i];
+
+    const readNumber = (): number => {
+      const r = takeValue(flat, i, arg);
+      i = r.nextIndex;
+      const value = parseFloat(r.value);
+      if (Number.isNaN(value)) throw new Error(`Invalid number for ${arg}: ${r.value}`);
+      return value;
+    };
+
+    const readString = (): string => {
+      const r = takeValue(flat, i, arg);
+      i = r.nextIndex;
+      return r.value;
+    };
+
+    switch (arg) {
+      case "--help":
+        opts.help = true;
+        break;
+      case "-w":
+      case "--width":
+        opts.width = readNumber();
+        break;
+      case "-h":
+      case "--height":
+        opts.height = readNumber();
+        break;
+      case "-p":
+      case "--padding":
+        opts.padding = readNumber();
+        break;
+      case "-e":
+      case "--extrude":
+        opts.extrude = readNumber();
+        break;
+      case "--scale":
+        opts.scale = readNumber();
+        break;
+      case "--alpha-threshold":
+        opts.alphaThreshold = readNumber();
+        break;
+      case "-x":
+      case "--exporter":
+        opts.exporter = readString();
+        break;
+      case "-f":
+      case "--format":
+        opts.format = readString();
+        break;
+      case "-n":
+      case "--name":
+        opts.textureName = readString();
+        break;
+      case "--packer":
+        opts.packer = readString();
+        break;
+      case "--packer-method":
+        opts.packerMethod = readString();
+        break;
+      case "--trim":
+        opts.allowTrim = true;
+        break;
+      case "--no-trim":
+        opts.allowTrim = false;
+        break;
+      case "--rotate":
+        opts.allowRotation = true;
+        break;
+      case "--no-rotate":
+        opts.allowRotation = false;
+        break;
+      case "--pot":
+        opts.powerOfTwo = true;
+        break;
+      case "--fixed-size":
+        opts.fixedSize = true;
+        break;
+      case "--base64":
+        opts.base64Export = true;
+        break;
+      case "--strip-extensions":
+        opts.removeFileExtension = true;
+        break;
+      case "--no-identical":
+        opts.detectIdentical = false;
+        break;
+      case "--list-exporters":
+        opts.listExporters = true;
+        break;
+      default:
+        if (arg.startsWith("-")) throw new Error(`Unknown option ${arg}`);
+        positionals.push(arg);
+    }
+  }
+
+  if (positionals.length > 2) throw new Error(`Unexpected argument: ${positionals[2]}`);
+  if (positionals[0] !== undefined) opts.input = positionals[0];
+  if (positionals[1] !== undefined) opts.output = positionals[1];
 
   return opts;
 }
 
-async function countImages(dir: string): Promise<number> {
-  const entries = await readdir(dir, { withFileTypes: true });
-  let count = 0;
-  for (const entry of entries) {
-    if (!entry.isFile()) continue;
-    const ext = extname(entry.name).toLowerCase();
-    if (ext === ".png" || ext === ".jpg" || ext === ".jpeg") count++;
+async function loadImages(inputDir: string): Promise<IImageMap> {
+  let entries;
+  try {
+    entries = await readdir(inputDir, { withFileTypes: true });
+  } catch {
+    throw new Error(`Cannot read input directory: ${inputDir}`);
   }
-  return count;
+
+  const files = entries.filter((entry) => entry.isFile() && IMAGE_EXTENSIONS.has(extname(entry.name).toLowerCase()));
+
+  if (files.length === 0) {
+    throw new Error(`No PNG/JPEG images found in ${inputDir}`);
+  }
+
+  const images = {} as IImageMap;
+  const mutable = images as unknown as Record<string, unknown>;
+
+  for (const entry of files) {
+    const bytes = new Uint8Array(await readFile(join(inputDir, entry.name)));
+    const ext = extname(entry.name).toLowerCase();
+
+    let decoded: { width: number; height: number; data: Uint8ClampedArray };
+    try {
+      if (ext === ".png") {
+        decoded = decodePng(bytes);
+      } else {
+        jpegDimensions(bytes); // fast validation with a clear error message
+        decoded = decodeJpegImage(bytes);
+      }
+    } catch (err) {
+      throw new Error(`Failed to decode ${entry.name}: ${(err as Error).message}`, { cause: err });
+    }
+
+    mutable[entry.name] = {
+      width: decoded.width,
+      height: decoded.height,
+      data: decoded.data,
+      _base64: Buffer.from(bytes).toString("base64"),
+    };
+
+    console.log(`  ${entry.name}: ${decoded.width}x${decoded.height}`);
+  }
+
+  return images;
 }
 
-async function main() {
+async function main(): Promise<void> {
   const args = process.argv.slice(2);
-  if (args.length === 0 || args[0] === "--help") {
-    console.log("Usage: ftp <input-dir> <output-dir> [options]");
-    console.log("");
-    console.log("Options:");
-    console.log("  -w, --width <px>      Sheet width (default: 2048)");
-    console.log("  -h, --height <px>     Sheet height (default: 2048)");
-    console.log("  -p, --padding <px>    Padding between sprites (default: 2)");
-    console.log("  -e, --extrude <px>    Extrude pixels (default: 1)");
-    console.log('  -x, --exporter <name> Exporter type (default: "JSON (hash)")');
-    console.log("  -f, --format <fmt>    Image format: png|jpg (default: png)");
-    process.exit(0);
-  }
 
-  const opts = parseArgs(args);
-  console.log(`Input:  ${opts.input}`);
-  console.log(`Output: ${opts.output}`);
-  console.log(`Sheet:  ${opts.width}x${opts.height}`);
-
-  await mkdir(opts.output, { recursive: true });
-
-  const count = await countImages(opts.input);
-  console.log(`Found ${count} images`);
-
-  if (count === 0) {
-    console.error("No images found in input directory");
+  let opts: CliOptions;
+  try {
+    opts = parseArgs(args);
+  } catch (err) {
+    console.error((err as Error).message);
+    console.error("Run with --help for usage.");
     process.exit(1);
   }
 
-  // Full CLI packing requires image dimension detection and canvas-based
-  // rendering, which need native bindings not available in bun compile AOT.
-  // The web app remains the primary interface. This binary demonstrates
-  // the bun compile AOT pipeline.
-  console.log("");
-  console.log("CLI packing is not yet fully implemented.");
-  console.log("Use the web app for full functionality.");
-  console.log("This binary demonstrates the bun compile AOT pipeline.");
+  if (opts.help || args.length === 0) {
+    printUsage();
+    process.exit(0);
+  }
+
+  if (opts.listExporters) {
+    for (const exporter of listExporters()) {
+      if (!exporter.template) continue;
+      console.log(`${exporter.type} (${exporter.fileExt})`);
+    }
+    process.exit(0);
+  }
+
+  if (opts.format !== "png") {
+    console.error(`Unsupported texture format "${opts.format}". The CLI currently writes PNG only.`);
+    process.exit(1);
+  }
+
+  const exporter = getExporterByType(opts.exporter);
+  if (!exporter || !exporter.template) {
+    const available = listExporters()
+      .filter((item) => item.template)
+      .map((item) => item.type)
+      .join(", ");
+    console.error(`Unknown exporter "${opts.exporter}". Available: ${available}`);
+    process.exit(1);
+  }
+
+  const packerClass = getPackerByType(opts.packer);
+  if (!packerClass) {
+    console.error(`Unknown packer "${opts.packer}". Available: MaxRectsBin, MaxRectsPacker, Optimal`);
+    process.exit(1);
+  }
+  const packerMethod = opts.packerMethod || Object.keys(packerClass.methods)[0];
+
+  // Respect the exporter's trim/rotation capabilities.
+  let allowTrim = opts.allowTrim;
+  let allowRotation = opts.allowRotation;
+  if (allowTrim && !exporter.allowTrim) {
+    console.log(`Note: exporter "${exporter.type}" does not support trimming; trimming disabled.`);
+    allowTrim = false;
+  }
+  if (allowRotation && !exporter.allowRotation) {
+    console.log(`Note: exporter "${exporter.type}" does not support rotation; rotation disabled.`);
+    allowRotation = false;
+  }
+
+  console.log(`Input:  ${opts.input}`);
+  console.log(`Output: ${opts.output}`);
+  console.log(`Sheet:  bin ${opts.width}x${opts.height}, exporter "${exporter.type}"`);
+
+  let images: IImageMap;
+  try {
+    images = await loadImages(opts.input);
+  } catch (err) {
+    console.error((err as Error).message);
+    process.exit(1);
+  }
+
+  // The client packing code (Trimmer, TextureRenderer) expects browser canvas
+  // globals; install the minimal shim before packing.
+  installDomShim();
+  I18.strings = I18.parse(enCsv);
+
+  const packOptions: IPackOptions = {
+    width: opts.width,
+    height: opts.height,
+    padding: opts.padding,
+    extrude: opts.extrude,
+    scale: opts.scale,
+    powerOfTwo: opts.powerOfTwo,
+    fixedSize: opts.fixedSize,
+    allowRotation: allowRotation,
+    allowTrim: allowTrim,
+    detectIdentical: opts.detectIdentical,
+    alphaThreshold: opts.alphaThreshold,
+    trimMode: "trim",
+    packer: packerClass,
+    packerMethod: packerMethod,
+    exporter: exporter,
+    textureName: opts.textureName,
+    textureFormat: "png",
+    removeFileExtension: opts.removeFileExtension,
+    prependFolderName: false,
+    base64Export: opts.base64Export,
+  };
+
+  await mkdir(opts.output, { recursive: true });
+
+  let result: IPackResult;
+  try {
+    result = await new Promise<IPackResult>((resolve, reject) => {
+      PackProcessor.pack(images, packOptions, resolve, (err: IPackError) => reject(new Error(err.description)));
+    });
+  } catch (err) {
+    console.error(`Packing failed: ${(err as Error).message}`);
+    process.exit(1);
+  }
+
+  const sheets = result.length;
+
+  for (let ix = 0; ix < sheets; ix++) {
+    const sheet = result[ix];
+    const fName = opts.textureName + (sheets > 1 ? `-${ix}` : "");
+
+    const renderer = new TextureRenderer(sheet, packOptions);
+    const buffer = renderer.scale(opts.scale) as unknown as CliCanvas;
+
+    const png = encodePng(buffer.width, buffer.height, buffer.data);
+    const imageFile = `${fName}.png`;
+    await writeFile(join(opts.output, imageFile), png);
+    console.log(`Wrote ${imageFile} (${buffer.width}x${buffer.height})`);
+
+    const exportOptions: IPackOptions = {
+      ...packOptions,
+      imageName: fName,
+      imageFile: imageFile,
+      imageData: opts.base64Export ? Buffer.from(png).toString("base64") : "",
+      format: "RGBA8888",
+      textureFormat: "png",
+      imageWidth: buffer.width,
+      imageHeight: buffer.height,
+    };
+
+    let content: string;
+    try {
+      content = renderExporter(exporter, sheet, exportOptions);
+    } catch (err) {
+      console.error(`Export failed: ${(err as Error).message}`);
+      process.exit(1);
+    }
+
+    const dataFile = `${fName}.${exporter.fileExt}`;
+    await writeFile(join(opts.output, dataFile), content);
+    console.log(`Wrote ${dataFile}`);
+  }
+
+  console.log(`Done: ${sheets} sheet(s) from ${Object.keys(images).length} image(s) -> ${opts.output}`);
 }
 
 main().catch((err) => {

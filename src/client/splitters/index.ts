@@ -6,8 +6,14 @@ import UIKit from "./UIKit.ts";
 import Spine from "./Spine.ts";
 import type { SplitterClass } from "./Splitter.ts";
 
+/** All available sheet splitter implementations, in display order. */
 const list: SplitterClass[] = [Grid, JsonHash, JsonArray, XML, UIKit, Spine];
 
+/**
+ * Finds a splitter class by its type name.
+ * @param type - The splitter type string (e.g., "Grid", "JSON (hash)").
+ * @returns The splitter class, or null if not found.
+ */
 function getSplitterByType(type: string): SplitterClass | null {
   for (const item of list) {
     if (item.type === type) {

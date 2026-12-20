@@ -35,18 +35,18 @@ interface IImageItemSelectedEvent {
   shiftKey: boolean;
 }
 
-let INSTANCE: ImagesList | null = null;
+class ImagesList extends React.Component<Record<string, never>, IImagesListState> {
+  static i: ImagesList | null = null;
 
-class ImagesList extends React.Component<{}, IImagesListState> {
   private imagesTreeRef = React.createRef<HTMLDivElement>();
   private dropHelpRef = React.createRef<HTMLDivElement>();
   private addImagesInputRef = React.createRef<HTMLInputElement>();
   private addZipInputRef = React.createRef<HTMLInputElement>();
 
-  constructor(props: {}) {
+  constructor(props: Record<string, never>) {
     super(props);
 
-    INSTANCE = this;
+    ImagesList.i = this;
 
     this.addImages = this.addImages.bind(this);
     this.addZip = this.addZip.bind(this);
@@ -66,10 +66,6 @@ class ImagesList extends React.Component<{}, IImagesListState> {
     window.addEventListener("keydown", this.handleKeys, false);
 
     this.state = { images: {} };
-  }
-
-  static get i(): ImagesList | null {
-    return INSTANCE;
   }
 
   componentWillUnmount(): void {

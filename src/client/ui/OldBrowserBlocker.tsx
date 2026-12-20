@@ -5,7 +5,7 @@ import I18 from "../utils/I18.ts";
 class OldBrowserBlocker extends React.Component {
   private shaderRef = React.createRef<HTMLDivElement>();
 
-  constructor(props: {}) {
+  constructor(props: Record<string, never>) {
     super(props);
   }
 

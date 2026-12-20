@@ -6,7 +6,7 @@ import appInfo from "../../../package.json";
 import languages from "../resources/static/localization/languages.json";
 
 class MainHeader extends React.Component {
-  constructor(props: {}) {
+  constructor(props: Record<string, never>) {
     super(props);
 
     this.changeLanguage = this.changeLanguage.bind(this);

@@ -21,7 +21,7 @@ class EditCustomExporter extends React.Component {
   private allowRotationRef = React.createRef<HTMLInputElement>();
   private fileExtRef = React.createRef<HTMLInputElement>();
 
-  constructor(props: {}) {
+  constructor(props: Record<string, never>) {
     super(props);
 
     this.save = this.save.bind(this);

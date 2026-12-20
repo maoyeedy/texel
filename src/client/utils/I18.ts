@@ -136,7 +136,7 @@ class I18 {
     if (args == null || value == null) return value;
     else {
       args = [value].concat(I18.arrayAntidot(args));
-      return I18.sprintf.apply(I18, args);
+      return I18.sprintf(...args);
     }
   }
 

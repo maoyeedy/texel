@@ -51,8 +51,8 @@ class LocalImagesLoader {
     if (types.indexOf(item.type) >= 0) {
       const img: LoadedImage = new Image();
 
-      let path = "";
-      let name = "";
+      let path: string;
+      let name: string;
 
       if (item.path) {
         path = item.path.split("\\").join("/");

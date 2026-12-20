@@ -87,7 +87,9 @@ export default class UIKit extends Splitter {
           rotated: false,
         });
       }
-    } catch (e) {}
+    } catch (e) {
+      // Ignore malformed data; return the entries collected so far.
+    }
 
     cb(res);
   }

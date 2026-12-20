@@ -16,15 +16,19 @@ interface IPackedSheet {
   renderer: TextureRenderer;
 }
 
-let INSTANCE: APP | null = null;
+/** Debounce delay in ms for pack operations triggered by option changes. */
+const PACK_DEBOUNCE_MS = 150;
 
 class APP {
+  static i: APP | null = null;
+
   images: IImageMap;
   packOptions: IPackOptions;
   packResult: IPackedSheet[] | null;
+  private packTimer: ReturnType<typeof setTimeout> | null = null;
 
   constructor() {
-    INSTANCE = this;
+    APP.i = this;
 
     this.images = {};
     this.packOptions = {};
@@ -39,13 +43,9 @@ class APP {
     Observer.on(GLOBAL_EVENT.START_EXPORT, this.startExport, this);
   }
 
-  static get i(): APP | null {
-    return INSTANCE;
-  }
-
   onImagesListChanged(data: IImageMap): void {
     this.images = data;
-    this.pack();
+    this.pack(true);
   }
 
   onPackOptionsChanged(data: IPackOptions): void {
@@ -57,15 +57,30 @@ class APP {
     this.packOptions = data;
   }
 
-  pack(): void {
+  /**
+   * Schedules a pack operation. Option changes are debounced to avoid
+   * re-packing on every slider tick; image list changes pack immediately.
+   * @param immediate - Skip debouncing and pack on the next tick.
+   */
+  pack(immediate: boolean = false): void {
+    if (this.packTimer !== null) {
+      clearTimeout(this.packTimer);
+      this.packTimer = null;
+    }
+
     const keys = Object.keys(this.images);
 
-    if (keys.length > 0) {
-      Observer.emit(GLOBAL_EVENT.SHOW_SHADER);
-      setTimeout(() => this.doPack(), 0);
-    } else {
+    if (keys.length === 0) {
       this.doPack();
+      return;
     }
+
+    const delay = immediate ? 0 : PACK_DEBOUNCE_MS;
+    this.packTimer = setTimeout(() => {
+      this.packTimer = null;
+      Observer.emit(GLOBAL_EVENT.SHOW_SHADER);
+      this.doPack();
+    }, delay);
   }
 
   doPack(): void {

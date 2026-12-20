@@ -63,9 +63,9 @@ interface IPackPropertiesState {
   packer: string;
 }
 
-let INSTANCE: PackProperties | null = null;
+class PackProperties extends React.Component<Record<string, never>, IPackPropertiesState> {
+  static i: PackProperties | null = null;
 
-class PackProperties extends React.Component<{}, IPackPropertiesState> {
   private packOptions: IPackOptionsFull;
 
   private textureNameRef = React.createRef<HTMLInputElement>();
@@ -95,10 +95,10 @@ class PackProperties extends React.Component<{}, IPackPropertiesState> {
   private packerRef = React.createRef<HTMLSelectElement>();
   private packerMethodRef = React.createRef<PackerMethods>();
 
-  constructor(props: {}) {
+  constructor(props: Record<string, never>) {
     super(props);
 
-    INSTANCE = this;
+    PackProperties.i = this;
 
     this.onPackerChange = this.onPackerChange.bind(this);
     this.onPropChanged = this.onPropChanged.bind(this);
@@ -111,10 +111,6 @@ class PackProperties extends React.Component<{}, IPackPropertiesState> {
     this.loadCustomExporter();
 
     this.state = { packer: this.packOptions.packer };
-  }
-
-  static get i(): PackProperties | null {
-    return INSTANCE;
   }
 
   setOptions(data: IPackOptionsForm | null): void {

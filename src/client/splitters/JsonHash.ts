@@ -26,7 +26,9 @@ export default class JsonHash extends Splitter {
         item.name = Splitter.fixFileName(name);
         res.push(item);
       }
-    } catch (e) {}
+    } catch (e) {
+      // Ignore malformed data; return the entries collected so far.
+    }
 
     cb(res);
   }

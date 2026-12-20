@@ -8,9 +8,7 @@ class Trimmer {
   }
 
   static getLeftSpace(data: Uint8ClampedArray, width: number, height: number, threshold: number = 0): number {
-    let x = 0;
-
-    for (x = 0; x < width; x++) {
+    for (let x = 0; x < width; x++) {
       for (let y = 0; y < height; y++) {
         if (this.getAlpha(data, width, x, y) > threshold) {
           return x;
@@ -22,9 +20,7 @@ class Trimmer {
   }
 
   static getRightSpace(data: Uint8ClampedArray, width: number, height: number, threshold: number = 0): number {
-    let x = 0;
-
-    for (x = width - 1; x >= 0; x--) {
+    for (let x = width - 1; x >= 0; x--) {
       for (let y = 0; y < height; y++) {
         if (this.getAlpha(data, width, x, y) > threshold) {
           return width - x - 1;
@@ -36,9 +32,7 @@ class Trimmer {
   }
 
   static getTopSpace(data: Uint8ClampedArray, width: number, height: number, threshold: number = 0): number {
-    let y = 0;
-
-    for (y = 0; y < height; y++) {
+    for (let y = 0; y < height; y++) {
       for (let x = 0; x < width; x++) {
         if (this.getAlpha(data, width, x, y) > threshold) {
           return y;
@@ -50,9 +44,7 @@ class Trimmer {
   }
 
   static getBottomSpace(data: Uint8ClampedArray, width: number, height: number, threshold: number = 0): number {
-    let y = 0;
-
-    for (y = height - 1; y >= 0; y--) {
+    for (let y = height - 1; y >= 0; y--) {
       for (let x = 0; x < width; x++) {
         if (this.getAlpha(data, width, x, y) > threshold) {
           return height - y - 1;

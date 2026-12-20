@@ -12,6 +12,7 @@ mustache.Formatters = formatters;
 
 const list = listJson as IExporterDef[];
 
+/** Pack options augmented with computed fields for template rendering. */
 interface IPreparedConfig extends IPackOptions {
   imageName: string;
   imageFile: string;
@@ -20,6 +21,11 @@ interface IPreparedConfig extends IPackOptions {
   base64Prefix: string;
 }
 
+/**
+ * Finds an exporter definition by its type name.
+ * @param type - The exporter type string (e.g., "JSON (hash)").
+ * @returns The exporter definition, or null if not found.
+ */
 function getExporterByType(type: string): IExporterDef | null {
   for (const item of list) {
     if (item.type === type) {
@@ -106,6 +112,14 @@ function prepareData(data: IPackedRect[], options: IPackOptions): { rects: IPack
   return { rects: ret, config: opt };
 }
 
+/**
+ * Renders packed rect data through an exporter's Mustache template.
+ * Templates are fetched on first use and cached on the exporter definition.
+ * @param exporter - The exporter definition (from the list).,
+ * @param data - Positioned rectangles from the packing pipeline.
+ * @param options - Packing options for template configuration.
+ * @returns The rendered output string.
+ */
 function startExporter(exporter: IExporterDef, data: IPackedRect[], options: IPackOptions): Promise<string> {
   return new Promise((resolve, reject) => {
     const { rects, config } = prepareData(data, options);

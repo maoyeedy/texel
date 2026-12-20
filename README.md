@@ -59,6 +59,11 @@ bun run check      # typecheck + lint + fmt + test
 src/
   cli/
     index.ts          CLI entry point (bun compile AOT target)
+    png.ts            Pure-TS PNG decoder/encoder (node:zlib)
+    jpeg.ts           JPEG decoder (vendored jpeg-js) + dimension parser
+    canvas.ts         Headless canvas shim for client rendering code
+    exporter.ts       Mustache export runner for CLI
+    vendor/           Vendored jpeg-js decoder (MIT license retained)
   client/
     index.ts          Web app entry point
     APP.ts            Main application singleton
@@ -109,9 +114,39 @@ See the original README for the full template data reference -- it is unchanged.
 ```sh
 bun run build:cli    # produces dist/ftp(.exe)
 ./dist/ftp --help
+./dist/ftp <input-dir> <output-dir> [options]
 ```
 
-The CLI is currently a skeleton demonstrating the `bun compile` AOT pipeline. Full CLI packing requires native image decoding which is not yet implemented. The web app remains the primary interface.
+The CLI is a fully functional headless texture packer compiled to a native executable via `bun compile` (AOT). It supports PNG and JPEG input, all packing algorithms, trimming, rotation, and all export formats. Output is PNG-only (no JPEG encoder).
+
+```
+Options:
+  -w, --width <px>          Bin width (default: 2048)
+  -h, --height <px>         Bin height (default: 2048)
+  -p, --padding <px>        Padding between sprites (default: 0)
+  -e, --extrude <px>        Extrude pixels (default: 0)
+  -x, --exporter <type>     Exporter type (default: "JSON (hash)")
+  -n, --name <name>         Texture base name (default: texture)
+      --scale <factor>      Scale the output sheets (default: 1)
+      --packer <type>       Packer: MaxRectsBin, MaxRectsPacker, Optimal
+      --trim / --no-trim    Trim transparent borders (default: on)
+      --rotate / --no-rotate  Allow 90-degree rotation (default: on)
+      --pot                 Power-of-two sheet size
+      --fixed-size          Keep the bin size as the sheet size
+```
+
+## Web platform features
+
+- **Project persistence**: Pack options and project metadata saved to localStorage; `.ftpp` project files via File System Access API (Chromium)
+- **TinyPNG compression**: Direct API integration via `fetch` with user-supplied API key
+- **File System Access API**: Directory reading via `showDirectoryPicker` with `webkitdirectory` fallback
+- **Debounced packing**: Option changes are debounced (150ms) to avoid excessive re-packing
+
+## CI/CD
+
+- **Git hooks**: pre-commit (lint + fmt on staged), pre-push (full check)
+- **GitHub Actions**: CI on every push (typecheck + lint + fmt + test + build + CLI compile)
+- **Deployment**: GitHub Pages workflow for the `dist/` output
 
 ## License
 

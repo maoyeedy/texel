@@ -14,7 +14,7 @@ interface IPackResultsState {
   scale: number;
 }
 
-class PackResults extends React.Component<{}, IPackResultsState> {
+class PackResults extends React.Component<Record<string, never>, IPackResultsState> {
   private textureBackColors: string[];
   private step: number;
 
@@ -22,7 +22,7 @@ class PackResults extends React.Component<{}, IPackResultsState> {
   private wheelRef: React.RefObject<HTMLDivElement | null>;
   private spritesPlayerRef: React.RefObject<SpritesPlayer | null>;
 
-  constructor(props: {}) {
+  constructor(props: Record<string, never>) {
     super(props);
 
     this.textureBackColors = ["grid-back", "white-back", "pink-back", "black-back"];

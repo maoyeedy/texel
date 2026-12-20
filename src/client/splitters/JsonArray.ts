@@ -22,7 +22,9 @@ export default class JsonArray extends Splitter {
         item.name = Splitter.fixFileName(item.filename);
         res.push(item);
       }
-    } catch (e) {}
+    } catch (e) {
+      // Ignore malformed data; return the entries collected so far.
+    }
 
     cb(res);
   }

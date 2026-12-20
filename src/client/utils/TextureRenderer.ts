@@ -1,15 +1,31 @@
 import type { IPackedRect, IPackOptions } from "../types.ts";
 
+/** Computed dimensions of a texture atlas. */
 interface ISize {
   width: number;
   height: number;
 }
 
+/**
+ * Renders packed sprite rectangles onto a canvas.
+ *
+ * Takes the output of a packer (positioned rects with source image references)
+ * and draws them onto a single canvas, handling rotation, trimming, and
+ * edge extrusion. The resulting canvas can be scaled or exported as an image.
+ */
 class TextureRenderer {
+  /** The canvas containing the rendered texture atlas. */
   buffer: HTMLCanvasElement;
+  /** Rendered atlas width in pixels. */
   width: number;
+  /** Rendered atlas height in pixels. */
   height: number;
 
+  /**
+   * Creates a renderer and immediately renders the provided packed rects.
+   * @param data - Positioned rectangles from the packing pipeline.
+   * @param options - Packing options controlling size, padding, extrude, etc.
+   */
   constructor(data: IPackedRect[], options: IPackOptions = {}) {
     this.buffer = document.createElement("canvas");
 
@@ -19,6 +35,12 @@ class TextureRenderer {
     this.render(data, options);
   }
 
+  /**
+   * Computes the required atlas dimensions without rendering.
+   * @param data - Positioned rectangles from the packing pipeline.
+   * @param options - Packing options (fixedSize, powerOfTwo, padding, extrude).
+   * @returns The computed width and height in pixels.
+   */
   static getSize(data: IPackedRect[], options: IPackOptions = {}): ISize {
     let width = options.width || 0;
     let height = options.height || 0;

@@ -6,7 +6,7 @@ class ProcessingShader extends React.Component {
   private shaderRef = React.createRef<HTMLDivElement>();
   private showTimer: ReturnType<typeof setTimeout> | null;
 
-  constructor(props: {}) {
+  constructor(props: Record<string, never>) {
     super(props);
 
     this.showTimer = null;

@@ -23,10 +23,16 @@ async function build() {
     splitting: true,
     minify: true,
     sourcemap: "linked",
+    naming: {
+      entry: "[dir]/[name].[hash].js",
+      chunk: "[dir]/[name].[hash].js",
+      asset: "[dir]/[name].[hash].[ext]",
+    },
     define: {
       "process.env.NODE_ENV": '"production"',
       PLATFORM: '"web"',
     },
+    drop: ["console", "debugger"],
   });
 
   if (!result.success) {
@@ -39,10 +45,21 @@ async function build() {
   await cp(join(RESOURCES, "static"), join(DIST, "static"), { recursive: true });
   await cp(join(RESOURCES, "index.html"), join(DIST, "index.html"));
 
+  // Bundle analysis: sort outputs by size, largest first.
+  const outputs = [...result.outputs].sort((a, b) => b.size - a.size);
+  const totalSize = outputs.reduce((sum, o) => sum + o.size, 0);
+
+  console.log("");
   console.log("Build complete. Output in dist/");
-  for (const output of result.outputs) {
-    console.log(`  ${output.path} (${(output.size / 1024).toFixed(1)} KB)`);
+  console.log("");
+  console.log("Bundle analysis (largest first):");
+  for (const output of outputs) {
+    const pct = ((output.size / totalSize) * 100).toFixed(1);
+    const label = output.path.replace(DIST, "").replace(/^[/\\]/, "");
+    console.log(`  ${(output.size / 1024).toFixed(1).padStart(8)} KB  ${pct.padStart(5)}%  ${label}`);
   }
+  console.log("");
+  console.log(`  Total: ${(totalSize / 1024).toFixed(1)} KB across ${outputs.length} files`);
 }
 
 build().catch((err) => {

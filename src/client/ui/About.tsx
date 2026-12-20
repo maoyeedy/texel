@@ -26,7 +26,7 @@ interface IAppInfo {
 const appInfo = appInfoJson as unknown as IAppInfo;
 
 class About extends React.Component {
-  constructor(props: {}) {
+  constructor(props: Record<string, never>) {
     super(props);
   }
 
