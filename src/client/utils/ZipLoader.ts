@@ -1,7 +1,6 @@
 import JSZip from "jszip";
 
 import { Observer, GLOBAL_EVENT } from "../Observer.ts";
-import I18 from "./I18.ts";
 import type { IImageMap } from "../types.ts";
 
 type ZipInput = Parameters<JSZip["loadAsync"]>[0];
@@ -37,7 +36,7 @@ class ZipLoader {
         this.parseZip();
       },
       () => {
-        Observer.emit(GLOBAL_EVENT.SHOW_MESSAGE, I18.f("INVALID_ZIP_ERROR"));
+        Observer.emit(GLOBAL_EVENT.SHOW_MESSAGE, "Invalid zip file");
         if (this.onEnd) this.onEnd({});
       },
     );

@@ -1,5 +1,4 @@
 import React from "react";
-import I18 from "../utils/I18.ts";
 import { GLOBAL_EVENT, Observer } from "../Observer.ts";
 import { smartSortImages } from "../utils/common.ts";
 import type { IPackedRect } from "../types.ts";
@@ -236,7 +235,7 @@ class SpritesPlayer extends React.Component<ISpritesPlayerProps> {
             <table>
               <tbody>
                 <tr>
-                  <td>{I18.f("ANIMATION_SPEED")}</td>
+                  <td>Animation speed:</td>
                   <td>
                     <input type="range" ref={this.speedRef} max="60" min="1" defaultValue="10" onChange={this.onSpeedChange} />
                   </td>

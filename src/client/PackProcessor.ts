@@ -3,7 +3,6 @@ import OptimalPacker from "./packers/OptimalPacker.ts";
 import allPackers from "./packers/index.ts";
 import Trimmer from "./utils/Trimmer.ts";
 import TextureRenderer from "./utils/TextureRenderer.ts";
-import I18 from "./utils/I18.ts";
 import type { IImageMap, IPackOptions, IPackedRect, IPackResult } from "./types.ts";
 
 /** Error object passed to the onError callback of pack(). */
@@ -138,7 +137,7 @@ class PackProcessor {
     if (width < minWidth || height < minHeight) {
       if (onError)
         onError({
-          description: I18.f("INVALID_SIZE_ERROR", minWidth, minHeight),
+          description: `Invalid size. Min: ${minWidth}x${minHeight}`,
         });
       return;
     }

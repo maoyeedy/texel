@@ -9,8 +9,6 @@ import { getPackerByType } from "../packers/index.ts";
 import filters from "../filters/index.ts";
 import { getFilterByType } from "../filters/index.ts";
 
-import I18 from "../utils/I18.ts";
-
 import { Observer, GLOBAL_EVENT } from "../Observer.ts";
 
 import { FileSystem } from "../platform/index.ts";
@@ -336,15 +334,15 @@ class PackProperties extends React.Component<Record<string, never>, IPackPropert
         <div className="pack-properties-containter">
           <table>
             <tbody>
-              <tr title={I18.f("TEXTURE_NAME_TITLE")}>
-                <td>{I18.f("TEXTURE_NAME")}</td>
+              <tr title="Texture name for export">
+                <td>Texture name:</td>
                 <td>
                   <input ref={this.textureNameRef} type="text" className="border-color-gray" defaultValue={this.packOptions.textureName} onBlur={this.onExporterPropChanged} />
                 </td>
                 <td></td>
               </tr>
-              <tr title={I18.f("TEXTURE_FORMAT_TITLE")}>
-                <td>{I18.f("TEXTURE_FORMAT")}</td>
+              <tr title="Texture format for export">
+                <td>Texture format:</td>
                 <td>
                   <select ref={this.textureFormatRef} className="border-color-gray" defaultValue={this.packOptions.textureFormat} onChange={this.onExporterChanged}>
                     <option value="png">png</option>
@@ -353,50 +351,50 @@ class PackProperties extends React.Component<Record<string, never>, IPackPropert
                 </td>
                 <td></td>
               </tr>
-              <tr title={I18.f("REMOVE_FILE_EXT_TITLE")}>
-                <td>{I18.f("REMOVE_FILE_EXT")}</td>
+              <tr title="Remove file ext in sprites name">
+                <td>Remove file ext:</td>
                 <td>
                   <input ref={this.removeFileExtensionRef} className="border-color-gray" type="checkbox" defaultChecked={this.packOptions.removeFileExtension} onChange={this.onExporterPropChanged} />
                 </td>
                 <td></td>
               </tr>
-              <tr title={I18.f("PREPEND_FOLDER_TITLE")}>
-                <td>{I18.f("PREPEND_FOLDER")}</td>
+              <tr title="Prepend folder name to file name">
+                <td>Prepend folder name:</td>
                 <td>
                   <input ref={this.prependFolderNameRef} className="border-color-gray" type="checkbox" defaultChecked={this.packOptions.prependFolderName} onChange={this.onExporterPropChanged} />
                 </td>
                 <td></td>
               </tr>
-              <tr title={I18.f("BASE64_EXPORT_TITLE")}>
-                <td>{I18.f("BASE64_EXPORT")}</td>
+              <tr title="Export to base64 format (if possible)">
+                <td>Export to base64</td>
                 <td>
                   <input ref={this.base64ExportRef} className="border-color-gray" type="checkbox" defaultChecked={this.packOptions.base64Export} onChange={this.onExporterPropChanged} />
                 </td>
                 <td></td>
               </tr>
-              <tr title={I18.f("TINIFY_TITLE")} style={{ display: PLATFORM === "electron" ? "" : "none" }}>
-                <td>{I18.f("TINIFY")}</td>
+              <tr title="Tinify using https://tinypng.com" style={{ display: PLATFORM === "electron" ? "" : "none" }}>
+                <td>Tinify</td>
                 <td>
                   <input ref={this.tinifyRef} className="border-color-gray" type="checkbox" defaultChecked={this.packOptions.tinify} onChange={this.onExporterPropChanged} />
                 </td>
                 <td></td>
               </tr>
-              <tr title={I18.f("TINIFY_KEY_TITLE")} style={{ display: PLATFORM === "electron" ? "" : "none" }}>
-                <td>{I18.f("TINIFY_KEY")}</td>
+              <tr title="TinyPNG key https://tinypng.com/developers " style={{ display: PLATFORM === "electron" ? "" : "none" }}>
+                <td>TinyPNG key</td>
                 <td>
                   <input ref={this.tinifyKeyRef} type="text" className="border-color-gray" defaultValue={this.packOptions.tinifyKey} onBlur={this.onExporterPropChanged} />
                 </td>
                 <td></td>
               </tr>
-              <tr title={I18.f("SCALE_TITLE")}>
-                <td>{I18.f("SCALE")}</td>
+              <tr title="Base texture scale">
+                <td>Scale:</td>
                 <td>
                   <input ref={this.scaleRef} type="number" min="0" className="border-color-gray" defaultValue={this.packOptions.scale} onBlur={this.onPropChanged} />
                 </td>
                 <td></td>
               </tr>
-              <tr title={I18.f("FILTER_TITLE")}>
-                <td>{I18.f("FILTER")}</td>
+              <tr title="Filter for result texture">
+                <td>Filter:</td>
                 <td>
                   <select ref={this.filterRef} className="border-color-gray" onChange={this.onExporterChanged} defaultValue={this.packOptions.filter}>
                     {filters.map((node) => {
@@ -410,8 +408,8 @@ class PackProperties extends React.Component<Record<string, never>, IPackPropert
                 </td>
                 <td></td>
               </tr>
-              <tr title={I18.f("FORMAT_TITLE")}>
-                <td>{I18.f("FORMAT")}</td>
+              <tr title="Export format">
+                <td>Format:</td>
                 <td>
                   <select ref={this.exporterRef} className="border-color-gray" onChange={this.onExporterChanged} defaultValue={this.packOptions.exporter}>
                     {exporters.map((node) => {
@@ -427,15 +425,15 @@ class PackProperties extends React.Component<Record<string, never>, IPackPropert
                   <div className="edit-btn back-800" ref={this.editCustomFormatRef} onClick={this.editCustomExporter}></div>
                 </td>
               </tr>
-              <tr title={I18.f("FILE_NAME_TITLE")} style={{ display: PLATFORM === "web" ? "" : "none" }}>
-                <td>{I18.f("FILE_NAME")}</td>
+              <tr title="Result file name" style={{ display: PLATFORM === "web" ? "" : "none" }}>
+                <td>File name:</td>
                 <td>
                   <input ref={this.fileNameRef} className="border-color-gray" type="text" defaultValue={this.packOptions.fileName} onBlur={this.onExporterPropChanged} />
                 </td>
                 <td></td>
               </tr>
-              <tr title={I18.f("SAVE_PATH_TITLE")} style={{ display: PLATFORM === "electron" ? "" : "none" }}>
-                <td>{I18.f("SAVE_PATH")}</td>
+              <tr title="Path to save pack results" style={{ display: PLATFORM === "electron" ? "" : "none" }}>
+                <td>Save path</td>
                 <td>
                   <input ref={this.savePathRef} className="border-color-gray" type="text" defaultValue={this.packOptions.savePath} onBlur={this.onExporterPropChanged} />
                 </td>
@@ -446,69 +444,69 @@ class PackProperties extends React.Component<Record<string, never>, IPackPropert
               <tr>
                 <td colSpan={3} className="center-align">
                   <div className="btn back-800 border-color-gray color-white" onClick={this.startExport}>
-                    {I18.f("EXPORT")}
+                    Export
                   </div>
                 </td>
               </tr>
 
-              <tr title={I18.f("WIDTH_TITLE")}>
-                <td>{I18.f("WIDTH")}</td>
+              <tr title="Max texture width">
+                <td>Width:</td>
                 <td>
                   <input ref={this.widthRef} type="number" min="0" className="border-color-gray" defaultValue={this.packOptions.width} onBlur={this.onPropChanged} onKeyDown={this.forceUpdate} />
                 </td>
                 <td></td>
               </tr>
-              <tr title={I18.f("HEIGHT_TITLE")}>
-                <td>{I18.f("HEIGHT")}</td>
+              <tr title="Max texture height">
+                <td>Height:</td>
                 <td>
                   <input ref={this.heightRef} type="number" min="0" className="border-color-gray" defaultValue={this.packOptions.height} onBlur={this.onPropChanged} onKeyDown={this.forceUpdate} />
                 </td>
                 <td></td>
               </tr>
-              <tr title={I18.f("FIXED_SIZE_TITLE")}>
-                <td>{I18.f("FIXED_SIZE")}</td>
+              <tr title="Fixed texture size">
+                <td>Fixed size:</td>
                 <td>
                   <input ref={this.fixedSizeRef} type="checkbox" className="border-color-gray" onChange={this.onPropChanged} defaultChecked={this.packOptions.fixedSize} />
                 </td>
                 <td></td>
               </tr>
-              <tr title={I18.f("POWER_OF_TWO_TITLE")}>
-                <td>{I18.f("POWER_OF_TWO")}</td>
+              <tr title="Power of two texture size ">
+                <td>Power of two:</td>
                 <td>
                   <input ref={this.powerOfTwoRef} type="checkbox" className="border-color-gray" onChange={this.onPropChanged} defaultChecked={this.packOptions.powerOfTwo} />
                 </td>
                 <td></td>
               </tr>
-              <tr title={I18.f("PADDING_TITLE")}>
-                <td>{I18.f("PADDING")}</td>
+              <tr title="Sprites padding">
+                <td>Padding:</td>
                 <td>
                   <input ref={this.paddingRef} type="number" className="border-color-gray" defaultValue={this.packOptions.padding} min="0" onInput={this.onPropChanged} onKeyDown={this.forceUpdate} />
                 </td>
                 <td></td>
               </tr>
-              <tr title={I18.f("EXTRUDE_TITLE")}>
-                <td>{I18.f("EXTRUDE")}</td>
+              <tr title="Sprites border pixels extrude size">
+                <td>Extrude:</td>
                 <td>
                   <input ref={this.extrudeRef} type="number" className="border-color-gray" defaultValue={this.packOptions.extrude} min="0" onInput={this.onPropChanged} onKeyDown={this.forceUpdate} />
                 </td>
                 <td></td>
               </tr>
-              <tr title={I18.f("ALLOW_ROTATION_TITLE")}>
-                <td>{I18.f("ALLOW_ROTATION")}</td>
+              <tr title="Allow sprites rotation">
+                <td>Allow rotation:</td>
                 <td>
                   <input ref={this.allowRotationRef} type="checkbox" className="border-color-gray" onChange={this.onPropChanged} defaultChecked={allowRotation} disabled={exporterRotationDisabled} />
                 </td>
                 <td></td>
               </tr>
-              <tr title={I18.f("ALLOW_TRIM_TITLE")}>
-                <td>{I18.f("ALLOW_TRIM")}</td>
+              <tr title="Allow sprites trim">
+                <td>Allow trim:</td>
                 <td>
                   <input ref={this.allowTrimRef} type="checkbox" className="border-color-gray" onChange={this.onPropChanged} defaultChecked={allowTrim} disabled={exporterTrimDisabled} />
                 </td>
                 <td></td>
               </tr>
-              <tr title={I18.f("TRIM_MODE_TITLE")}>
-                <td>{I18.f("TRIM_MODE")}</td>
+              <tr title="Trim mode variants">
+                <td>Trim mode:</td>
                 <td>
                   <select
                     ref={this.trimModeRef}
@@ -523,8 +521,8 @@ class PackProperties extends React.Component<Record<string, never>, IPackPropert
                 </td>
                 <td></td>
               </tr>
-              <tr title={I18.f("ALPHA_THRESHOLD_TITLE")}>
-                <td>{I18.f("ALPHA_THRESHOLD")}</td>
+              <tr title="Alpha threshold value">
+                <td>Alpha threshold:</td>
                 <td>
                   <input
                     ref={this.alphaThresholdRef}
@@ -539,15 +537,15 @@ class PackProperties extends React.Component<Record<string, never>, IPackPropert
                 </td>
                 <td></td>
               </tr>
-              <tr title={I18.f("DETECT_IDENTICAL_TITLE")}>
-                <td>{I18.f("DETECT_IDENTICAL")}</td>
+              <tr title="Detect identical sprites">
+                <td>Detect identical:</td>
                 <td>
                   <input ref={this.detectIdenticalRef} type="checkbox" className="border-color-gray" onChange={this.onPropChanged} defaultChecked={this.packOptions.detectIdentical} />
                 </td>
                 <td></td>
               </tr>
-              <tr title={I18.f("PACKER_TITLE")}>
-                <td>{I18.f("PACKER")}</td>
+              <tr title="Packer">
+                <td>Packer:</td>
                 <td>
                   <select ref={this.packerRef} className="border-color-gray" onChange={this.onPackerChange} defaultValue={this.packOptions.packer}>
                     {packers.map((node) => {
@@ -561,8 +559,8 @@ class PackProperties extends React.Component<Record<string, never>, IPackPropert
                 </td>
                 <td></td>
               </tr>
-              <tr title={I18.f("PACKER_METHOD_TITLE")}>
-                <td>{I18.f("PACKER_METHOD")}</td>
+              <tr title="Packer method">
+                <td>Method:</td>
                 <td>
                   <PackerMethods ref={this.packerMethodRef} packer={this.state.packer} defaultMethod={this.packOptions.packerMethod} handler={this.onPropChanged} />
                 </td>

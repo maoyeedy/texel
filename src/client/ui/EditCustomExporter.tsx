@@ -1,7 +1,6 @@
 import React from "react";
 import Storage from "../utils/Storage.ts";
 import { Observer, GLOBAL_EVENT } from "../Observer.ts";
-import I18 from "../utils/I18.ts";
 import { getExporterByType } from "../exporters/index.ts";
 import mustache from "mustache";
 import appInfoJson from "../../../package.json";
@@ -51,7 +50,7 @@ class EditCustomExporter extends React.Component {
 
       Observer.emit(GLOBAL_EVENT.HIDE_EDIT_CUSTOM_EXPORTER);
     } catch (e) {
-      Observer.emit(GLOBAL_EVENT.SHOW_MESSAGE, I18.f("EXPORTER_ERROR", (e as Error).message));
+      Observer.emit(GLOBAL_EVENT.SHOW_MESSAGE, `Export error: ${(e as Error).message}`);
     }
   }
 
@@ -63,7 +62,7 @@ class EditCustomExporter extends React.Component {
         <div className="edit-custom-exporter-content">
           <div>
             <a href={appInfo.homepage} className="color-800" target="_blank">
-              {I18.f("DOCUMENTATION")}
+              documentation
             </a>
           </div>
 
@@ -72,23 +71,23 @@ class EditCustomExporter extends React.Component {
           </div>
 
           <div>
-            <b>{I18.f("ALLOW_TRIM")}</b>
+            <b>Allow trim:</b>
             <input ref={this.allowTrimRef} className="border-color-gray" type="checkbox" defaultChecked={exporter.allowTrim} />
 
-            <b>{I18.f("ALLOW_ROTATION")}</b>
+            <b>Allow rotation:</b>
             <input ref={this.allowRotationRef} className="border-color-gray" type="checkbox" defaultChecked={exporter.allowRotation} />
 
-            <b>{I18.f("FILE_EXT")}</b>
+            <b>File extension:</b>
             <input ref={this.fileExtRef} className="border-color-gray" type="text" defaultValue={exporter.fileExt} />
           </div>
 
           <div className="edit-custom-exporter-controls">
             <div className="btn back-800 border-color-gray color-white" onClick={this.save}>
-              {I18.f("SAVE")}
+              SAVE
             </div>
             &nbsp;&nbsp;&nbsp;
             <div className="btn back-black border-color-gray color-white" onClick={this.close}>
-              {I18.f("CANCEL")}
+              CANCEL
             </div>
           </div>
         </div>

@@ -1,7 +1,5 @@
 import React from "react";
 
-import I18 from "../utils/I18.ts";
-
 /** A single message box button descriptor. */
 export interface IMessageBoxButton {
   caption: string;
@@ -24,7 +22,7 @@ class MessageBox extends React.Component<IMessageBoxProps> {
 
     if (!this.props.buttons) {
       this.buttons = {
-        ok: { caption: I18.f("OK") },
+        ok: { caption: "OK" },
       };
     }
 

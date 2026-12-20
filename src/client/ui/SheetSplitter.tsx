@@ -1,7 +1,6 @@
 import React from "react";
 
 import { Observer, GLOBAL_EVENT } from "../Observer.ts";
-import I18 from "../utils/I18.ts";
 
 import splitters, { getSplitterByData, getSplitterByType } from "../splitters/index.ts";
 import { getDefaultSplitter } from "../splitters/index.ts";
@@ -114,7 +113,7 @@ class SheetSplitter extends React.Component<Record<string, never>, ISheetSplitte
 
     if (!this.frames || !this.frames.length) {
       Observer.emit(GLOBAL_EVENT.HIDE_SHADER);
-      Observer.emit(GLOBAL_EVENT.SHOW_MESSAGE, I18.f("SPLITTER_ERROR_NO_FRAMES"));
+      Observer.emit(GLOBAL_EVENT.SHOW_MESSAGE, "Sprites not found. Probably, atlas format is incorrect.");
 
       return;
     }
@@ -353,7 +352,7 @@ class SheetSplitter extends React.Component<Record<string, never>, ISheetSplitte
                 <tr>
                   <td>
                     <div className="btn back-800 border-color-gray color-white file-upload">
-                      {I18.f("SELECT_TEXTURE")}
+                      Texture
                       <input type="file" ref={this.selectTextureInputRef} accept="image/png,image/jpg,image/jpeg,image/gif" onChange={this.selectTexture} />
                     </div>
                   </td>
@@ -364,7 +363,7 @@ class SheetSplitter extends React.Component<Record<string, never>, ISheetSplitte
                   </td>
                   <td>
                     <div className="btn back-800 border-color-gray color-white file-upload">
-                      {I18.f("SELECT_DATA_FILE")}
+                      Data file
                       <input type="file" ref={this.selectDataInputRef} onChange={this.selectDataFile} />
                     </div>
                   </td>
@@ -386,7 +385,7 @@ class SheetSplitter extends React.Component<Record<string, never>, ISheetSplitte
             <table>
               <tbody>
                 <tr>
-                  <td>{I18.f("FORMAT")}</td>
+                  <td>Format:</td>
                   <td>
                     <select ref={this.dataFormatRef} className="border-color-gray" value={this.state.splitter.type} onChange={this.changeSplitter}>
                       {splitters.map((node) => {
@@ -400,25 +399,25 @@ class SheetSplitter extends React.Component<Record<string, never>, ISheetSplitte
                   </td>
                 </tr>
                 <tr>
-                  <td>{I18.f("HOLD_TRIM")}</td>
+                  <td>Hold trim:</td>
                   <td>
                     <input ref={this.holdTrimRef} type="checkbox" className="border-color-gray" />
                   </td>
                 </tr>
                 <tr style={{ display: displayGridProperties }}>
-                  <td>{I18.f("WIDTH")}</td>
+                  <td>Width:</td>
                   <td>
                     <input type="number" ref={this.widthRef} defaultValue="64" onChange={this.updateView} />
                   </td>
                 </tr>
                 <tr style={{ display: displayGridProperties }}>
-                  <td>{I18.f("HEIGHT")}</td>
+                  <td>Height:</td>
                   <td>
                     <input type="number" ref={this.heightRef} defaultValue="64" onChange={this.updateView} />
                   </td>
                 </tr>
                 <tr style={{ display: displayGridProperties }}>
-                  <td>{I18.f("PADDING")}</td>
+                  <td>Padding:</td>
                   <td>
                     <input type="number" ref={this.paddingRef} defaultValue="0" onChange={this.updateView} />
                   </td>
@@ -441,7 +440,7 @@ class SheetSplitter extends React.Component<Record<string, never>, ISheetSplitte
                     );
                   })}
 
-                  <td>{I18.f("SCALE")}</td>
+                  <td>Scale:</td>
                   <td>
                     <input ref={this.rangeRef} type="range" min="0.1" max="2" step={this.step} defaultValue="1" onChange={this.changeScale} />
                   </td>
@@ -451,10 +450,10 @@ class SheetSplitter extends React.Component<Record<string, never>, ISheetSplitte
 
             <div>
               <div className="btn back-800 border-color-gray color-white" onClick={this.doSplit}>
-                {I18.f("SPLIT")}
+                Split
               </div>
               <div className="btn back-800 border-color-gray color-white" onClick={this.close}>
-                {I18.f("CLOSE")}
+                Close
               </div>
             </div>
           </div>

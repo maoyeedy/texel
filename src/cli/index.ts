@@ -13,7 +13,6 @@ import { extname, join } from "node:path";
 import PackProcessor from "../client/PackProcessor.ts";
 import type { IPackError } from "../client/PackProcessor.ts";
 import TextureRenderer from "../client/utils/TextureRenderer.ts";
-import I18 from "../client/utils/I18.ts";
 import { getPackerByType } from "../client/packers/index.ts";
 import type { IImageMap, IPackOptions, IPackResult } from "../client/types.ts";
 
@@ -21,8 +20,6 @@ import { CliCanvas, installDomShim } from "./canvas.ts";
 import { decodePng, encodePng } from "./png.ts";
 import { decodeJpegImage, jpegDimensions } from "./jpeg.ts";
 import { getExporterByType, listExporters, renderExporter } from "./exporter.ts";
-
-import enCsv from "../client/resources/static/localization/en.csv" with { type: "text" };
 
 interface CliOptions {
   input: string;
@@ -351,7 +348,6 @@ async function main(): Promise<void> {
   // The client packing code (Trimmer, TextureRenderer) expects browser canvas
   // globals; install the minimal shim before packing.
   installDomShim();
-  I18.strings = I18.parse(enCsv);
 
   const packOptions: IPackOptions = {
     width: opts.width,

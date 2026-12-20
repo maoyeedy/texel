@@ -1,23 +1,11 @@
 import React from "react";
 
 import { Observer, GLOBAL_EVENT } from "../Observer.ts";
-import I18 from "../utils/I18.ts";
 import appInfo from "../../../package.json";
-import languages from "../resources/static/localization/languages.json";
 
 class MainHeader extends React.Component {
   constructor(props: Record<string, never>) {
     super(props);
-
-    this.changeLanguage = this.changeLanguage.bind(this);
-  }
-
-  showAbout(): void {
-    Observer.emit(GLOBAL_EVENT.SHOW_ABOUT);
-  }
-
-  changeLanguage(e: React.ChangeEvent<HTMLSelectElement>): void {
-    Observer.emit(GLOBAL_EVENT.CHANGE_LANG, e.target.value);
   }
 
   showSplitter(): void {
@@ -32,26 +20,9 @@ class MainHeader extends React.Component {
           {appInfo.displayName} {appInfo.version}
         </div>
 
-        <div className="main-header-about" onClick={this.showAbout}>
-          ?
-        </div>
-
-        <div className="main-header-language border-color-gray">
-          {I18.f("LANGUAGE")}
-          <select defaultValue={I18.currentLocale} onChange={this.changeLanguage}>
-            {languages.map((item) => {
-              return (
-                <option key={"localization_" + item.lang} value={item.lang}>
-                  {item.name}
-                </option>
-              );
-            })}
-          </select>
-        </div>
-
         <div className="main-header-controls">
           <div className="btn back-700 border-color-gray color-white" onClick={this.showSplitter}>
-            {I18.f("SPLITTER")}
+            Split sheet
           </div>
         </div>
       </div>

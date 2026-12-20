@@ -2,7 +2,6 @@ import React from "react";
 
 import LocalImagesLoader from "../utils/LocalImagesLoader.ts";
 import ZipLoader from "../utils/ZipLoader.ts";
-import I18 from "../utils/I18.ts";
 
 import { Observer, GLOBAL_EVENT } from "../Observer.ts";
 import ImagesTree from "./ImagesTree.tsx";
@@ -177,11 +176,11 @@ class ImagesList extends React.Component<Record<string, never>, IImagesListState
     const keys = Object.keys(this.state.images);
     if (keys.length) {
       const buttons = {
-        yes: { caption: I18.f("YES"), callback: this.doClear },
-        no: { caption: I18.f("NO") },
+        yes: { caption: "YES", callback: this.doClear },
+        no: { caption: "NO" },
       };
 
-      Observer.emit(GLOBAL_EVENT.SHOW_MESSAGE, I18.f("CLEAR_WARNING"), buttons);
+      Observer.emit(GLOBAL_EVENT.SHOW_MESSAGE, "Really clear all images?", buttons);
     }
   }
 
@@ -442,13 +441,13 @@ class ImagesList extends React.Component<Record<string, never>, IImagesListState
   renderWebButtons(): React.ReactElement {
     return (
       <span>
-        <div className="btn back-800 border-color-gray color-white file-upload" title={I18.f("ADD_IMAGES_TITLE")}>
-          {I18.f("ADD_IMAGES")}
+        <div className="btn back-800 border-color-gray color-white file-upload" title="Add images">
+          Add images
           <input type="file" ref={this.addImagesInputRef} multiple accept="image/png,image/jpg,image/jpeg,image/gif" onChange={this.addImages} />
         </div>
 
-        <div className="btn back-800 border-color-gray color-white file-upload" title={I18.f("ADD_ZIP_TITLE")}>
-          {I18.f("ADD_ZIP")}
+        <div className="btn back-800 border-color-gray color-white file-upload" title="Add zipped images">
+          Add ZIP
           <input type="file" ref={this.addZipInputRef} accept=".zip,application/octet-stream,application/zip,application/x-zip,application/x-zip-compressed" onChange={this.addZip} />
         </div>
       </span>
@@ -461,7 +460,7 @@ class ImagesList extends React.Component<Record<string, never>, IImagesListState
     const dropHelp =
       Object.keys(this.state.images).length > 0 ? null : (
         <div ref={this.dropHelpRef} className="image-drop-help">
-          {I18.f("IMAGE_DROP_HELP")}
+          or drag'n'drop images here
         </div>
       );
 
@@ -470,11 +469,11 @@ class ImagesList extends React.Component<Record<string, never>, IImagesListState
         <div className="images-controllers border-color-gray">
           {this.renderWebButtons()}
 
-          <div className="btn back-800 border-color-gray color-white" onClick={this.deleteSelectedImages} title={I18.f("DELETE_TITLE")}>
-            {I18.f("DELETE")}
+          <div className="btn back-800 border-color-gray color-white" onClick={this.deleteSelectedImages} title="Delete selected images">
+            Delete
           </div>
-          <div className="btn back-800 border-color-gray color-white" onClick={this.clear} title={I18.f("CLEAR_TITLE")}>
-            {I18.f("CLEAR")}
+          <div className="btn back-800 border-color-gray color-white" onClick={this.clear} title="Clear all images">
+            Clear
           </div>
 
           <hr />

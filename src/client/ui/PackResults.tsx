@@ -3,7 +3,6 @@ import { Observer, GLOBAL_EVENT } from "../Observer.ts";
 import TextureView from "./TextureView.tsx";
 import type { IPackedSheetData } from "./TextureView.tsx";
 import SpritesPlayer from "./SpritesPlayer.tsx";
-import I18 from "../utils/I18.ts";
 
 interface IPackResultsState {
   packResult: IPackedSheetData[] | null;
@@ -163,17 +162,17 @@ class PackResults extends React.Component<Record<string, never>, IPackResultsSta
                       </td>
                     );
                   })}
-                  <td>{I18.f("DISPLAY_OUTLINES")}</td>
+                  <td>Outlines:</td>
                   <td>
                     <input type="checkbox" id="result-view-outline" onChange={this.changeOutlines} />
                   </td>
-                  <td>{I18.f("SCALE")}</td>
+                  <td>Scale:</td>
                   <td>
                     <input ref={this.rangeRef} type="range" min="0.1" max="2" step={this.step} defaultValue="1" onChange={this.changeScale} />
                   </td>
                   <td>
                     <div className="btn back-800 border-color-gray color-white" onClick={this.toggleSpritesPlayer}>
-                      {I18.f("SHOW_SPRITES")}
+                      Animations
                     </div>
                   </td>
                 </tr>

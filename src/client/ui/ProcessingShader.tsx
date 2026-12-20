@@ -1,7 +1,5 @@
 import React from "react";
 
-import I18 from "../utils/I18.ts";
-
 class ProcessingShader extends React.Component {
   private shaderRef = React.createRef<HTMLDivElement>();
   private showTimer: ReturnType<typeof setTimeout> | null;
@@ -30,7 +28,7 @@ class ProcessingShader extends React.Component {
   render(): React.ReactElement {
     return (
       <div ref={this.shaderRef} className="processing-shader color-white">
-        <div className="processing-content">{I18.f("PLEASE_WAIT")}</div>
+        <div className="processing-content">Please, wait...</div>
       </div>
     );
   }

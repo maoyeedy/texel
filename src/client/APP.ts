@@ -3,7 +3,6 @@ import PackProcessor from "./PackProcessor.ts";
 import type { IPackError } from "./PackProcessor.ts";
 import TextureRenderer from "./utils/TextureRenderer.ts";
 import { getFilterByType } from "./filters/index.ts";
-import I18 from "./utils/I18.ts";
 import { startExporter } from "./exporters/index.ts";
 import Tinifyer from "./platform/web/Tinifyer.ts";
 import Downloader from "./platform/web/Downloader.ts";
@@ -111,7 +110,7 @@ class APP {
 
   startExport(): void {
     if (!this.packResult || !this.packResult.length) {
-      Observer.emit(GLOBAL_EVENT.SHOW_MESSAGE, I18.f("NO_IMAGES_ERROR"));
+      Observer.emit(GLOBAL_EVENT.SHOW_MESSAGE, "Please, add images first");
       return;
     }
 
@@ -178,7 +177,7 @@ class APP {
         });
       } catch (e) {
         Observer.emit(GLOBAL_EVENT.HIDE_SHADER);
-        Observer.emit(GLOBAL_EVENT.SHOW_MESSAGE, I18.f("EXPORTER_ERROR", e));
+        Observer.emit(GLOBAL_EVENT.SHOW_MESSAGE, `Export error: ${e}`);
         return;
       }
 

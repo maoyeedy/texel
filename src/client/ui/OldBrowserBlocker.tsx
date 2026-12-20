@@ -1,7 +1,5 @@
 import React from "react";
 
-import I18 from "../utils/I18.ts";
-
 class OldBrowserBlocker extends React.Component {
   private shaderRef = React.createRef<HTMLDivElement>();
 
@@ -29,26 +27,22 @@ class OldBrowserBlocker extends React.Component {
       return (
         <div ref={this.shaderRef} className="old-browser-shader">
           <div className="old-browser-content">
-            {I18.f("OLD_BROWSER_MESSAGE1")}
+            Sorry, but your browser is too old for this application...
             <br />
             <br />
-            {I18.f("OLD_BROWSER_MESSAGE2")}
+            Please, use one of modern browsers:
             <br />
             <br />
             <br />
-
             <a href="https://www.google.ru/chrome/browser/" target="_blank" title="Google Chrome">
               <img src="static/images/browser/chrome.png" />
             </a>
-
             <a href="https://www.mozilla.org/firefox/" target="_blank" title="Firefox">
               <img src="static/images/browser/firefox.png" />
             </a>
-
             <a href="https://www.opera.com/download" target="_blank" title="Google Chrome">
               <img src="static/images/browser/opera.png" />
             </a>
-
             <a href="https://www.microsoft.com/windows/microsoft-edge" target="_blank" title="Microsoft Edge">
               <img src="static/images/browser/edge.png" />
             </a>
