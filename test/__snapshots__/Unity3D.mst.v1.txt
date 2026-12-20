@@ -4,8 +4,8 @@
 # To import these sprites into your Unity project, download "TexturePackerImporter":
 # https://assetstore.unity.com/packages/tools/sprite-management/texturepacker-importer-16641
 #
-# created with Free texture packer v0.6.7
-# https://github.com/odrick/free-tex-packer
+# created with Texel v0.7.0
+# https://github.com/maoyeedy/texel
 #
 :format=40300
 :texture=texture.png

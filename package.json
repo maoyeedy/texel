@@ -1,56 +1,15 @@
 {
   "name": "texel",
-  "displayName": "Free Texture Packer (Bun)",
+  "displayName": "Texel",
   "version": "0.7.0",
   "description": "Free online texture packer - Bun-native rewrite",
-  "url": "https://github.com/odrick/free-tex-packer",
-  "homepage": "https://github.com/odrick/free-tex-packer",
-  "download": "https://github.com/odrick/free-tex-packer/releases",
-  "webApp": "https://odrick.github.io/free-tex-packer/",
+  "url": "https://github.com/maoyeedy/texel",
+  "homepage": "https://github.com/maoyeedy/texel",
+  "download": "https://github.com/maoyeedy/texel/releases",
+  "webApp": "https://maoyeedy.github.io/texel/",
   "bugs": {
-    "url": "https://github.com/odrick/free-tex-packer/issues"
+    "url": "https://github.com/maoyeedy/texel/issues"
   },
-  "contributors": [
-    {
-      "name": "Alexander Norinchak",
-      "homepage": "https://github.com/odrick"
-    },
-    {
-      "name": "Rubén",
-      "homepage": "https://github.com/rtalon83"
-    },
-    {
-      "name": "Querijn Heijmans",
-      "homepage": "https://github.com/Querijn"
-    },
-    {
-      "name": "Timo Kämäräinen",
-      "homepage": "https://github.com/qtiki"
-    },
-    {
-      "name": "Andrzej Kilijański",
-      "homepage": "https://github.com/and3md"
-    },
-    {
-      "name": "TheDarkMen3000",
-      "homepage": "https://github.com/TheDarkMen3000"
-    },
-    {
-      "name": "wen-",
-      "homepage": "https://github.com/wen-"
-    },
-    {
-      "name": "Davide Matta aka DadeKuma",
-      "homepage": "https://github.com/DadeKuma"
-    }
-  ],
-  "localizations": [
-    "en",
-    "es",
-    "uk",
-    "zh-cn",
-    "de"
-  ],
   "type": "module",
   "engines": {
     "bun": ">=1.5.0"

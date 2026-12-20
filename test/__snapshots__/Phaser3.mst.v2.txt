@@ -97,7 +97,7 @@
 		}
 	],
 	"meta": {
-		"app": "https://github.com/odrick/free-tex-packer",
-		"version": "0.6.7"
+		"app": "https://github.com/maoyeedy/texel",
+		"version": "0.7.0"
 	}
 }

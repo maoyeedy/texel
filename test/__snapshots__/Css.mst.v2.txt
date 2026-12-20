@@ -1,7 +1,7 @@
 /*
    ---------------------------
-   created with Free texture packer v0.6.7
-   https://github.com/odrick/free-tex-packer
+   created with Texel v0.7.0
+   https://github.com/maoyeedy/texel
    ---------------------------
 */
 .a { display:inline-block;overflow:hidden;background:url(texture.png) no-repeat -0.5px -0px;width:16px;height:8.5px; }

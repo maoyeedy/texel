@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <!--
-Created with Free texture packer v0.6.7 https://github.com/odrick/free-tex-packer
+Created with Texel v0.7.0 https://github.com/maoyeedy/texel
 Format:
 n  => name
 x  => x pos
