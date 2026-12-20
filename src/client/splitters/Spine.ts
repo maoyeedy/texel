@@ -1,5 +1,5 @@
-import Splitter, { type SplitterCheckCallback, type SplitterSplitCallback } from './Splitter.ts';
-import type { IFrame, ISourceSize, ISplitItem, ISplitOptions, ISpriteSourceSize } from '../types.ts';
+import Splitter, { type SplitterCheckCallback, type SplitterSplitCallback } from "./Splitter.ts";
+import type { IFrame, ISourceSize, ISplitItem, ISplitOptions, ISpriteSourceSize } from "../types.ts";
 
 /** A spine atlas item, built incrementally while parsing. */
 interface ISpineItem {
@@ -15,13 +15,13 @@ interface ISpineItem {
 /** Splits a Spine atlas descriptor. */
 export default class Spine extends Splitter {
   static check(data: string, cb: SplitterCheckCallback): void {
-    const lines = data.split('\n') as (string | undefined)[];
+    const lines = data.split("\n") as (string | undefined)[];
 
-    if (lines[0] === undefined || String(lines[0]).trim() !== '') cb(false);
+    if (lines[0] === undefined || String(lines[0]).trim() !== "") cb(false);
 
-    if (String(lines[lines.length - 1]).trim() !== '') cb(false);
+    if (String(lines[lines.length - 1]).trim() !== "") cb(false);
 
-    cb((lines[2] && lines[2].trim().indexOf('size:') === 0) as boolean);
+    cb((lines[2] && lines[2].trim().indexOf("size:") === 0) as boolean);
   }
 
   static finalizeItem(item: ISpineItem): ISplitItem {
@@ -30,7 +30,7 @@ export default class Spine extends Splitter {
         x: item.offset.x!,
         y: item.offset.y!,
         w: item.frame!.w!,
-        h: item.frame!.h!
+        h: item.frame!.h!,
       };
     } else {
       item.spriteSourceSize = { x: 0, y: 0, w: item.frame!.w!, h: item.frame!.h! };
@@ -44,7 +44,7 @@ export default class Spine extends Splitter {
   static split(data: string, options: ISplitOptions, cb: SplitterSplitCallback): void {
     const res: ISplitItem[] = [];
 
-    const lines = data.split('\n');
+    const lines = data.split("\n");
 
     let currentItem: ISpineItem | null = null;
 
@@ -61,11 +61,11 @@ export default class Spine extends Splitter {
         currentItem = { name: Splitter.fixFileName(line.trim()) };
       } else {
         line = line.trim();
-        const parts = line.split(':');
+        const parts = line.split(":");
         const name = parts[0].trim();
         const val = parts[1].trim();
 
-        const valParts = val.split(',');
+        const valParts = val.split(",");
         valParts[0] = valParts[0].trim();
 
         if (valParts[1]) valParts[1] = valParts[1].trim();
@@ -73,25 +73,25 @@ export default class Spine extends Splitter {
         const item = currentItem!;
 
         switch (name) {
-          case 'rotate':
-            item.rotated = val === 'true';
+          case "rotate":
+            item.rotated = val === "true";
             break;
-          case 'xy':
+          case "xy":
             if (!item.frame) item.frame = {};
             item.frame.x = parseInt(valParts[0]);
             item.frame.y = parseInt(valParts[1]);
             break;
-          case 'size':
+          case "size":
             if (!item.frame) item.frame = {};
             item.frame.w = parseInt(valParts[0]);
             item.frame.h = parseInt(valParts[1]);
             break;
-          case 'orig':
+          case "orig":
             if (!item.sourceSize) item.sourceSize = {};
             item.sourceSize.w = parseInt(valParts[0]);
             item.sourceSize.h = parseInt(valParts[1]);
             break;
-          case 'offset':
+          case "offset":
             if (!item.offset) item.offset = {};
             item.offset.x = parseInt(valParts[0]);
             item.offset.y = parseInt(valParts[1]);
@@ -108,7 +108,7 @@ export default class Spine extends Splitter {
   }
 
   static get type(): string {
-    return 'Spine';
+    return "Spine";
   }
 
   static get inverseRotation(): boolean {

@@ -1,5 +1,5 @@
-import Splitter, { type SplitterCheckCallback, type SplitterSplitCallback } from './Splitter.ts';
-import type { ISplitItem, ISplitOptions } from '../types.ts';
+import Splitter, { type SplitterCheckCallback, type SplitterSplitCallback } from "./Splitter.ts";
+import type { ISplitItem, ISplitOptions } from "../types.ts";
 
 /** Splits a JSON (hash) sheet descriptor. */
 export default class JsonHash extends Splitter {
@@ -26,13 +26,12 @@ export default class JsonHash extends Splitter {
         item.name = Splitter.fixFileName(name);
         res.push(item);
       }
-    } catch (e) {
-    }
+    } catch (e) {}
 
     cb(res);
   }
 
   static get type(): string {
-    return 'JSON (hash)';
+    return "JSON (hash)";
   }
 }

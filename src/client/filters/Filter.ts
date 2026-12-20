@@ -1,30 +1,28 @@
 class Filter {
-    constructor() {
-    }
+  constructor() {}
 
-    apply(buffer: HTMLCanvasElement): HTMLCanvasElement {
+  apply(buffer: HTMLCanvasElement): HTMLCanvasElement {
+    const retCanvas = document.createElement("canvas");
+    const retCtx = retCanvas.getContext("2d")!;
 
-        const retCanvas = document.createElement("canvas");
-        const retCtx = retCanvas.getContext("2d")!;
+    retCanvas.width = buffer.width;
+    retCanvas.height = buffer.height;
 
-        retCanvas.width = buffer.width;
-        retCanvas.height = buffer.height;
+    const bufferCtx = buffer.getContext("2d")!;
+    const imageData = bufferCtx.getImageData(0, 0, buffer.width, buffer.height);
 
-        const bufferCtx = buffer.getContext("2d")!;
-        const imageData = bufferCtx.getImageData(0, 0, buffer.width, buffer.height);
+    retCtx.putImageData(this.applyImageData(imageData), 0, 0);
 
-        retCtx.putImageData(this.applyImageData(imageData), 0, 0);
+    return retCanvas;
+  }
 
-        return retCanvas;
-    }
+  applyImageData(imageData: ImageData): ImageData {
+    return imageData;
+  }
 
-    applyImageData(imageData: ImageData): ImageData {
-        return imageData;
-    }
-
-    static get type(): string {
-        return "none";
-    }
+  static get type(): string {
+    return "none";
+  }
 }
 
 export default Filter;

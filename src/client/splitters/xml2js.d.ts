@@ -1,7 +1,7 @@
 // Minimal ambient module declaration for the 'xml2js' package, which ships
 // no type definitions of its own. Only the API used by this project is declared.
 
-declare module 'xml2js' {
+declare module "xml2js" {
   /** Callback receiving the parse error or the converted document. */
   export type ParseStringCallback = (err: Error | null, result: any) => void;
 

@@ -1,7 +1,7 @@
-import Splitter, { type SplitterCheckCallback, type SplitterSplitCallback } from './Splitter.ts';
-import type { ISplitItem, ISplitOptions } from '../types.ts';
+import Splitter, { type SplitterCheckCallback, type SplitterSplitCallback } from "./Splitter.ts";
+import type { ISplitItem, ISplitOptions } from "../types.ts";
 
-import xmlParser from 'xml2js';
+import xmlParser from "xml2js";
 
 /** Splits an XML (TextureAtlas) sheet descriptor. */
 export default class XML extends Splitter {
@@ -33,7 +33,7 @@ export default class XML extends Splitter {
         const list = atlas.TextureAtlas.sprite;
 
         for (let item of list) {
-          item = item['$'];
+          item = item["$"];
 
           item.x *= 1;
           item.y *= 1;
@@ -52,32 +52,31 @@ export default class XML extends Splitter {
               x: item.x,
               y: item.y,
               w: item.w,
-              h: item.h
+              h: item.h,
             },
             spriteSourceSize: {
               x: item.oX,
               y: item.oY,
               w: item.w,
-              h: item.h
+              h: item.h,
             },
             sourceSize: {
               w: item.oW,
-              h: item.oH
+              h: item.oH,
             },
-            rotated: item.r === 'y',
-            trimmed: trimmed
+            rotated: item.r === "y",
+            trimmed: trimmed,
           });
         }
 
         cb(res);
       });
-    } catch (e) {
-    }
+    } catch (e) {}
 
     cb(res);
   }
 
   static get type(): string {
-    return 'XML';
+    return "XML";
   }
 }

@@ -1,7 +1,7 @@
-import Splitter, { type SplitterCheckCallback, type SplitterSplitCallback } from './Splitter.ts';
-import type { ISplitItem, ISplitOptions } from '../types.ts';
+import Splitter, { type SplitterCheckCallback, type SplitterSplitCallback } from "./Splitter.ts";
+import type { ISplitItem, ISplitOptions } from "../types.ts";
 
-import { parse as parsePlist } from 'plist';
+import { parse as parsePlist } from "plist";
 
 /** A frame entry of a UIKit plist atlas. Fields may be missing in malformed data. */
 interface IUIKitFrame {
@@ -35,14 +35,16 @@ export default class UIKit extends Splitter {
           return;
         }
 
-        cb(frame.x !== undefined &&
-           frame.y !== undefined &&
-           frame.w !== undefined &&
-           frame.h !== undefined &&
-           frame.oX !== undefined &&
-           frame.oY !== undefined &&
-           frame.oW !== undefined &&
-           frame.oH !== undefined);
+        cb(
+          frame.x !== undefined &&
+            frame.y !== undefined &&
+            frame.w !== undefined &&
+            frame.h !== undefined &&
+            frame.oX !== undefined &&
+            frame.oY !== undefined &&
+            frame.oW !== undefined &&
+            frame.oH !== undefined,
+        );
       }
 
       cb(false);
@@ -69,29 +71,28 @@ export default class UIKit extends Splitter {
             x: item.x!,
             y: item.y!,
             w: item.w!,
-            h: item.h!
+            h: item.h!,
           },
           spriteSourceSize: {
             x: item.oX!,
             y: item.oY!,
             w: item.w!,
-            h: item.h!
+            h: item.h!,
           },
           sourceSize: {
             w: item.oW!,
-            h: item.oH!
+            h: item.oH!,
           },
           trimmed: trimmed,
-          rotated: false
+          rotated: false,
         });
       }
-    } catch (e) {
-    }
+    } catch (e) {}
 
     cb(res);
   }
 
   static get type(): string {
-    return 'UIKit';
+    return "UIKit";
   }
 }

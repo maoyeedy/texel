@@ -1,20 +1,16 @@
-import Filter from './Filter.ts';
-import Mask from './Mask.ts';
-import Grayscale from './Grayscale.ts';
+import Filter from "./Filter.ts";
+import Mask from "./Mask.ts";
+import Grayscale from "./Grayscale.ts";
 
-const list = [
-    Filter,
-    Mask,
-    Grayscale
-];
+const list = [Filter, Mask, Grayscale];
 
 function getFilterByType(type: string): typeof Filter | null {
-    for(const item of list) {
-        if(item.type === type) {
-            return item;
-        }
+  for (const item of list) {
+    if (item.type === type) {
+      return item;
     }
-    return null;
+  }
+  return null;
 }
 
 export { getFilterByType };

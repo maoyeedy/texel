@@ -1,33 +1,31 @@
 const PREFIX = "t-packer-";
 
 class Storage {
+  static save(key: string, value: any): void {
+    key = PREFIX + key;
 
-    static save(key: string, value: any): void {
-        key = PREFIX + key;
-
-        if(typeof value !== "string") {
-            value = JSON.stringify(value);
-        }
-
-        localStorage.setItem(key, value);
+    if (typeof value !== "string") {
+      value = JSON.stringify(value);
     }
 
-    static load(key: string, isJson: boolean = true): any {
-        key = PREFIX + key;
+    localStorage.setItem(key, value);
+  }
 
-        let value: any = localStorage.getItem(key);
+  static load(key: string, isJson: boolean = true): any {
+    key = PREFIX + key;
 
-        if(value && isJson) {
-            try {
-                value = JSON.parse(value);
-            }
-            catch (e) {
-                value = null;
-            }
-        }
+    let value: any = localStorage.getItem(key);
 
-        return value;
+    if (value && isJson) {
+      try {
+        value = JSON.parse(value);
+      } catch (e) {
+        value = null;
+      }
     }
+
+    return value;
+  }
 }
 
 export default Storage;

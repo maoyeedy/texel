@@ -1,115 +1,111 @@
 type LocalFile = File & { path?: string };
 
 type LoadedImage = HTMLImageElement & {
-    _base64?: string;
-    fsPath?: { name: string; path: string; folder: string };
+  _base64?: string;
+  fsPath?: { name: string; path: string; folder: string };
 };
 
 type ProgressCallback = (progress: number) => void;
 type EndCallback = (loaded: Record<string, LoadedImage>) => void;
 
 class LocalImagesLoader {
+  data: LocalFile[] | null;
+  loaded: Record<string, LoadedImage>;
+  loadedCnt: number;
+  onProgress: ProgressCallback | null;
+  onEnd: EndCallback | null;
 
-    data: LocalFile[] | null;
-    loaded: Record<string, LoadedImage>;
-    loadedCnt: number;
-    onProgress: ProgressCallback | null;
-    onEnd: EndCallback | null;
+  constructor() {
+    this.data = null;
+    this.loaded = {};
+    this.loadedCnt = 0;
 
-    constructor() {
-        this.data = null;
-        this.loaded = {};
-        this.loadedCnt = 0;
+    this.onProgress = null;
+    this.onEnd = null;
 
-        this.onProgress = null;
-        this.onEnd = null;
+    this.waitImages = this.waitImages.bind(this);
+  }
 
-        this.waitImages = this.waitImages.bind(this);
+  load(data: ArrayLike<LocalFile>, onProgress: ProgressCallback | null = null, onEnd: EndCallback | null = null): void {
+    this.data = [];
+
+    for (let i = 0; i < data.length; i++) {
+      this.data.push(data[i]);
     }
 
-    load(data: ArrayLike<LocalFile>, onProgress: ProgressCallback | null = null, onEnd: EndCallback | null = null): void {
-        this.data = [];
+    this.onProgress = onProgress;
+    this.onEnd = onEnd;
 
-        for (let i = 0; i < data.length; i++) {
-            this.data.push(data[i]);
+    this.loadNext();
+  }
+
+  loadNext(): void {
+    if (!this.data!.length) {
+      this.waitImages();
+      return;
+    }
+
+    const types = ["image/png", "image/jpg", "image/jpeg", "image/gif"];
+    const item = this.data!.shift()!;
+
+    if (types.indexOf(item.type) >= 0) {
+      const img: LoadedImage = new Image();
+
+      let path = "";
+      let name = "";
+
+      if (item.path) {
+        path = item.path.split("\\").join("/");
+        name = path.split("/").pop()!;
+      } else {
+        path = item.name;
+        name = item.name;
+      }
+
+      img.fsPath = {
+        name: name,
+        path: path,
+        folder: "",
+      };
+
+      const reader = new FileReader();
+      reader.onload = (e) => {
+        const target = e.target as FileReader;
+        img.src = target.result as string;
+        img._base64 = target.result as string;
+
+        this.loaded[item.name] = img;
+        this.loadedCnt++;
+
+        if (this.onProgress) {
+          this.onProgress(this.loadedCnt / (this.loadedCnt + this.data!.length));
         }
-
-        this.onProgress = onProgress;
-        this.onEnd = onEnd;
 
         this.loadNext();
+      };
+
+      reader.readAsDataURL(item);
+    } else {
+      this.loadNext();
+    }
+  }
+
+  waitImages(): void {
+    let ready = true;
+
+    for (const key of Object.keys(this.loaded)) {
+      if (!this.loaded[key].complete) {
+        ready = false;
+        break;
+      }
     }
 
-    loadNext(): void {
-        if (!this.data!.length) {
-            this.waitImages();
-            return;
-        }
-
-        const types = ["image/png", "image/jpg", "image/jpeg", "image/gif"];
-        const item = this.data!.shift()!;
-
-        if (types.indexOf(item.type) >= 0) {
-            const img: LoadedImage = new Image();
-
-            let path = "";
-            let name = "";
-
-            if (item.path) {
-                path = item.path.split("\\").join("/");
-                name = path.split("/").pop()!;
-            }
-            else {
-                path = item.name;
-                name = item.name;
-            }
-
-            img.fsPath = {
-                name: name,
-                path: path,
-                folder: ""
-            };
-
-            const reader = new FileReader();
-            reader.onload = e => {
-                const target = e.target as FileReader;
-                img.src = target.result as string;
-                img._base64 = target.result as string;
-
-                this.loaded[item.name] = img;
-                this.loadedCnt++;
-
-                if (this.onProgress) {
-                    this.onProgress(this.loadedCnt / (this.loadedCnt + this.data!.length));
-                }
-
-                this.loadNext();
-            };
-
-            reader.readAsDataURL(item);
-        }
-        else {
-            this.loadNext();
-        }
+    if (ready) {
+      if (this.onEnd) this.onEnd(this.loaded);
+    } else {
+      setTimeout(this.waitImages, 50);
     }
-
-    waitImages(): void {
-        let ready = true;
-
-        for (const key of Object.keys(this.loaded)) {
-            if (!this.loaded[key].complete) {
-                ready = false;
-                break;
-            }
-        }
-
-        if (ready) {
-            if (this.onEnd) this.onEnd(this.loaded);
-        }
-        else {
-            setTimeout(this.waitImages, 50);
-        }
-    }
+  }
 }
 
 export default LocalImagesLoader;

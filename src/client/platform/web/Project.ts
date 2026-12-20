@@ -1,5 +1,5 @@
 class Project {
-    static init(): void {}
+  static init(): void {}
 }
 
 export default Project;
