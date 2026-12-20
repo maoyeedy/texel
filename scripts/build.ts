@@ -23,11 +23,6 @@ async function build() {
     splitting: true,
     minify: true,
     sourcemap: "linked",
-    naming: {
-      entry: "[dir]/[name].[hash].js",
-      chunk: "[dir]/[name].[hash].js",
-      asset: "[dir]/[name].[hash].[ext]",
-    },
     define: {
       "process.env.NODE_ENV": '"production"',
       PLATFORM: '"web"',
