@@ -5,7 +5,7 @@ Bun-native rewrite of free-tex-packer. Full rewrite, not a fork; does not track 
 ## Commands
 
 - `bun run dev` -- dev server at http://127.0.0.1:4000
-- `bun run build` -- production bundle to `dist/` with content-hash naming and bundle analysis
+- `bun run build` -- production bundle to `dist/` with bundle analysis
 - `bun run build:cli` -- compile CLI to native executable at `dist/ftp(.exe)`
 - `bun run check` -- full gate: typecheck + lint + fmt + test (pre-push hook runs this)
 - `bun run typecheck` / `bun run lint` / `bun run fmt:check` / `bun run test` -- individual gates
@@ -45,5 +45,4 @@ Always pass `--no-script` to direct `bun check`/`bun lint`/`bun fmt` calls; the 
 
 ## CI/CD
 
-- `.github/workflows/ci.yml` -- runs on every push and PR: install, typecheck, lint, fmt, test, build, CLI compile.
-- `.github/workflows/deploy.yml` -- deploys `dist/` to GitHub Pages on push to main.
+- `.github/workflows/ci.yml` -- single workflow with two jobs: `check` (install, typecheck, lint, fmt, test, build, CLI compile) on every push and PR; `deploy` (build + GitHub Pages) on push to main.
