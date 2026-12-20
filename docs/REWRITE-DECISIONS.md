@@ -1,4 +1,4 @@
-# Rewrite Decisions -- free-tex-packer-bun
+# Rewrite Decisions -- texel
 
 A full rewrite of [free-tex-packer](https://github.com/odrick/free-tex-packer) v0.6.7 to Bun 1.5 + TypeScript + React 19. Not a fork -- fresh git init, no upstream tracking, MIT license preserved.
 
@@ -6,7 +6,7 @@ A full rewrite of [free-tex-packer](https://github.com/odrick/free-tex-packer) v
 
 | Decision                 | Choice                                                     | Why                                                                                                                 |
 | ------------------------ | ---------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------- |
-| **Fork vs fresh repo**   | Fresh `git init` at `E:\Repos\free-tex-packer-bun`         | Clean break from upstream; no accidental PR affordances; can add upstream remote later if needed                    |
+| **Fork vs fresh repo**   | Fresh `git init` at `E:\Repos\texel`                       | Clean break from upstream; no accidental PR affordances; can add upstream remote later if needed                    |
 | **Runtime**              | Bun 1.5+ (from Node.js + Webpack + Babel)                  | Native TS, bundler, test runner, linter, formatter -- one tool replaces five                                        |
 | **Language**             | TypeScript strict (TS 7.1 via `bun check`)                 | Type safety for the packing algorithms; AOT compiler uses types for faster code                                     |
 | **UI framework**         | React 19 (from React 16.8)                                 | `createRoot` instead of `ReactDOM.render`; `createRef` instead of string refs; modern concurrent features available |

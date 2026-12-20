@@ -1,4 +1,4 @@
-# free-tex-packer-bun
+# texel
 
 Bun-native rewrite of free-tex-packer. Full rewrite, not a fork; does not track upstream. Web-only (Electron removed) plus an AOT-compiled CLI.
 

@@ -1,5 +1,5 @@
 {
-  "name": "free-tex-packer-bun",
+  "name": "texel",
   "displayName": "Free Texture Packer (Bun)",
   "version": "0.7.0",
   "description": "Free online texture packer - Bun-native rewrite",
@@ -70,7 +70,7 @@
   "license": "MIT",
   "repository": {
     "type": "git",
-    "url": "https://github.com/maoyeedy/free-tex-packer-bun"
+    "url": "https://github.com/maoyeedy/texel"
   },
   "keywords": [
     "texture",

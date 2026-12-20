@@ -3,7 +3,7 @@
   "configVersion": 1,
   "workspaces": {
     "": {
-      "name": "free-tex-packer-bun",
+      "name": "texel",
       "dependencies": {
         "@jvitela/mustache-wax": "^1.0.4",
         "eventemitter3": "^5.0.4",
