@@ -22,6 +22,9 @@
 
   import type { IPackOptions } from "../types.ts";
 
+  import InspectorSection from "./InspectorSection.svelte";
+  import InspectorField from "./InspectorField.svelte";
+
   const STORAGE_OPTIONS_KEY = "pack-options";
   const STORAGE_CUSTOM_EXPORTER_KEY = "custom-exporter";
 
@@ -380,229 +383,265 @@
   }
 </script>
 
-<div class="props-list back-white">
-  <div class="pack-properties-containter">
-    <table>
-      <tbody>
-        <tr title="Texture name for export">
-          <td>Texture name:</td>
-          <td>
-            <input bind:this={textureNameRef} type="text" class="border-color-gray" defaultValue={initialOptions.textureName} onblur={onExporterPropChanged} />
-          </td>
-          <td></td>
-        </tr>
-        <tr title="Texture format for export">
-          <td>Texture format:</td>
-          <td>
-            <select bind:this={textureFormatRef} class="border-color-gray" defaultValue={initialOptions.textureFormat} onchange={onExporterChanged}>
-              <option value="png">png</option>
-              <option value="jpg">jpg</option>
-            </select>
-          </td>
-          <td></td>
-        </tr>
-        <tr title="Remove file ext in sprites name">
-          <td>Remove file ext:</td>
-          <td>
-            <input bind:this={removeFileExtensionRef} class="border-color-gray" type="checkbox" defaultChecked={initialOptions.removeFileExtension} onchange={onExporterPropChanged} />
-          </td>
-          <td></td>
-        </tr>
-        <tr title="Prepend folder name to file name">
-          <td>Prepend folder name:</td>
-          <td>
-            <input bind:this={prependFolderNameRef} class="border-color-gray" type="checkbox" defaultChecked={initialOptions.prependFolderName} onchange={onExporterPropChanged} />
-          </td>
-          <td></td>
-        </tr>
-        <tr title="Export to base64 format (if possible)">
-          <td>Export to base64</td>
-          <td>
-            <input bind:this={base64ExportRef} class="border-color-gray" type="checkbox" defaultChecked={initialOptions.base64Export} onchange={onExporterPropChanged} />
-          </td>
-          <td></td>
-        </tr>
-        <tr title="Tinify using https://tinypng.com" style:display={PLATFORM === "electron" ? "" : "none"}>
-          <td>Tinify</td>
-          <td>
-            <input bind:this={tinifyRef} class="border-color-gray" type="checkbox" defaultChecked={initialOptions.tinify} onchange={onExporterPropChanged} />
-          </td>
-          <td></td>
-        </tr>
-        <tr title="TinyPNG key https://tinypng.com/developers " style:display={PLATFORM === "electron" ? "" : "none"}>
-          <td>TinyPNG key</td>
-          <td>
-            <input bind:this={tinifyKeyRef} type="text" class="border-color-gray" defaultValue={initialOptions.tinifyKey} onblur={onExporterPropChanged} />
-          </td>
-          <td></td>
-        </tr>
-        <tr title="Base texture scale">
-          <td>Scale:</td>
-          <td>
-            <input bind:this={scaleRef} type="number" min="0" class="border-color-gray" defaultValue={String(initialOptions.scale)} onblur={onPropChanged} />
-          </td>
-          <td></td>
-        </tr>
-        <tr title="Filter for result texture">
-          <td>Filter:</td>
-          <td>
-            <select bind:this={filterRef} class="border-color-gray" onchange={onExporterChanged} defaultValue={initialOptions.filter}>
-              {#each filters as node (node.type)}
-                <option>{node.type}</option>
-              {/each}
-            </select>
-          </td>
-          <td></td>
-        </tr>
-        <tr title="Export format">
-          <td>Format:</td>
-          <td>
-            <select bind:this={exporterRef} class="border-color-gray" onchange={onExporterChanged} defaultValue={initialOptions.exporter}>
-              {#each exporters as node (node.type)}
-                <option>{node.type}</option>
-              {/each}
-            </select>
-          </td>
-          <td>
-            <!-- svelte-ignore a11y_click_events_have_key_events, a11y_no_static_element_interactions -->
-            <div bind:this={editCustomFormatRef} class="edit-btn back-800" onclick={editCustomExporter}></div>
-          </td>
-        </tr>
-        <tr title="Result file name" style:display={PLATFORM === "web" ? "" : "none"}>
-          <td>File name:</td>
-          <td>
-            <input bind:this={fileNameRef} class="border-color-gray" type="text" defaultValue={initialOptions.fileName} onblur={onExporterPropChanged} />
-          </td>
-          <td></td>
-        </tr>
-        <tr title="Path to save pack results" style:display={PLATFORM === "electron" ? "" : "none"}>
-          <td>Save path</td>
-          <td>
-            <input bind:this={savePathRef} class="border-color-gray" type="text" defaultValue={initialOptions.savePath} onblur={onExporterPropChanged} />
-          </td>
-          <td>
-            <!-- svelte-ignore a11y_click_events_have_key_events, a11y_no_static_element_interactions -->
-            <div class="folder-btn back-800" onclick={selectSavePath}></div>
-          </td>
-        </tr>
-        <tr>
-          <td colspan={3} class="center-align">
-            <!-- svelte-ignore a11y_click_events_have_key_events, a11y_no_static_element_interactions -->
-            <div class="btn back-800 border-color-gray color-white" onclick={startExport}>Export</div>
-          </td>
-        </tr>
-        <tr title="Max texture width">
-          <td>Width:</td>
-          <td>
-            <input bind:this={widthRef} type="number" min="0" class="border-color-gray" defaultValue={String(initialOptions.width)} onblur={onPropChanged} onkeydown={handleEnterKey} />
-          </td>
-          <td></td>
-        </tr>
-        <tr title="Max texture height">
-          <td>Height:</td>
-          <td>
-            <input bind:this={heightRef} type="number" min="0" class="border-color-gray" defaultValue={String(initialOptions.height)} onblur={onPropChanged} onkeydown={handleEnterKey} />
-          </td>
-          <td></td>
-        </tr>
-        <tr title="Fixed texture size">
-          <td>Fixed size:</td>
-          <td>
-            <input bind:this={fixedSizeRef} type="checkbox" class="border-color-gray" onchange={onPropChanged} defaultChecked={initialOptions.fixedSize} />
-          </td>
-          <td></td>
-        </tr>
-        <tr title="Power of two texture size ">
-          <td>Power of two:</td>
-          <td>
-            <input bind:this={powerOfTwoRef} type="checkbox" class="border-color-gray" onchange={onPropChanged} defaultChecked={initialOptions.powerOfTwo} />
-          </td>
-          <td></td>
-        </tr>
-        <tr title="Sprites padding">
-          <td>Padding:</td>
-          <td>
-            <input bind:this={paddingRef} type="number" class="border-color-gray" defaultValue={String(initialOptions.padding)} min="0" oninput={onPropChanged} onkeydown={handleEnterKey} />
-          </td>
-          <td></td>
-        </tr>
-        <tr title="Sprites border pixels extrude size">
-          <td>Extrude:</td>
-          <td>
-            <input bind:this={extrudeRef} type="number" class="border-color-gray" defaultValue={String(initialOptions.extrude)} min="0" oninput={onPropChanged} onkeydown={handleEnterKey} />
-          </td>
-          <td></td>
-        </tr>
-        <tr title="Allow sprites rotation">
-          <td>Allow rotation:</td>
-          <td>
-            <input bind:this={allowRotationRef} type="checkbox" class="border-color-gray" onchange={onPropChanged} defaultChecked={initialAllowRotation} disabled={view.exporterRotationDisabled} />
-          </td>
-          <td></td>
-        </tr>
-        <tr title="Allow sprites trim">
-          <td>Allow trim:</td>
-          <td>
-            <input bind:this={allowTrimRef} type="checkbox" class="border-color-gray" onchange={onPropChanged} defaultChecked={initialAllowTrim} disabled={view.exporterTrimDisabled} />
-          </td>
-          <td></td>
-        </tr>
-        <tr title="Trim mode variants">
-          <td>Trim mode:</td>
-          <td>
-            <select bind:this={trimModeRef} class="border-color-gray" onchange={onPropChanged} defaultValue={initialOptions.trimMode} disabled={view.trimModeDisabled}>
-              <option value="trim">trim</option>
-              <option value="crop">crop</option>
-            </select>
-          </td>
-          <td></td>
-        </tr>
-        <tr title="Alpha threshold value">
-          <td>Alpha threshold:</td>
-          <td>
-            <input
-              bind:this={alphaThresholdRef}
-              type="number"
-              class="border-color-gray"
-              defaultValue={String(initialOptions.alphaThreshold)}
-              min="0"
-              max="255"
-              onblur={onPropChanged}
-              onkeydown={handleEnterKey}
-            />
-          </td>
-          <td></td>
-        </tr>
-        <tr title="Detect identical sprites">
-          <td>Detect identical:</td>
-          <td>
-            <input bind:this={detectIdenticalRef} type="checkbox" class="border-color-gray" onchange={onPropChanged} defaultChecked={initialOptions.detectIdentical} />
-          </td>
-          <td></td>
-        </tr>
-        <tr title="Packer">
-          <td>Packer:</td>
-          <td>
-            <select bind:this={packerRef} class="border-color-gray" onchange={onPackerChange} defaultValue={initialOptions.packer}>
-              {#each packers as node (node.type)}
-                <option>{node.type}</option>
-              {/each}
-            </select>
-          </td>
-          <td></td>
-        </tr>
-        <tr title="Packer method">
-          <td>Method:</td>
-          <td>
-            <select bind:this={methodSelect} onchange={onPropChanged} class="border-color-gray">
-              {#each getMethods(packer) as item (item)}
-                <option value={item}>{item}</option>
-              {/each}
-            </select>
-          </td>
-          <td></td>
-        </tr>
-      </tbody>
-    </table>
-  </div>
+<div class="props-list">
+  <InspectorSection title="Export">
+    <InspectorField label="Texture Name" title="Texture name for export">
+      <input bind:this={textureNameRef} type="text" defaultValue={initialOptions.textureName} onblur={onExporterPropChanged} />
+    </InspectorField>
+    <InspectorField label="Texture Format" title="Texture format for export">
+      <select bind:this={textureFormatRef} defaultValue={initialOptions.textureFormat} onchange={onExporterChanged}>
+        <option value="png">png</option>
+        <option value="jpg">jpg</option>
+      </select>
+    </InspectorField>
+    <div class={PLATFORM !== "web" ? "hidden" : ""}>
+      <InspectorField label="File Name" title="Result file name">
+        <input bind:this={fileNameRef} type="text" defaultValue={initialOptions.fileName} onblur={onExporterPropChanged} />
+      </InspectorField>
+    </div>
+    <InspectorField label="Exporter" title="Export format">
+      <select bind:this={exporterRef} onchange={onExporterChanged} defaultValue={initialOptions.exporter}>
+        {#each exporters as node (node.type)}
+          <option>{node.type}</option>
+        {/each}
+      </select>
+      <!-- svelte-ignore a11y_click_events_have_key_events, a11y_no_static_element_interactions -->
+      <div bind:this={editCustomFormatRef} class="edit-button" onclick={editCustomExporter}></div>
+    </InspectorField>
+    <div class={PLATFORM === "web" ? "hidden" : ""}>
+      <InspectorField label="Save Path" title="Path to save pack results">
+        <input bind:this={savePathRef} type="text" defaultValue={initialOptions.savePath} onblur={onExporterPropChanged} />
+        <!-- svelte-ignore a11y_click_events_have_key_events, a11y_no_static_element_interactions -->
+        <div class="folder-button" onclick={selectSavePath}></div>
+      </InspectorField>
+    </div>
+    <div class={PLATFORM === "web" ? "hidden" : ""}>
+      <InspectorField label="Tinify" title="Tinify using https://tinypng.com">
+        <input bind:this={tinifyRef} type="checkbox" defaultChecked={initialOptions.tinify} onchange={onExporterPropChanged} />
+      </InspectorField>
+    </div>
+    <div class={PLATFORM === "web" ? "hidden" : ""}>
+      <InspectorField label="TinyPNG Key" title="TinyPNG key https://tinypng.com/developers ">
+        <input bind:this={tinifyKeyRef} type="text" defaultValue={initialOptions.tinifyKey} onblur={onExporterPropChanged} />
+      </InspectorField>
+    </div>
+    <button class="export-button" onclick={startExport}>Export</button>
+  </InspectorSection>
+
+  <InspectorSection title="Size">
+    <InspectorField label="Width" title="Max texture width">
+      <input bind:this={widthRef} type="number" min="0" defaultValue={String(initialOptions.width)} onblur={onPropChanged} onkeydown={handleEnterKey} />
+    </InspectorField>
+    <InspectorField label="Height" title="Max texture height">
+      <input bind:this={heightRef} type="number" min="0" defaultValue={String(initialOptions.height)} onblur={onPropChanged} onkeydown={handleEnterKey} />
+    </InspectorField>
+    <InspectorField label="Fixed Size" title="Fixed texture size">
+      <input bind:this={fixedSizeRef} type="checkbox" onchange={onPropChanged} defaultChecked={initialOptions.fixedSize} />
+    </InspectorField>
+    <InspectorField label="Power of Two" title="Power of two texture size ">
+      <input bind:this={powerOfTwoRef} type="checkbox" onchange={onPropChanged} defaultChecked={initialOptions.powerOfTwo} />
+    </InspectorField>
+  </InspectorSection>
+
+  <InspectorSection title="Sprites">
+    <InspectorField label="Padding" title="Sprites padding">
+      <input bind:this={paddingRef} type="number" defaultValue={String(initialOptions.padding)} min="0" oninput={onPropChanged} onkeydown={handleEnterKey} />
+    </InspectorField>
+    <InspectorField label="Extrude" title="Sprites border pixels extrude size">
+      <input bind:this={extrudeRef} type="number" defaultValue={String(initialOptions.extrude)} min="0" oninput={onPropChanged} onkeydown={handleEnterKey} />
+    </InspectorField>
+    <InspectorField label="Allow Rotation" title="Allow sprites rotation">
+      <input bind:this={allowRotationRef} type="checkbox" onchange={onPropChanged} defaultChecked={initialAllowRotation} disabled={view.exporterRotationDisabled} />
+    </InspectorField>
+    <InspectorField label="Allow Trim" title="Allow sprites trim">
+      <input bind:this={allowTrimRef} type="checkbox" onchange={onPropChanged} defaultChecked={initialAllowTrim} disabled={view.exporterTrimDisabled} />
+    </InspectorField>
+    <InspectorField label="Trim Mode" title="Trim mode variants">
+      <select bind:this={trimModeRef} onchange={onPropChanged} defaultValue={initialOptions.trimMode} disabled={view.trimModeDisabled}>
+        <option value="trim">trim</option>
+        <option value="crop">crop</option>
+      </select>
+    </InspectorField>
+    <InspectorField label="Alpha Threshold" title="Alpha threshold value">
+      <input
+        bind:this={alphaThresholdRef}
+        type="number"
+        defaultValue={String(initialOptions.alphaThreshold)}
+        min="0"
+        max="255"
+        onblur={onPropChanged}
+        onkeydown={handleEnterKey}
+      />
+    </InspectorField>
+    <InspectorField label="Detect Identical" title="Detect identical sprites">
+      <input bind:this={detectIdenticalRef} type="checkbox" onchange={onPropChanged} defaultChecked={initialOptions.detectIdentical} />
+    </InspectorField>
+  </InspectorSection>
+
+  <InspectorSection title="Processing">
+    <InspectorField label="Scale" title="Base texture scale">
+      <input bind:this={scaleRef} type="number" min="0" defaultValue={String(initialOptions.scale)} onblur={onPropChanged} />
+    </InspectorField>
+    <InspectorField label="Filter" title="Filter for result texture">
+      <select bind:this={filterRef} onchange={onExporterChanged} defaultValue={initialOptions.filter}>
+        {#each filters as node (node.type)}
+          <option>{node.type}</option>
+        {/each}
+      </select>
+    </InspectorField>
+    <InspectorField label="Packer" title="Packer">
+      <select bind:this={packerRef} onchange={onPackerChange} defaultValue={initialOptions.packer}>
+        {#each packers as node (node.type)}
+          <option>{node.type}</option>
+        {/each}
+      </select>
+    </InspectorField>
+    <InspectorField label="Method" title="Packer method">
+      <select bind:this={methodSelect} onchange={onPropChanged}>
+        {#each getMethods(packer) as item (item)}
+          <option value={item}>{item}</option>
+        {/each}
+      </select>
+    </InspectorField>
+  </InspectorSection>
+
+  <InspectorSection title="Naming">
+    <InspectorField label="Remove File Extension" title="Remove file ext in sprites name">
+      <input bind:this={removeFileExtensionRef} type="checkbox" defaultChecked={initialOptions.removeFileExtension} onchange={onExporterPropChanged} />
+    </InspectorField>
+    <InspectorField label="Prepend Folder Name" title="Prepend folder name to file name">
+      <input bind:this={prependFolderNameRef} type="checkbox" defaultChecked={initialOptions.prependFolderName} onchange={onExporterPropChanged} />
+    </InspectorField>
+    <InspectorField label="Export to Base64" title="Export to base64 format (if possible)">
+      <input bind:this={base64ExportRef} type="checkbox" defaultChecked={initialOptions.base64Export} onchange={onExporterPropChanged} />
+    </InspectorField>
+  </InspectorSection>
 </div>
+
+<style>
+  .props-list {
+    display: block;
+    background: var(--pane-bg);
+    color: var(--text-default);
+    font-size: var(--font-size-body);
+    font-family: var(--font-family);
+  }
+
+  .hidden {
+    display: none;
+  }
+
+  input[type="text"],
+  input[type="number"] {
+    background: var(--input-bg);
+    border: var(--border-hairline) solid var(--input-border);
+    border-radius: var(--radius-small);
+    color: var(--input-text);
+    height: var(--input-height);
+    padding: var(--field-row-gap) var(--space-1);
+    font-size: var(--font-size-body);
+    font-family: var(--font-family);
+    box-sizing: border-box;
+  }
+
+  input[type="text"]:hover,
+  input[type="number"]:hover {
+    border-color: var(--input-hover-border);
+  }
+
+  input[type="text"]:focus,
+  input[type="number"]:focus {
+    border-color: var(--input-focus-border);
+    outline: none;
+  }
+
+  input[type="number"] {
+    width: 60px;
+  }
+
+  input[type="checkbox"] {
+    width: var(--checkbox-size);
+    height: var(--checkbox-size);
+    accent-color: var(--input-focus-border);
+    margin: 0;
+    cursor: pointer;
+  }
+
+  input[type="checkbox"]:disabled {
+    opacity: var(--button-disabled-opacity);
+    cursor: default;
+  }
+
+  select {
+    background: var(--dropdown-bg);
+    border: var(--border-hairline) solid var(--input-border);
+    border-radius: var(--radius-small);
+    color: var(--input-text);
+    height: var(--input-height);
+    font-size: var(--font-size-body);
+    font-family: var(--font-family);
+    padding: 0 var(--space-1);
+    box-sizing: border-box;
+    cursor: pointer;
+  }
+
+  select:hover {
+    border-color: var(--input-hover-border);
+  }
+
+  select:focus {
+    border-color: var(--input-focus-border);
+    outline: none;
+  }
+
+  select:disabled {
+    opacity: var(--button-disabled-opacity);
+    cursor: default;
+  }
+
+  .export-button {
+    display: block;
+    width: 100%;
+    height: var(--button-height-default);
+    background: var(--button-bg);
+    border: var(--border-hairline) solid var(--button-border);
+    border-radius: var(--radius-small);
+    color: var(--button-text);
+    font-weight: var(--font-weight-semibold);
+    font-size: var(--font-size-body);
+    font-family: var(--font-family);
+    cursor: pointer;
+    margin-top: var(--space-1);
+    padding: 0 var(--space-2);
+  }
+
+  .export-button:hover {
+    background: var(--button-hover);
+  }
+
+  .export-button:active {
+    background: var(--button-pressed);
+  }
+
+  .edit-button {
+    width: var(--space-4);
+    height: var(--space-4);
+    background-image: url("/static/images/edit_icon.png");
+    background-size: contain;
+    background-repeat: no-repeat;
+    background-position: center;
+    cursor: pointer;
+    flex-shrink: 0;
+  }
+
+  .folder-button {
+    width: var(--space-4);
+    height: var(--space-4);
+    background-image: url("/static/images/folder_icon.png");
+    background-size: contain;
+    background-repeat: no-repeat;
+    background-position: center;
+    cursor: pointer;
+    flex-shrink: 0;
+  }
+</style>

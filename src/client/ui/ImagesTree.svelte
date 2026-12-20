@@ -24,12 +24,12 @@
 
 {#snippet treeItem(item: IImagesTreeItem)}
   <!-- svelte-ignore a11y_no_static_element_interactions, a11y_click_events_have_key_events -->
-  <div class="image-list-item{item.img?.selected ? ' back-400' : ''}{item.img?.current ? ' image-list-item-current' : ''}" onclick={(e) => handleItemSelect(e, item)}>
-    <div class="image-list-image-container">
-      <!-- svelte-ignore a11y_missing_attribute -->
-      <img src={item.img?.src} class="image-list-image" />
-    </div>
-    <div class="image-list-name-container">{item.name}</div>
+  <div
+    class="image-row{item.img?.selected ? ' selected' : ''}{item.img?.current ? ' current' : ''}"
+    onclick={(e) => handleItemSelect(e, item)}
+  >
+    <img src={item.img?.src} class="image-thumb" alt="" />
+    <span class="image-name">{item.name}</span>
   </div>
 {/snippet}
 
@@ -52,3 +52,45 @@
 {/snippet}
 
 {@render treePart(data)}
+
+<style>
+  .image-row {
+    display: flex;
+    align-items: center;
+    height: var(--tree-row-height);
+    padding: 0 var(--space-1);
+    cursor: pointer;
+    color: var(--text-default);
+  }
+
+  .image-row:hover {
+    background: var(--row-hover);
+  }
+
+  .image-row.selected {
+    background: var(--selected-row);
+    color: var(--selected-row-text);
+  }
+
+  .image-row.current {
+    outline: var(--border-hairline) dotted var(--text-default);
+    outline-offset: -1px;
+  }
+
+  .image-thumb {
+    width: var(--tree-row-height);
+    height: var(--tree-row-height);
+    border: var(--border-hairline) solid var(--window-border);
+    margin-right: var(--space-1);
+    object-fit: contain;
+    image-rendering: pixelated;
+    flex-shrink: 0;
+  }
+
+  .image-name {
+    font-size: var(--font-size-body);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+</style>

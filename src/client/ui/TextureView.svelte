@@ -1,5 +1,6 @@
 <script lang="ts">
   import { Observer, GLOBAL_EVENT } from "../Observer.ts";
+  import { canvasColors } from "./tokens.ts";
   import type { IPackedRect } from "../types.ts";
   import type { IPackedSheetData } from "./types.ts";
 
@@ -14,7 +15,6 @@
   let { data, scale, textureBack, selectedImages, displayOutline }: ITextureViewProps = $props();
 
   let viewRef: HTMLCanvasElement;
-  let backRef: HTMLDivElement;
 
   function updateView(): void {
     const view = viewRef;
@@ -73,8 +73,8 @@
 
           ctx.beginPath();
 
-          if (ctx.setLineDash) ctx.setLineDash([4, 2]);
-          ctx.strokeStyle = "#000";
+          if (ctx.setLineDash) ctx.setLineDash(canvasColors.selectedDash);
+          ctx.strokeStyle = canvasColors.selectedStroke;
           ctx.lineWidth = 1;
           ctx.rect(frame.x, frame.y, w, h);
 
@@ -93,8 +93,8 @@
       h = frame.w;
     }
 
-    ctx.strokeStyle = "#00F";
-    ctx.fillStyle = "rgba(0,0,255,0.25)";
+    ctx.strokeStyle = canvasColors.outlineStroke;
+    ctx.fillStyle = canvasColors.outlineFill;
     ctx.lineWidth = 1;
 
     ctx.beginPath();
@@ -169,15 +169,36 @@
       view.style.height = Math.floor(data.buffer.height * scale) + "px";
     }
   });
-
-  $effect(() => {
-    const back = backRef;
-    if (back) {
-      back.className = "texture-view " + textureBack;
-    }
-  });
 </script>
 
-<div bind:this={backRef} class="texture-view">
+<div class="texture-view {textureBack}">
   <canvas bind:this={viewRef} onclick={onViewClick}>{" "}</canvas>
 </div>
+
+<style>
+  .texture-view {
+    display: inline-block;
+    border: var(--border-hairline) solid var(--window-border);
+  }
+
+  .texture-view canvas {
+    image-rendering: pixelated;
+    display: block;
+  }
+
+  .grid-back {
+    background-image: url("static/images/grid.png");
+  }
+
+  .white-back {
+    background: #ffffff;
+  }
+
+  .pink-back {
+    background: #ff00ff;
+  }
+
+  .black-back {
+    background: #000000;
+  }
+</style>
