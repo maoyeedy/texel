@@ -5,6 +5,29 @@
  * Floors: text 4.5:1, graphics 3:1, 12px minimum, 24px tap targets.
  */
 
+/* === Inter Font (OFL) === */
+@font-face {
+  font-family: "Inter";
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: url("../fonts/inter-regular.woff2") format("woff2");
+}
+@font-face {
+  font-family: "Inter";
+  font-style: normal;
+  font-weight: 600;
+  font-display: swap;
+  src: url("../fonts/inter-semibold.woff2") format("woff2");
+}
+@font-face {
+  font-family: "Inter";
+  font-style: normal;
+  font-weight: 700;
+  font-display: swap;
+  src: url("../fonts/inter-bold.woff2") format("woff2");
+}
+
 :root {
   /* === Dark Theme (default) === */
 
@@ -40,6 +63,11 @@
   --input-focus-border: #3A79BB;
   --input-text: #D2D2D2;
 
+  /* Unity input field tokens (from Foundations) */
+  --input-field-border-accent: #0D0D0D;
+  --input-field-border-focus: #3A79BB;
+  --input-field-border-hover: #656565;
+
   /* Dropdowns */
   --dropdown-bg: #515151;
   --dropdown-border: #212121;
@@ -68,6 +96,23 @@
   --icon-ok: #14D368;
   --foldout-arrow: #7A7A7A;
 
+  /* Unity toggle (checkbox) tokens */
+  --toggle-box-bg: #2A2A2A;
+  --toggle-box-border: #0D0D0D;
+  --toggle-box-border-hover: #656565;
+  --toggle-box-border-focus: #3A79BB;
+  --toggle-checkmark: #C4C4C4;
+  --toggle-checkmark-disabled: #666666;
+
+  /* Unity slider tokens */
+  --slider-groove-bg: #5E5E5E;
+  --slider-groove-border: rgba(0, 0, 0, 0.10);
+  --slider-thumb-bg: #5F5F5F;
+  --slider-thumb-bg-hover: #686868;
+  --slider-thumb-border: #323232;
+  --slider-thumb-border-hover: #686868;
+  --slider-fill: #3A79BB;
+
   /* Help box */
   --helpbox-bg: rgba(96, 96, 96, 0.204);
   --helpbox-border: #808080;
@@ -80,6 +125,7 @@
 
   /* Scrollbar */
   --scrollbar-thumb: #5F5F5F;
+  --scrollbar-thumb-hover: #686868;
   --scrollbar-track: transparent;
 
   /* Object field */
@@ -97,7 +143,7 @@
   --override-bar: rgb(5, 147, 224);
 
   /* === Typography === */
-  --font-family: "Inter", "Verdana", system-ui, sans-serif;
+  --font-family: "Inter", "Verdana", "Segoe UI", system-ui, sans-serif;
   --font-size-body: 12px;
   --font-size-small: 11px;
   --font-size-label: 12px;
@@ -150,6 +196,8 @@
   --tree-row-height: 20px;
   --tooltip-max-width: 300px;
   --tooltip-delay: 400ms;
+  --slider-thumb-size: 12px;
+  --slider-groove-height: 4px;
 }
 
 /* === Light Theme === */
@@ -180,6 +228,10 @@
   --input-focus-border: #1D5087;
   --input-text: #090909;
 
+  --input-field-border-accent: #A0A0A0;
+  --input-field-border-focus: #1D5087;
+  --input-field-border-hover: #6C6C6C;
+
   --dropdown-bg: #DFDFDF;
   --dropdown-border: #B7B7B7;
 
@@ -204,6 +256,21 @@
   --icon-ok: #008126;
   --foldout-arrow: #686868;
 
+  --toggle-box-bg: #F0F0F0;
+  --toggle-box-border: #A0A0A0;
+  --toggle-box-border-hover: #6C6C6C;
+  --toggle-box-border-focus: #1D5087;
+  --toggle-checkmark: #555555;
+  --toggle-checkmark-disabled: #999999;
+
+  --slider-groove-bg: #8F8F8F;
+  --slider-groove-border: rgba(0, 0, 0, 0.10);
+  --slider-thumb-bg: #9A9A9A;
+  --slider-thumb-bg-hover: #8E8E8E;
+  --slider-thumb-border: #B9B9B9;
+  --slider-thumb-border-hover: #8E8E8E;
+  --slider-fill: #1D5087;
+
   --helpbox-bg: rgba(235, 235, 235, 0.204);
   --helpbox-border: #595959;
   --helpbox-text: #161616;
@@ -213,6 +280,7 @@
   --tooltip-text: #090909;
 
   --scrollbar-thumb: #9A9A9A;
+  --scrollbar-thumb-hover: #8E8E8E;
 
   --object-field-bg: #EDEDED;
   --object-field-button: #DEDEDE;
@@ -242,6 +310,15 @@ body {
   font-size: var(--font-size-body);
   background-color: var(--window-bg);
   color: var(--text-default);
+  overflow: hidden;
+}
+
+/* Root must fill viewport height -- this was the "empty space at bottom" bug */
+#root {
+  width: 100%;
+  height: 100%;
+  display: flex;
+  flex-direction: column;
   overflow: hidden;
 }
 
@@ -283,7 +360,7 @@ button,
 }
 
 ::-webkit-scrollbar-thumb:hover {
-  background: var(--text-muted);
+  background: var(--scrollbar-thumb-hover);
 }
 
 /* Firefox */

@@ -68,17 +68,17 @@
       <a class="docs-link" href={DOCS_LINK.href} target={DOCS_LINK.target}>documentation</a>
     </div>
     <div class="dialog-content">
-      <textarea bind:this={contentRef} class="template-input"></textarea>
+      <textarea bind:this={contentRef} class="template-input unity-input"></textarea>
       <div class="options-row">
-        <label class="check-label"><input bind:this={allowTrimRef} type="checkbox" />Allow Trim</label>
-        <label class="check-label"><input bind:this={allowRotationRef} type="checkbox" />Allow Rotation</label>
+        <label class="check-label"><input bind:this={allowTrimRef} type="checkbox" class="unity-checkbox" />Allow Trim</label>
+        <label class="check-label"><input bind:this={allowRotationRef} type="checkbox" class="unity-checkbox" />Allow Rotation</label>
         <span class="field-label">File Extension</span>
-        <input bind:this={fileExtRef} class="ext-input" type="text" />
+        <input bind:this={fileExtRef} class="ext-input unity-input" type="text" />
       </div>
     </div>
     <div class="dialog-buttons">
-      <button type="button" class="dialog-button primary" onclick={save}>Save</button>
-      <button type="button" class="dialog-button" onclick={close}>Cancel</button>
+      <button type="button" class="unity-btn unity-btn--primary" onclick={save}>Save</button>
+      <button type="button" class="unity-btn" onclick={close}>Cancel</button>
     </div>
   </div>
 </div>
@@ -138,18 +138,9 @@
   .template-input {
     flex: 1;
     min-height: 300px;
-    background: var(--input-bg);
-    border: var(--border-hairline) solid var(--input-border);
-    border-radius: var(--radius-small);
-    color: var(--input-text);
     font-family: monospace;
-    font-size: var(--font-size-body);
     padding: var(--space-2);
     resize: none;
-  }
-
-  .template-input:focus {
-    border-color: var(--input-focus-border);
   }
 
   .options-row {
@@ -169,14 +160,6 @@
     cursor: pointer;
   }
 
-  .check-label input[type="checkbox"] {
-    width: var(--checkbox-size);
-    height: var(--checkbox-size);
-    margin: 0;
-    accent-color: var(--input-focus-border);
-    cursor: pointer;
-  }
-
   .field-label {
     color: var(--text-label);
     font-size: var(--font-size-body);
@@ -184,18 +167,6 @@
 
   .ext-input {
     width: 80px;
-    height: var(--input-height);
-    background: var(--input-bg);
-    border: var(--border-hairline) solid var(--input-border);
-    border-radius: var(--radius-small);
-    color: var(--input-text);
-    font-family: var(--font-family);
-    font-size: var(--font-size-body);
-    padding: var(--field-row-gap) var(--space-1);
-  }
-
-  .ext-input:focus {
-    border-color: var(--input-focus-border);
   }
 
   .dialog-buttons {
@@ -205,29 +176,5 @@
     justify-content: flex-end;
     gap: var(--space-2);
     flex-shrink: 0;
-  }
-
-  .dialog-button {
-    height: var(--button-height-default);
-    padding: var(--space-1) var(--space-4);
-    background: var(--button-bg);
-    border: var(--border-hairline) solid var(--button-border);
-    border-radius: var(--radius-small);
-    color: var(--button-text);
-    font-family: var(--font-family);
-    font-size: var(--font-size-body);
-    cursor: pointer;
-  }
-
-  .dialog-button:hover {
-    background: var(--button-hover);
-  }
-
-  .dialog-button:active {
-    background: var(--button-pressed);
-  }
-
-  .dialog-button.primary {
-    font-weight: var(--font-weight-semibold);
   }
 </style>

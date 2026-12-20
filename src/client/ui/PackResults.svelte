@@ -114,7 +114,7 @@
   <TabStrip tabs={previewTabs} activeId={playerVisible ? "animations" : "preview"} onTabChange={onTabChange} />
 
   <div bind:this={wheelRef} class="results-view-container" onclick={clearSelection}>
-    <div class={playerVisible ? "block-hidden" : "block-visible"}>
+    {#if !playerVisible}
       {#if packResult && packResult.length}
         {#each packResult as item, ix (ix)}
           <TextureView data={item} {scale} {textureBack} {selectedImages} {displayOutline} />
@@ -122,10 +122,9 @@
       {:else}
         <div class="empty-state">Add images to see the packed result</div>
       {/if}
-    </div>
-    <div class={!playerVisible ? "block-hidden" : "block-visible"}>
+    {:else}
       <SpritesPlayer data={packResult} start={playerVisible} {textureBack} />
-    </div>
+    {/if}
   </div>
 
   <div class="results-view-footer">
@@ -138,11 +137,11 @@
       ></button>
     {/each}
     <label class="footer-label" for="result-view-outline">Outlines</label>
-    <input type="checkbox" id="result-view-outline" class="footer-checkbox" onchange={changeOutlines} />
+    <input type="checkbox" id="result-view-outline" class="unity-checkbox" onchange={changeOutlines} />
     <label class="footer-label" for="result-view-scale">Scale</label>
-    <input bind:this={rangeRef} type="range" id="result-view-scale" class="footer-range" min="0.1" max="2" step="0.1" value="1" oninput={changeScale} />
+    <input bind:this={rangeRef} type="range" id="result-view-scale" class="unity-slider footer-range" min="0.1" max="2" step="0.1" value="1" oninput={changeScale} />
     <div class="footer-spacer"></div>
-    <button type="button" class="footer-button" onclick={toggleSpritesPlayer}>Animations</button>
+    <button type="button" class="unity-btn unity-btn--mini" onclick={toggleSpritesPlayer}>Animations</button>
   </div>
 </div>
 
@@ -168,16 +167,6 @@
     flex-wrap: wrap;
     gap: var(--space-2);
     align-content: flex-start;
-  }
-
-  .block-hidden {
-    display: none;
-  }
-
-  /* Let the wrapped views become direct flex items of the container so the
-     container gap applies between them. */
-  .block-visible {
-    display: contents;
   }
 
   .empty-state {
@@ -234,33 +223,12 @@
     white-space: nowrap;
   }
 
-  .footer-checkbox {
-    accent-color: var(--input-focus-border);
-  }
-
   .footer-range {
-    accent-color: var(--input-focus-border);
     width: 80px;
+    flex-shrink: 0;
   }
 
   .footer-spacer {
     flex: 1;
-  }
-
-  .footer-button {
-    height: var(--button-height-mini);
-    padding: 2px 8px;
-    background: var(--button-bg);
-    color: var(--button-text);
-    border: var(--border-hairline) solid var(--button-border);
-    border-radius: var(--radius-small);
-    font-family: var(--font-family);
-    font-size: var(--font-size-body);
-    white-space: nowrap;
-    cursor: pointer;
-  }
-
-  .footer-button:hover {
-    background: var(--button-hover);
   }
 </style>

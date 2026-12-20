@@ -309,9 +309,9 @@
     </div>
 
     <div class="splitter-toolbar">
-      <div class="file-button">Texture<input type="file" accept="image/png,image/jpg,image/jpeg,image/gif" onchange={selectTexture} /></div>
+      <div class="file-button unity-btn unity-btn--mini">Texture<input type="file" accept="image/png,image/jpg,image/jpeg,image/gif" onchange={selectTexture} /></div>
       <div class="file-name" bind:this={textureNameEl}>&nbsp;</div>
-      <div class="file-button">Data File<input type="file" onchange={selectDataFile} /></div>
+      <div class="file-button unity-btn unity-btn--mini">Data File<input type="file" onchange={selectDataFile} /></div>
       <div class="file-name" bind:this={dataFileNameEl}>&nbsp;</div>
     </div>
 
@@ -321,28 +321,28 @@
       </div>
       <div class="controls-panel">
         <InspectorField label="Format" title="Atlas data format">
-          <select value={splitter.type} onchange={changeSplitter}>
+          <select class="unity-select" value={splitter.type} onchange={changeSplitter}>
             {#each splitters as node (node.type)}
               <option>{node.type}</option>
             {/each}
           </select>
         </InspectorField>
         <InspectorField label="Hold Trim" title="Keep trimmed sprite size">
-          <input type="checkbox" bind:this={holdTrimEl} />
+          <input type="checkbox" class="unity-checkbox" bind:this={holdTrimEl} />
         </InspectorField>
         <div class={splitter.type === "Grid" ? "" : "hidden"}>
           <InspectorField label="Width" title="Grid cell width">
-            <input type="number" value="64" bind:this={widthEl} oninput={updateView} />
+            <input type="number" class="unity-input" value="64" bind:this={widthEl} oninput={updateView} />
           </InspectorField>
         </div>
         <div class={splitter.type === "Grid" ? "" : "hidden"}>
           <InspectorField label="Height" title="Grid cell height">
-            <input type="number" value="64" bind:this={heightEl} oninput={updateView} />
+            <input type="number" class="unity-input" value="64" bind:this={heightEl} oninput={updateView} />
           </InspectorField>
         </div>
         <div class={splitter.type === "Grid" ? "" : "hidden"}>
           <InspectorField label="Padding" title="Grid cell padding">
-            <input type="number" value="0" bind:this={paddingEl} oninput={updateView} />
+            <input type="number" class="unity-input" value="0" bind:this={paddingEl} oninput={updateView} />
           </InspectorField>
         </div>
       </div>
@@ -353,10 +353,10 @@
         <button type="button" class="btn-back-color {name}{textureBack === name ? ' selected' : ''}" aria-label={name} onclick={setBack}>&nbsp;</button>
       {/each}
       <span class="scale-label">Scale</span>
-      <input type="range" class="scale-range" min="0.1" max="2" step="0.1" value="1" bind:this={rangeEl} oninput={changeScale} />
+      <input type="range" class="unity-slider" min="0.1" max="2" step="0.1" value="1" bind:this={rangeEl} oninput={changeScale} />
       <div class="bottom-spacer"></div>
-      <button type="button" class="dialog-button primary" onclick={doSplit}>Split</button>
-      <button type="button" class="dialog-button" onclick={close}>Close</button>
+      <button type="button" class="unity-btn unity-btn--primary" onclick={doSplit}>Split</button>
+      <button type="button" class="unity-btn" onclick={close}>Close</button>
     </div>
   </div>
 </div>
@@ -427,21 +427,6 @@
     position: relative;
     overflow: hidden;
     flex-shrink: 0;
-    display: inline-flex;
-    align-items: center;
-    height: var(--button-height-default);
-    padding: var(--space-1) var(--space-4);
-    background: var(--button-bg);
-    border: var(--border-hairline) solid var(--button-border);
-    border-radius: var(--radius-small);
-    color: var(--button-text);
-    font-size: var(--font-size-body);
-    white-space: nowrap;
-    cursor: pointer;
-  }
-
-  .file-button:hover {
-    background: var(--button-hover);
   }
 
   .file-button input[type="file"] {
@@ -500,56 +485,11 @@
   }
 
   /* Controls rendered inside the InspectorField child component do not carry
-     this component's scope class, so they are styled through :global(). */
-  .controls-panel :global(input[type="number"]) {
+     this component's scope class. Width is a layout property; all visual
+     styling comes from the global unity-* classes in controls.css. */
+  .controls-panel :global(.unity-input),
+  .controls-panel :global(.unity-select) {
     width: 100%;
-    height: var(--input-height);
-    background: var(--input-bg);
-    border: var(--border-hairline) solid var(--input-border);
-    border-radius: var(--radius-small);
-    color: var(--input-text);
-    font-family: var(--font-family);
-    font-size: var(--font-size-body);
-    padding: var(--field-row-gap) var(--space-1);
-  }
-
-  .controls-panel :global(input[type="number"]:hover) {
-    border-color: var(--input-hover-border);
-  }
-
-  .controls-panel :global(input[type="number"]:focus) {
-    border-color: var(--input-focus-border);
-    outline: none;
-  }
-
-  .controls-panel :global(select) {
-    width: 100%;
-    height: var(--input-height);
-    background: var(--dropdown-bg);
-    border: var(--border-hairline) solid var(--dropdown-border);
-    border-radius: var(--radius-small);
-    color: var(--input-text);
-    font-family: var(--font-family);
-    font-size: var(--font-size-body);
-    padding: 0 var(--space-1);
-    cursor: pointer;
-  }
-
-  .controls-panel :global(select:hover) {
-    border-color: var(--input-hover-border);
-  }
-
-  .controls-panel :global(select:focus) {
-    border-color: var(--input-focus-border);
-    outline: none;
-  }
-
-  .controls-panel :global(input[type="checkbox"]) {
-    width: var(--checkbox-size);
-    height: var(--checkbox-size);
-    margin: 0;
-    accent-color: var(--input-focus-border);
-    cursor: pointer;
   }
 
   .splitter-bottom {
@@ -604,35 +544,7 @@
     font-size: var(--font-size-body);
   }
 
-  .scale-range {
-    accent-color: var(--input-focus-border);
-  }
-
   .bottom-spacer {
     flex: 1;
-  }
-
-  .dialog-button {
-    height: var(--button-height-default);
-    padding: var(--space-1) var(--space-4);
-    background: var(--button-bg);
-    border: var(--border-hairline) solid var(--button-border);
-    border-radius: var(--radius-small);
-    color: var(--button-text);
-    font-family: var(--font-family);
-    font-size: var(--font-size-body);
-    cursor: pointer;
-  }
-
-  .dialog-button:hover {
-    background: var(--button-hover);
-  }
-
-  .dialog-button:active {
-    background: var(--button-pressed);
-  }
-
-  .dialog-button.primary {
-    font-weight: var(--font-weight-semibold);
   }
 </style>

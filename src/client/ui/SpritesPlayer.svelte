@@ -220,7 +220,7 @@
     </div>
     <div class="player-controls">
       <label class="player-label" for="player-speed">Animation speed:</label>
-      <input type="range" bind:this={speedRef} id="player-speed" class="player-speed" max="60" min="1" value="10" oninput={onSpeedChange} />
+      <input type="range" bind:this={speedRef} id="player-speed" class="player-speed unity-slider" max="60" min="1" value="10" oninput={onSpeedChange} />
       <div bind:this={fpsRef} class="player-fps">10 fps</div>
     </div>
   </div>
@@ -267,7 +267,6 @@
   }
 
   .player-speed {
-    accent-color: var(--input-focus-border);
     width: 120px;
   }
 
