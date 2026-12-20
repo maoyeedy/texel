@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <!--
-Created with Texel v0.7.0 https://github.com/maoyeedy/texel
+Created with Texel v0.1.0 https://github.com/maoyeedy/texel
 -->
 <TextureAtlas imagePath="texture.png" width="" height="">
   <SubTexture name="a" x="0.5" y="0"  width="16" height="8.5" frameX="-0" frameY="-0" frameWidth="40" frameHeight="20"/>

@@ -2,7 +2,7 @@
 <!DOCTYPE plist PUBLIC "-//Apple Computer//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
 <!--
 
-Sprite sheet file created for UIKit using Texel v0.7.0
+Sprite sheet file created for UIKit using Texel v0.1.0
 https://github.com/maoyeedy/texel
 
 -->

@@ -99,7 +99,7 @@
   },
   "meta": {
     "app": "https://github.com/maoyeedy/texel",
-    "version": "0.7.0",
+    "version": "0.1.0",
     "image": "texture.png",
     "format": "RGBA8888",
     "size": {

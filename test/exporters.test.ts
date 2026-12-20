@@ -17,7 +17,7 @@ const templatesDir = join(root, "src/client/resources/static/exporters");
 const snapshotsDir = join(import.meta.dir, "__snapshots__");
 
 // Fixed app info, so that snapshots do not change with every version bump.
-const appInfo = { displayName: "Texel", version: "0.7.0", url: "https://github.com/maoyeedy/texel" };
+const appInfo = { displayName: "Texel", version: "0.1.0", url: "https://github.com/maoyeedy/texel" };
 const names = ["a.png", "dir/b & c.png", 'q"uo<te>.png', "it's:50%#1;x.png"];
 
 // Mirrors what prepareData() in src/client/exporters/index.ts hands to the templates.
