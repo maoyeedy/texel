@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { onMount } from "svelte";
+  import { onDestroy, onMount } from "svelte";
   import { Observer, GLOBAL_EVENT } from "../Observer.ts";
   import TextureView from "./TextureView.svelte";
   import SpritesPlayer from "./SpritesPlayer.svelte";
@@ -80,16 +80,17 @@
     playerVisible = !playerVisible;
   }
 
-  onMount(() => {
-    Observer.on(GLOBAL_EVENT.PACK_COMPLETE, updatePackResult);
-    Observer.on(GLOBAL_EVENT.IMAGES_LIST_SELECTED_CHANGED, onImagesSelected);
-    wheelRef.addEventListener("wheel", handleWheel, { passive: false });
+  Observer.on(GLOBAL_EVENT.PACK_COMPLETE, updatePackResult);
+  Observer.on(GLOBAL_EVENT.IMAGES_LIST_SELECTED_CHANGED, onImagesSelected);
 
-    return () => {
-      Observer.off(GLOBAL_EVENT.PACK_COMPLETE, updatePackResult);
-      Observer.off(GLOBAL_EVENT.IMAGES_LIST_SELECTED_CHANGED, onImagesSelected);
-      wheelRef.removeEventListener("wheel", handleWheel);
-    };
+  onDestroy(() => {
+    Observer.off(GLOBAL_EVENT.PACK_COMPLETE, updatePackResult);
+    Observer.off(GLOBAL_EVENT.IMAGES_LIST_SELECTED_CHANGED, onImagesSelected);
+  });
+
+  onMount(() => {
+    wheelRef.addEventListener("wheel", handleWheel, { passive: false });
+    return () => wheelRef.removeEventListener("wheel", handleWheel);
   });
 </script>
 
@@ -122,7 +123,7 @@
             <td>Outlines:</td>
             <td><input type="checkbox" id="result-view-outline" onchange={changeOutlines} /></td>
             <td>Scale:</td>
-            <td><input bind:this={rangeRef} type="range" min="0.1" max="2" {step} value="1" oninput={changeScale} /></td>
+            <td><input bind:this={rangeRef} type="range" min="0.1" max="2" step="0.1" value="1" oninput={changeScale} /></td>
             <td><div class="btn back-800 border-color-gray color-white" onclick={toggleSpritesPlayer}>Animations</div></td>
           </tr>
         </tbody>

@@ -1,8 +1,8 @@
 # Rewrite Decisions -- texel
 
-A full rewrite of [free-tex-packer](https://github.com/odrick/free-tex-packer) v0.6.7 to Bun 1.5 + TypeScript + React 19. Not a fork -- fresh git init, no upstream tracking, MIT license preserved.
+A full rewrite of [free-tex-packer](https://github.com/odrick/free-tex-packer) v0.6.7, originally to Bun 1.5 + TypeScript + React 19. The web UI now uses Svelte + Vite; the decisions below are kept as initial rewrite history. Not a fork -- fresh git init, no upstream tracking, MIT license preserved.
 
-## Key decisions
+## Initial key decisions
 
 | Decision                 | Choice                                                     | Why                                                                                                                 |
 | ------------------------ | ---------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------- |
@@ -37,7 +37,7 @@ A full rewrite of [free-tex-packer](https://github.com/odrick/free-tex-packer) v
 - **Direct disk write**: File System Access API (`showSaveFilePicker`) -- Chromium only
 - **Folder access**: File System Access API (`showDirectoryPicker`) -- Chromium only, no true file watcher
 
-## Architecture
+## Initial architecture
 
 ```
 src/
@@ -67,7 +67,7 @@ test/
   locales.test.ts           Localization consistency checks
 ```
 
-## Verification results
+## Initial verification results
 
 | Gate                           | Result                                    |
 | ------------------------------ | ----------------------------------------- |
@@ -78,7 +78,7 @@ test/
 | `bun run build`                | 541 KB bundle + 2037 KB sourcemap         |
 | `bun compile src/cli/index.ts` | 76.5 MB native executable, runs correctly |
 
-## Builders used
+## Initial builders used
 
 8 parallel builder agents across 2 waves:
 

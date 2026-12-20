@@ -4,7 +4,7 @@
 </script>
 
 <script lang="ts">
-  import { onMount } from "svelte";
+  import { onDestroy, onMount } from "svelte";
 
   import LocalImagesLoader from "../utils/LocalImagesLoader.ts";
   import ZipLoader from "../utils/ZipLoader.ts";
@@ -52,6 +52,23 @@
     return Object.keys(images).length === 0;
   });
 
+  const handleKeys = (e: KeyboardEvent): void => {
+    if (e) {
+      const key = e.keyCode || e.which;
+      if (key === 65 && e.ctrlKey) selectAllImages();
+    }
+  };
+
+  window.addEventListener("keydown", handleKeys, false);
+  Observer.on(GLOBAL_EVENT.IMAGE_ITEM_SELECTED, handleImageItemSelected);
+  Observer.on(GLOBAL_EVENT.IMAGE_CLEAR_SELECTION, handleImageClearSelection);
+
+  onDestroy(() => {
+    window.removeEventListener("keydown", handleKeys, false);
+    Observer.off(GLOBAL_EVENT.IMAGE_ITEM_SELECTED, handleImageItemSelected);
+    Observer.off(GLOBAL_EVENT.IMAGE_CLEAR_SELECTION, handleImageClearSelection);
+  });
+
   onMount(() => {
     const dropZone = imagesTreeEl;
 
@@ -71,24 +88,7 @@
       };
     }
 
-    const handleKeys = (e: KeyboardEvent): void => {
-      if (e) {
-        const key = e.keyCode || e.which;
-        if (key === 65 && e.ctrlKey) selectAllImages();
-      }
-    };
-
-    window.addEventListener("keydown", handleKeys, false);
-
-    Observer.on(GLOBAL_EVENT.IMAGE_ITEM_SELECTED, handleImageItemSelected);
-    Observer.on(GLOBAL_EVENT.IMAGE_CLEAR_SELECTION, handleImageClearSelection);
-
     return () => {
-      window.removeEventListener("keydown", handleKeys, false);
-
-      Observer.off(GLOBAL_EVENT.IMAGE_ITEM_SELECTED, handleImageItemSelected);
-      Observer.off(GLOBAL_EVENT.IMAGE_CLEAR_SELECTION, handleImageClearSelection);
-
       if (dropZone) {
         dropZone.ondrop = null;
         dropZone.ondragover = null;

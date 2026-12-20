@@ -4,10 +4,10 @@ Bun-native rewrite of free-tex-packer. Full rewrite, not a fork; does not track 
 
 ## Commands
 
-- `bun run dev` -- dev server at http://127.0.0.1:4000
-- `bun run build` -- production bundle to `dist/` with bundle analysis
+- `bun run dev` -- Vite dev server with Svelte HMR at http://127.0.0.1:4000
+- `bun run build` -- production bundle to `dist/` with Vite + bundle analysis
 - `bun run build:cli` -- compile CLI to native executable at `dist/ftp(.exe)`
-- `bun run check` -- full gate: typecheck + lint + fmt + test (pre-push hook runs this)
+- `bun run check` -- full gate: bun check + svelte-check + lint + fmt + test (pre-push hook runs this)
 - `bun run typecheck` / `bun run lint` / `bun run fmt:check` / `bun run test` -- individual gates
 - `bun test test/exporters.test.ts` -- narrowest test (exporter snapshot tests)
 
@@ -15,8 +15,11 @@ Always pass `--no-script` to direct `bun check`/`bun lint`/`bun fmt` calls; the 
 
 ## Architecture
 
+- `src/client/index.ts` mounts `src/client/ui/MainLayout.svelte`; UI components use Svelte runes and shared types from `src/client/ui/types.ts`.
 - `src/client/platform/index.ts` re-exports from `./web/` -- the platform abstraction layer. Add new platform methods here, not in callers.
-- `PLATFORM` is a build-time define (`"web"`) set in `scripts/build.ts` and `scripts/dev.ts`. Use `declare const PLATFORM: string` to read it.
+- `PLATFORM` is a build-time define (`"web"`) set in `vite.config.ts`. Use `declare const PLATFORM: string` (in a module script for `.svelte` files) to read it.
+- `vite.config.ts` serves `src/client/resources/` as the public root, transforms `index.html` in memory, and emits `static/js/index.js`; `events` and `timers-browserify` shim Node built-ins used by `xml2js`.
+- Svelte templates are excluded from `bun fmt` in `bunfig.toml` because formatting can change rendered whitespace; validate them with `svelte-check` and DOM probes.
 - `APP` (src/client/APP.ts) is the main singleton; access via `APP.i`. Packing is debounced 150ms on option changes, immediate on image list changes.
 - Packers, exporters, filters, splitters each have an `index.ts` with a `getXByType()` lookup and a default list export. New implementations register in that list.
 - Exporter templates are `.mst` files loaded on demand via `GET()` and cached on the exporter definition -- they are not bundled.

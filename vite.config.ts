@@ -10,6 +10,7 @@ const ENTRY = resolve(ROOT, "src/client/index.ts").replaceAll("\\", "/");
 const require = createRequire(import.meta.url);
 const EVENTS = require.resolve("events/events.js");
 const TIMERS = require.resolve("timers-browserify");
+const ENTRY_SCRIPT = /<script\b[^>]*\bsrc\s*=\s*["']static\/js\/index\.js["'][^>]*>\s*<\/script\s*>/i;
 
 export default defineConfig(({ mode }) => ({
   root: RESOURCES,
@@ -28,7 +29,10 @@ export default defineConfig(({ mode }) => ({
       transformIndexHtml: {
         order: "pre",
         handler(html) {
-          return html.replace('<script src="static/js/index.js"></script>', `<script type="module" src="/@fs/${ENTRY}"></script>`).replaceAll('href="static/', 'href="/static/');
+          if (!ENTRY_SCRIPT.test(html)) {
+            throw new Error("texel-entry: static/js/index.js script placeholder not found in index.html");
+          }
+          return html.replace(ENTRY_SCRIPT, `<script type="module" src="/@fs/${ENTRY}"></script>`).replaceAll(/(href|src)="static\//g, '$1="/static/');
         },
       },
     },

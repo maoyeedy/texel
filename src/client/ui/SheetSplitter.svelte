@@ -324,7 +324,7 @@
         </tr>
       </tbody>
     </table>
-  </div><div class="sheet-splitter-view">
+  </div><div bind:this={wheelEl} class="sheet-splitter-view">
     <canvas bind:this={viewEl}></canvas>
   </div><div class="sheet-splitter-controls">
     <table>
@@ -339,15 +339,15 @@
         </tr>
         <tr style:display={splitter.type === "Grid" ? null : "none"}>
           <td>Width:</td>
-          <td><input type="number" value="64" bind:this={widthEl} onchange={updateView} /></td>
+          <td><input type="number" value="64" bind:this={widthEl} oninput={updateView} /></td>
         </tr>
         <tr style:display={splitter.type === "Grid" ? null : "none"}>
           <td>Height:</td>
-          <td><input type="number" value="64" bind:this={heightEl} onchange={updateView} /></td>
+          <td><input type="number" value="64" bind:this={heightEl} oninput={updateView} /></td>
         </tr>
         <tr style:display={splitter.type === "Grid" ? null : "none"}>
           <td>Padding:</td>
-          <td><input type="number" value="0" bind:this={paddingEl} onchange={updateView} /></td>
+          <td><input type="number" value="0" bind:this={paddingEl} oninput={updateView} /></td>
         </tr>
       </tbody>
     </table>
@@ -363,7 +363,7 @@
             </td>
           {/each}
           <td>Scale:</td>
-          <td><input type="range" min="0.1" max="2" step="0.1" value="1" bind:this={rangeEl} onchange={changeScale} /></td>
+          <td><input type="range" min="0.1" max="2" step="0.1" value="1" bind:this={rangeEl} oninput={changeScale} /></td>
         </tr>
       </tbody>
     </table><div><div class="btn back-800 border-color-gray color-white" onclick={doSplit}>Split</div><div class="btn back-800 border-color-gray color-white" onclick={close}>Close</div></div>

@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { onMount } from "svelte";
+  import { onDestroy } from "svelte";
   import { GLOBAL_EVENT, Observer } from "../Observer.ts";
   import { smartSortImages } from "../utils/common.ts";
   import type { IPackedRect } from "../types.ts";
@@ -202,13 +202,11 @@
     else stop();
   });
 
-  onMount(() => {
-    Observer.on(GLOBAL_EVENT.IMAGES_LIST_SELECTED_CHANGED, onImagesSelected);
+  Observer.on(GLOBAL_EVENT.IMAGES_LIST_SELECTED_CHANGED, onImagesSelected);
 
-    return () => {
-      Observer.off(GLOBAL_EVENT.IMAGES_LIST_SELECTED_CHANGED, onImagesSelected);
-      if (updateTimer !== null) clearTimeout(updateTimer);
-    };
+  onDestroy(() => {
+    Observer.off(GLOBAL_EVENT.IMAGES_LIST_SELECTED_CHANGED, onImagesSelected);
+    if (updateTimer !== null) clearTimeout(updateTimer);
   });
 </script>
 

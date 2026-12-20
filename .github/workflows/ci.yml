@@ -33,11 +33,7 @@ jobs:
       - run: bun install --frozen-lockfile
 
       - name: Gates
-        run: |
-          bun run typecheck
-          bun lint --no-script
-          bun fmt --no-script --check
-          bun test test/
+        run: bun run check
 
       - name: Verify build
         run: |
