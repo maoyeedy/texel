@@ -3,6 +3,7 @@
   "displayName": "Free Texture Packer (Bun)",
   "version": "0.7.0",
   "description": "Free online texture packer - Bun-native rewrite",
+  "url": "https://github.com/odrick/free-tex-packer",
   "type": "module",
   "engines": {
     "bun": ">=1.5.0"
@@ -36,13 +37,19 @@
     "2d"
   ],
   "devDependencies": {
-    "@types/bun": "1.5.0"
+    "@types/bun": "1.5.0",
+    "@types/file-saver": "^2.0.7"
   },
   "dependencies": {
+    "@jvitela/mustache-wax": "^1.0.4",
+    "eventemitter3": "^5.0.4",
+    "file-saver": "^2.0.5",
     "jszip": "^3.10.1",
     "maxrects-packer": "^2.7.2",
     "mustache": "^4.2.0",
+    "plist": "^5.2.2",
     "react": "^19.0.0",
-    "react-dom": "^19.0.0"
+    "react-dom": "^19.0.0",
+    "xml2js": "^0.6.2"
   }
 }
