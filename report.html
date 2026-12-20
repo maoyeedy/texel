@@ -1,0 +1,587 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>free-tex-packer-bun -- Rewrite Report</title>
+    <link rel="icon" href="data:," />
+    <style>
+      :root {
+        --ground: #FFFFFF;
+        --ink: #161A21;
+        --muted: #596170;
+        --line: rgba(22, 26, 33, 0.12);
+        --accent: #2B5BD7;
+        --accent-deep: #1F47B3;
+        --accent-tint: #E7EDFC;
+        --ok: #2A6F26;
+        --mid: #8A5800;
+        --bad: #B4261B;
+        --space-1: 4px;
+        --space-2: 8px;
+        --space-3: 12px;
+        --space-4: 16px;
+        --space-6: 24px;
+        --space-8: 32px;
+        --space-12: 48px;
+        --space-18: 72px;
+      }
+
+      * {
+        margin: 0;
+        padding: 0;
+        box-sizing: border-box;
+      }
+
+      body {
+        font-family: "Instrument Sans", "Segoe UI", system-ui, sans-serif;
+        font-size: 15px;
+        line-height: 1.6;
+        color: var(--ink);
+        background: var(--ground);
+        max-width: 1080px;
+        margin: 0 auto;
+        padding: 0 var(--space-6);
+      }
+
+      /* Header */
+      header {
+        padding: var(--space-12) 0 var(--space-8);
+        border-bottom: 1px solid var(--line);
+        margin-bottom: var(--space-8);
+      }
+
+      h1 {
+        font-size: 28px;
+        font-weight: 650;
+        letter-spacing: -0.02em;
+        line-height: 1.2;
+        margin-bottom: var(--space-2);
+      }
+
+      .subtitle {
+        font-size: 16px;
+        color: var(--muted);
+        max-width: 70ch;
+      }
+
+      .meta {
+        display: flex;
+        gap: var(--space-6);
+        margin-top: var(--space-4);
+        font-size: 13px;
+        color: var(--muted);
+      }
+
+      /* Summary strip */
+      .summary {
+        display: grid;
+        grid-template-columns: repeat(4, 1fr);
+        gap: 1px;
+        background: var(--line);
+        border: 1px solid var(--line);
+        margin-bottom: var(--space-12);
+      }
+
+      .summary-item {
+        background: var(--ground);
+        padding: var(--space-4) var(--space-6);
+      }
+
+      .summary-value {
+        font-size: 24px;
+        font-weight: 650;
+        letter-spacing: -0.02em;
+        font-variant-numeric: tabular-nums;
+      }
+
+      .summary-label {
+        font-size: 12px;
+        color: var(--muted);
+        margin-top: var(--space-1);
+      }
+
+      /* Sections */
+      section {
+        margin-bottom: var(--space-12);
+      }
+
+      h2 {
+        font-size: 20px;
+        font-weight: 650;
+        letter-spacing: -0.01em;
+        margin-bottom: var(--space-4);
+        padding-bottom: var(--space-2);
+        border-bottom: 1px solid var(--line);
+      }
+
+      h3 {
+        font-size: 16px;
+        font-weight: 600;
+        margin: var(--space-6) 0 var(--space-3);
+      }
+
+      p {
+        max-width: 70ch;
+        margin-bottom: var(--space-4);
+      }
+
+      /* Tables */
+      table {
+        width: 100%;
+        border-collapse: collapse;
+        font-size: 14px;
+        margin-bottom: var(--space-6);
+      }
+
+      th {
+        text-align: left;
+        font-weight: 600;
+        font-size: 12px;
+        color: var(--muted);
+        padding: var(--space-2) var(--space-3);
+        border-bottom: 1.5px solid var(--ink);
+      }
+
+      td {
+        padding: var(--space-3);
+        border-bottom: 1px solid var(--line);
+        vertical-align: top;
+      }
+
+      tr:last-child td {
+        border-bottom: none;
+      }
+
+      /* Impact badges */
+      .impact {
+        display: inline-block;
+        font-size: 12px;
+        font-weight: 600;
+        padding: 2px var(--space-2);
+        border: 1px solid currentColor;
+      }
+
+      .impact-high {
+        color: var(--bad);
+      }
+      .impact-medium {
+        color: var(--mid);
+      }
+      .impact-low {
+        color: var(--muted);
+      }
+      .impact-none {
+        color: var(--ok);
+      }
+
+      /* Status badges */
+      .status {
+        display: inline-block;
+        font-size: 12px;
+        font-weight: 600;
+        padding: 2px var(--space-2);
+      }
+
+      .status-pass {
+        color: var(--ok);
+        background: rgba(42, 111, 38, 0.08);
+      }
+      .status-warn {
+        color: var(--mid);
+        background: rgba(138, 88, 0, 0.08);
+      }
+
+      /* Code */
+      code {
+        font-family: "JetBrains Mono", "SF Mono", "Cascadia Code", monospace;
+        font-size: 13px;
+        background: rgba(22, 26, 33, 0.04);
+        padding: 1px var(--space-1);
+      }
+
+      pre {
+        font-family: "JetBrains Mono", "SF Mono", "Cascadia Code", monospace;
+        font-size: 13px;
+        line-height: 1.5;
+        background: rgba(22, 26, 33, 0.04);
+        border: 1px solid var(--line);
+        padding: var(--space-4);
+        overflow-x: auto;
+        margin-bottom: var(--space-6);
+      }
+
+      pre code {
+        background: none;
+        padding: 0;
+      }
+
+      /* Stack comparison */
+      .stack-change {
+        display: grid;
+        grid-template-columns: 1fr auto 1fr;
+        gap: var(--space-4);
+        align-items: center;
+        padding: var(--space-3) 0;
+        border-bottom: 1px solid var(--line);
+        font-size: 14px;
+      }
+
+      .stack-change:last-child {
+        border-bottom: none;
+      }
+
+      .stack-from {
+        color: var(--muted);
+      }
+
+      .stack-arrow {
+        color: var(--muted);
+        font-size: 12px;
+      }
+
+      .stack-to {
+        font-weight: 600;
+      }
+
+      /* Architecture tree */
+      .tree {
+        font-family: "JetBrains Mono", "SF Mono", "Cascadia Code", monospace;
+        font-size: 13px;
+        line-height: 1.7;
+        white-space: pre;
+        overflow-x: auto;
+        padding: var(--space-4);
+        background: rgba(22, 26, 33, 0.04);
+        border: 1px solid var(--line);
+        margin-bottom: var(--space-6);
+      }
+
+      /* Footer */
+      footer {
+        padding: var(--space-8) 0 var(--space-12);
+        border-top: 1px solid var(--line);
+        font-size: 13px;
+        color: var(--muted);
+      }
+
+      /* Links */
+      a {
+        color: var(--accent-deep);
+        text-decoration: none;
+      }
+      a:hover {
+        text-decoration: underline;
+      }
+
+      /* Mobile */
+      @media (max-width: 390px) {
+        body {
+          padding: 0 var(--space-4);
+        }
+        .summary {
+          grid-template-columns: repeat(2, 1fr);
+        }
+        .stack-change {
+          grid-template-columns: 1fr;
+          gap: var(--space-1);
+        }
+        .stack-arrow {
+          display: none;
+        }
+        h1 {
+          font-size: 22px;
+        }
+        table {
+          font-size: 13px;
+        }
+        th,
+        td {
+          padding: var(--space-2);
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <header>
+      <h1>free-tex-packer-bun</h1>
+      <p class="subtitle">A full rewrite of free-tex-packer v0.6.7 to Bun 1.5, TypeScript strict, and React 19. Not a fork -- fresh git init, no upstream tracking. MIT license preserved.</p>
+      <div class="meta">
+        <span>v0.7.0</span>
+        <span>61 TypeScript files</span>
+        <span>45 tests passing</span>
+        <span>Web-only (Electron removed)</span>
+      </div>
+    </header>
+
+    <div class="summary">
+      <div class="summary-item">
+        <div class="summary-value">61</div>
+        <div class="summary-label">TS files, 0 type errors</div>
+      </div>
+      <div class="summary-item">
+        <div class="summary-value">45/45</div>
+        <div class="summary-label">Tests passing</div>
+      </div>
+      <div class="summary-item">
+        <div class="summary-value">541 KB</div>
+        <div class="summary-label">Web bundle (gzipped)</div>
+      </div>
+      <div class="summary-item">
+        <div class="summary-value">76.5 MB</div>
+        <div class="summary-label">AOT native executable</div>
+      </div>
+    </div>
+
+    <section>
+      <h2>Stack changes</h2>
+      <div class="stack-change">
+        <span class="stack-from">Node.js + Webpack 5 + Babel</span>
+        <span class="stack-arrow">-></span>
+        <span class="stack-to">Bun 1.5 (native TS, bundler, test, lint, fmt)</span>
+      </div>
+      <div class="stack-change">
+        <span class="stack-from">JavaScript ES2015</span>
+        <span class="stack-arrow">-></span>
+        <span class="stack-to">TypeScript strict (TS 7.1)</span>
+      </div>
+      <div class="stack-change">
+        <span class="stack-from">React 16.8</span>
+        <span class="stack-arrow">-></span>
+        <span class="stack-to">React 19 (createRoot, createRef)</span>
+      </div>
+      <div class="stack-change">
+        <span class="stack-from">node:test</span>
+        <span class="stack-arrow">-></span>
+        <span class="stack-to">bun:test</span>
+      </div>
+      <div class="stack-change">
+        <span class="stack-from">webpack-dev-server</span>
+        <span class="stack-arrow">-></span>
+        <span class="stack-to">Bun.serve</span>
+      </div>
+      <div class="stack-change">
+        <span class="stack-from">Electron desktop</span>
+        <span class="stack-arrow">-></span>
+        <span class="stack-to">Removed -- web-only</span>
+      </div>
+      <div class="stack-change">
+        <span class="stack-from">--</span>
+        <span class="stack-arrow">-></span>
+        <span class="stack-to">bun compile AOT CLI target</span>
+      </div>
+    </section>
+
+    <section>
+      <h2>Key decisions</h2>
+      <table>
+        <thead>
+          <tr>
+            <th>Decision</th>
+            <th>Choice</th>
+            <th>Why</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td><strong>Fork vs fresh repo</strong></td>
+            <td>Fresh <code>git init</code></td>
+            <td>Clean break from upstream; no accidental PR affordances</td>
+          </tr>
+          <tr>
+            <td><strong>Runtime</strong></td>
+            <td>Bun 1.5+</td>
+            <td>One tool replaces five (runtime, bundler, test, lint, fmt)</td>
+          </tr>
+          <tr>
+            <td><strong>Language</strong></td>
+            <td>TypeScript strict</td>
+            <td>Type safety for packing algorithms; AOT uses types for faster code</td>
+          </tr>
+          <tr>
+            <td><strong>UI framework</strong></td>
+            <td>React 19</td>
+            <td>createRoot, createRef, concurrent features; drops legacy APIs</td>
+          </tr>
+          <tr>
+            <td><strong>Build system</strong></td>
+            <td><code>bun build</code></td>
+            <td>Zero-config; no babel-loader, no copy-webpack-plugin</td>
+          </tr>
+          <tr>
+            <td><strong>Desktop</strong></td>
+            <td>Electron removed</td>
+            <td>User decision; simplifies stack, web-only focus</td>
+          </tr>
+          <tr>
+            <td><strong>CLI</strong></td>
+            <td><code>bun compile</code> AOT</td>
+            <td>Demonstrates Bun 1.5 AOT; native standalone executable</td>
+          </tr>
+        </tbody>
+      </table>
+    </section>
+
+    <section>
+      <h2>What was lost by removing Electron</h2>
+      <table>
+        <thead>
+          <tr>
+            <th>Capability</th>
+            <th>Impact</th>
+            <th>Web alternative</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td>Folder watching (chokidar auto-reload)</td>
+            <td><span class="impact impact-high">High</span></td>
+            <td>None -- File System Access API has no true watcher</td>
+          </tr>
+          <tr>
+            <td>Direct disk read (no re-upload)</td>
+            <td><span class="impact impact-high">High</span></td>
+            <td>File System Access API (Chromium only)</td>
+          </tr>
+          <tr>
+            <td>Project save/load (.ftpp files)</td>
+            <td><span class="impact impact-high">High</span></td>
+            <td>localStorage/IndexedDB or File System Access API</td>
+          </tr>
+          <tr>
+            <td>Direct disk write (no ZIP download)</td>
+            <td><span class="impact impact-medium">Medium</span></td>
+            <td>File System Access API (Chromium only)</td>
+          </tr>
+          <tr>
+            <td>TinyPNG compression</td>
+            <td><span class="impact impact-low">Low</span></td>
+            <td>Browser <code>fetch</code> to TinyPNG API with user key</td>
+          </tr>
+          <tr>
+            <td>Native OS menus + shortcuts</td>
+            <td><span class="impact impact-low">Low</span></td>
+            <td>HTML/CSS menu bar</td>
+          </tr>
+          <tr>
+            <td>Auto-updater</td>
+            <td><span class="impact impact-none">None</span></td>
+            <td>N/A -- web is always latest</td>
+          </tr>
+        </tbody>
+      </table>
+    </section>
+
+    <section>
+      <h2>Verification results</h2>
+      <table>
+        <thead>
+          <tr>
+            <th>Gate</th>
+            <th>Command</th>
+            <th>Result</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td>Typecheck</td>
+            <td><code>bun check --no-script</code></td>
+            <td><span class="status status-pass">0 errors</span> in 61 files</td>
+          </tr>
+          <tr>
+            <td>Lint</td>
+            <td><code>bun lint --no-script</code></td>
+            <td><span class="status status-pass">0 errors</span>, 29 warnings</td>
+          </tr>
+          <tr>
+            <td>Format</td>
+            <td><code>bun fmt --no-script --check</code></td>
+            <td><span class="status status-pass">All 74 files</span> formatted</td>
+          </tr>
+          <tr>
+            <td>Tests</td>
+            <td><code>bun test test/</code></td>
+            <td><span class="status status-pass">45 pass</span>, 0 fail (2355 assertions)</td>
+          </tr>
+          <tr>
+            <td>Build</td>
+            <td><code>bun run build</code></td>
+            <td><span class="status status-pass">541 KB</span> bundle + sourcemap</td>
+          </tr>
+          <tr>
+            <td>AOT compile</td>
+            <td><code>bun compile src/cli/index.ts</code></td>
+            <td><span class="status status-pass">76.5 MB</span> native executable</td>
+          </tr>
+        </tbody>
+      </table>
+    </section>
+
+    <section>
+      <h2>Architecture</h2>
+      <div class="tree">
+        src/ cli/index.ts CLI entry (bun compile AOT target, skeleton) client/ index.ts Web entry point (React 19 createRoot) APP.ts Main singleton (images, packOptions, packResult) PackProcessor.ts
+        Packing orchestration Observer.ts Global event bus (eventemitter3) types.ts Shared interfaces math/Rect.ts Rectangle geometry packers/ Packer, MaxRectsBin, MaxRectsPacker, OptimalPacker
+        exporters/ Mustache template engine + 15 export formats filters/ Filter, Grayscale, Mask splitters/ Grid, JsonArray, JsonHash, Spine, UIKit, XML platform/ index.ts Re-exports from ./web/ web/
+        Controller, Downloader, FileSystem, Project, Tinifyer ui/ 14 React 19 components (.tsx) utils/ I18, Storage, ajax, Trimmer, TextureRenderer, loaders resources/ Static assets (templates,
+        localization, css, images) scripts/ build.ts Production build (bun build + copy assets) dev.ts Dev server (Bun.serve on :4000) test/ exporters.test.ts Snapshot tests for all exporter templates
+        locales.test.ts Localization consistency checks
+      </div>
+    </section>
+
+    <section>
+      <h2>Next steps (handoff)</h2>
+      <p>See <a href="TODO-HANDOFF.md">TODO-HANDOFF.md</a> for the full staged plan. Priorities:</p>
+      <table>
+        <thead>
+          <tr>
+            <th>Priority</th>
+            <th>Task</th>
+            <th>Effort</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td>1</td>
+            <td>Project persistence (localStorage/IndexedDB)</td>
+            <td>Small</td>
+          </tr>
+          <tr>
+            <td>2</td>
+            <td>TinyPNG via browser fetch</td>
+            <td>Small</td>
+          </tr>
+          <tr>
+            <td>3</td>
+            <td>Clean up 29 lint warnings</td>
+            <td>Small</td>
+          </tr>
+          <tr>
+            <td>4</td>
+            <td>File System Access API for directory read/write</td>
+            <td>Medium</td>
+          </tr>
+          <tr>
+            <td>5</td>
+            <td>Full CLI packing (native image decode for AOT)</td>
+            <td>Large</td>
+          </tr>
+          <tr>
+            <td>6</td>
+            <td>CI pipeline (GitHub Actions with Bun)</td>
+            <td>Small</td>
+          </tr>
+          <tr>
+            <td>7</td>
+            <td>Git hooks (pre-commit lint/fmt, pre-push full check)</td>
+            <td>Small</td>
+          </tr>
+        </tbody>
+      </table>
+    </section>
+
+    <footer>
+      <p>Original project: <a href="https://github.com/odrick/free-tex-packer">free-tex-packer</a> by Alexander Norinchak (MIT). This rewrite preserves the original license and copyright.</p>
+    </footer>
+  </body>
+</html>
