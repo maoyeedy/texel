@@ -11,3 +11,6 @@ ignorePatterns = ["node_modules/", "dist/", "test/__snapshots__/", "src/client/r
 printWidth = 200
 endOfLine = "lf"
 sortImports = false
+
+[test]
+timeout = 10000

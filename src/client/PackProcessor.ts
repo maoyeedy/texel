@@ -215,6 +215,7 @@ class PackProcessor {
                   return Object.assign({}, rect, { identical: rect2 });
                 }
               }
+              return rect;
             })
           : identical
       ) as IPackedRect[];

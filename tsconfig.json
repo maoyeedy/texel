@@ -6,6 +6,8 @@
     "moduleResolution": "Bundler",
     "moduleDetection": "force",
     "strict": true,
+    "noImplicitReturns": true,
+    "noFallthroughCasesInSwitch": true,
     "noEmit": true,
     "skipLibCheck": true,
     "types": ["bun"],
