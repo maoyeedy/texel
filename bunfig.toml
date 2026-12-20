@@ -1,0 +1,13 @@
+[lint]
+ignorePatterns = ["node_modules/", "dist/", "test/__snapshots__/", "src/client/resources/"]
+
+[lint.rules]
+"@typescript-eslint/no-unused-vars" = ["error", { args = "all" }]
+"prefer-template" = "off"
+"@typescript-eslint/no-non-null-assertion" = "off"
+"@typescript-eslint/no-explicit-any" = "off"
+
+[fmt]
+printWidth = 200
+endOfLine = "lf"
+sortImports = false

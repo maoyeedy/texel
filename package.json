@@ -1,0 +1,48 @@
+{
+  "name": "free-tex-packer-bun",
+  "displayName": "Free Texture Packer (Bun)",
+  "version": "0.7.0",
+  "description": "Free online texture packer - Bun-native rewrite",
+  "type": "module",
+  "engines": {
+    "bun": ">=1.5.0"
+  },
+  "packageManager": "bun@1.5.0",
+  "scripts": {
+    "dev": "bun run scripts/dev.ts",
+    "build": "bun run scripts/build.ts",
+    "build:cli": "bun compile src/cli/index.ts --outfile dist/ftp",
+    "check": "bun check --no-script -i && bun lint --no-script && bun fmt --no-script --check && bun test",
+    "typecheck": "bun check --no-script -i",
+    "lint": "bun lint --no-script",
+    "fmt": "bun fmt --no-script",
+    "fmt:check": "bun fmt --no-script --check",
+    "test": "bun test test/"
+  },
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": ""
+  },
+  "keywords": [
+    "texture",
+    "packer",
+    "texturepacker",
+    "texture-packer",
+    "sprites",
+    "spritesheet",
+    "export",
+    "sprite",
+    "2d"
+  ],
+  "devDependencies": {
+    "@types/bun": "1.5.0"
+  },
+  "dependencies": {
+    "jszip": "^3.10.1",
+    "maxrects-packer": "^2.7.2",
+    "mustache": "^4.2.0",
+    "react": "^19.0.0",
+    "react-dom": "^19.0.0"
+  }
+}
