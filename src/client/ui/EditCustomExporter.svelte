@@ -3,8 +3,7 @@
 
   import Storage from "../utils/Storage.ts";
   import { Observer, GLOBAL_EVENT } from "../Observer.ts";
-  import { getExporterByType } from "../exporters/index.ts";
-  import mustache from "mustache";
+  import { getExporterByType, loadMustache } from "../exporters/index.ts";
   import appInfoJson from "../../../package.json";
 
   const STORAGE_CUSTOM_EXPORTER_KEY = "custom-exporter";
@@ -41,13 +40,14 @@
     Observer.emit(GLOBAL_EVENT.HIDE_EDIT_CUSTOM_EXPORTER);
   }
 
-  function save(): void {
+  async function save(): Promise<void> {
     const content = contentRef.value;
     const allowTrim = allowTrimRef.checked;
     const allowRotation = allowRotationRef.checked;
     const fileExt = fileExtRef.value;
 
     try {
+      const mustache = await loadMustache();
       mustache.parse(content);
 
       exporter.content = content;

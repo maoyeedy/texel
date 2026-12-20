@@ -15,4 +15,14 @@ function run(): void {
   view = mount(MainLayout, { target: document.getElementById("root")! });
 }
 
-window.addEventListener("load", run, false);
+// Mount as early as the DOM allows instead of waiting for window load.
+// Deferred module scripts (dev server and production build) execute after
+// parsing with readyState "interactive", so #root exists and we mount
+// immediately. A classic-script embedding in <head> would run while the
+// document is still parsing ("loading"), before #root exists; wait for
+// DOMContentLoaded in that case.
+if (document.readyState === "loading") {
+  document.addEventListener("DOMContentLoaded", run, { once: true });
+} else {
+  run();
+}

@@ -134,9 +134,11 @@ class APP {
       const buffer = item.renderer.scale(this.packOptions.scale as number);
 
       let imageData: string = filter.apply(buffer).toDataURL(this.packOptions.textureFormat === "png" ? "image/png" : "image/jpeg");
-      const parts = imageData.split(",");
-      parts.shift();
-      imageData = parts.join(",");
+      // Strip the data-URL prefix up to the first comma. Equivalent to
+      // split(",")/shift()/join(",") (empty string when no comma is present)
+      // without the intermediate array and full-string copies.
+      const commaIx = imageData.indexOf(",");
+      imageData = commaIx < 0 ? "" : imageData.slice(commaIx + 1);
 
       try {
         imageData = await Tinifyer.start(imageData, this.packOptions);

@@ -1,4 +1,4 @@
-import JSZip from "jszip";
+import type JSZip from "jszip";
 
 import { Observer, GLOBAL_EVENT } from "../Observer.ts";
 import type { IImageMap } from "../types.ts";
@@ -30,16 +30,22 @@ class ZipLoader {
     this.onProgress = onProgress;
     this.onEnd = onEnd;
 
-    this.zip = new JSZip();
-    this.zip.loadAsync(file).then(
-      () => {
-        this.parseZip();
-      },
-      () => {
-        Observer.emit(GLOBAL_EVENT.SHOW_MESSAGE, "Invalid zip file");
-        if (this.onEnd) this.onEnd({});
-      },
-    );
+    // JSZip is loaded on demand so the initial bundle stays small; the load
+    // flow is already asynchronous, so the callback contract is unchanged.
+    import("jszip")
+      .then((module) => {
+        this.zip = new module.default();
+        return this.zip.loadAsync(file);
+      })
+      .then(
+        () => {
+          this.parseZip();
+        },
+        () => {
+          Observer.emit(GLOBAL_EVENT.SHOW_MESSAGE, "Invalid zip file");
+          if (this.onEnd) this.onEnd({});
+        },
+      );
   }
 
   parseZip(): void {

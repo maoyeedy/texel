@@ -19,21 +19,67 @@ interface IPackerCombo {
 
 class PackProcessor {
   static detectIdentical(rects: IPackedRect[]): { rects: IPackedRect[]; identical: IPackedRect[] } {
-    const identical: IPackedRect[] = [];
+    // With fewer than two rects no pair can match, and the original pairwise
+    // scan never dereferenced image in this case; return before any image
+    // read so a single rect with a missing image does not throw.
+    if (rects.length < 2) {
+      return { rects: rects, identical: [] };
+    }
 
-    for (let i = 0; i < rects.length; i++) {
-      const rect1 = rects[i];
-      for (let n = i + 1; n < rects.length; n++) {
-        const rect2 = rects[n];
-        if (rect1.image!._base64 === rect2.image!._base64 && identical.indexOf(rect2) < 0) {
-          rect2.identical = rect1;
-          identical.push(rect2);
-        }
+    // Single pass keyed by base64 replaces the quadratic pairwise scan. The
+    // first rect in array order with a given base64 is the parent; every
+    // later rect with the same base64 points at it, exactly like the pairwise
+    // scan. Duplicates are grouped by parent position so the identical array
+    // keeps the pairwise scan's (parent position, duplicate position) order,
+    // which applyIdentical() relies on for clone append order.
+    const firstPosByBase64 = new Map<string | undefined, number>();
+    const duplicatesByParentPos = new Map<number, IPackedRect[]>();
+    const pushed = new Set<IPackedRect>();
+
+    for (let pos = 0; pos < rects.length; pos++) {
+      const rect = rects[pos];
+      const base64 = rect.image!._base64;
+      const parentPos = firstPosByBase64.get(base64);
+      if (parentPos === undefined) {
+        firstPosByBase64.set(base64, pos);
+        continue;
+      }
+      // Mirrors the pairwise scan's identical.indexOf(rect2) < 0 guard for
+      // the pathological case of one object appearing twice in the input.
+      if (pushed.has(rect)) continue;
+      pushed.add(rect);
+      rect.identical = rects[parentPos];
+      const list = duplicatesByParentPos.get(parentPos);
+      if (list === undefined) {
+        duplicatesByParentPos.set(parentPos, [rect]);
+      } else {
+        list.push(rect);
       }
     }
 
-    for (const rect of identical) {
-      rects.splice(rects.indexOf(rect), 1);
+    const identical: IPackedRect[] = [];
+    for (let pos = 0; pos < rects.length; pos++) {
+      const list = duplicatesByParentPos.get(pos);
+      if (list !== undefined) {
+        for (const rect of list) identical.push(rect);
+      }
+    }
+
+    // Remove duplicates in place, keeping the input array identity. Deleting
+    // from the set after the first match mirrors splice(indexOf(...)) when a
+    // rect reference appears more than once in the input.
+    if (identical.length > 0) {
+      const duplicates = new Set(identical);
+      let write = 0;
+      for (let read = 0; read < rects.length; read++) {
+        const rect = rects[read];
+        if (duplicates.has(rect)) {
+          duplicates.delete(rect);
+          continue;
+        }
+        rects[write++] = rect;
+      }
+      rects.length = write;
     }
 
     return {

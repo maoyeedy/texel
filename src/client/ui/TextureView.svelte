@@ -19,17 +19,27 @@
   function updateView(): void {
     const view = viewRef;
     if (view) {
-      view.width = data.buffer.width;
-      view.height = data.buffer.height;
-
-      view.style.width = Math.floor(view.width * scale) + "px";
-      view.style.height = Math.floor(view.height * scale) + "px";
+      // Assigning width/height resets the bitmap and the whole context state,
+      // so only do it when the buffer dimensions actually change.
+      if (view.width !== data.buffer.width) {
+        view.width = data.buffer.width;
+      }
+      if (view.height !== data.buffer.height) {
+        view.height = data.buffer.height;
+      }
 
       const ctx = view.getContext("2d")!;
 
+      // The context keeps its state between redraws now; restore the defaults
+      // the drawing code below relies on (a fresh context has these).
+      ctx.globalAlpha = 1;
+      if (ctx.setLineDash) ctx.setLineDash([]);
+
       ctx.clearRect(0, 0, view.width, view.height);
 
-      if (selectedImages.length) {
+      const selected = new Set(selectedImages);
+
+      if (selected.size) {
         ctx.globalAlpha = 0.35;
       }
 
@@ -46,7 +56,7 @@
       ctx.globalAlpha = 1;
 
       for (const item of data.data) {
-        if (selectedImages.indexOf(item.file as string) >= 0 || selectedImages.indexOf(item.originalFile as string) >= 0) {
+        if (selected.has(item.file as string) || selected.has(item.originalFile as string)) {
           const frame = item.frame;
 
           let w = frame.w,
@@ -71,9 +81,6 @@
           ctx.stroke();
         }
       }
-
-      const back = backRef;
-      back.className = "texture-view " + textureBack;
     }
   }
 
@@ -148,9 +155,26 @@
     }
   }
 
-  // Redraw on mount and whenever any prop changes (componentDidMount + componentDidUpdate).
+  // Redraw the canvas on mount and when the packed data, selection, or outline
+  // flag changes. Scale and background only affect CSS, not canvas pixels.
   $effect(() => {
     updateView();
+  });
+
+  // The bitmap is drawn at buffer resolution; scale only changes the CSS size.
+  $effect(() => {
+    const view = viewRef;
+    if (view) {
+      view.style.width = Math.floor(data.buffer.width * scale) + "px";
+      view.style.height = Math.floor(data.buffer.height * scale) + "px";
+    }
+  });
+
+  $effect(() => {
+    const back = backRef;
+    if (back) {
+      back.className = "texture-view " + textureBack;
+    }
   });
 </script>
 
