@@ -1,7 +1,7 @@
 /*
  * Texel Unity Editor Theme
  * Design tokens following Unity Editor Foundations (foundations.unity.com)
- * Dark theme default, Light theme secondary.
+ * Dark theme only.
  * Floors: text 4.5:1, graphics 3:1, 12px minimum, 24px tap targets.
  */
 
@@ -29,7 +29,7 @@
 }
 
 :root {
-  /* === Dark Theme (default) === */
+  /* === Dark Theme === */
 
   /* Window and panel backgrounds */
   --window-bg: #383838;
@@ -198,99 +198,6 @@
   --tooltip-delay: 400ms;
   --slider-thumb-size: 12px;
   --slider-groove-height: 4px;
-}
-
-/* === Light Theme === */
-[data-theme="light"] {
-  --window-bg: #C8C8C8;
-  --window-border: #939393;
-  --pane-bg: #A5A5A5;
-  --pane-bg-alt: #CACACA;
-
-  --toolbar-bg: #CBCBCB;
-  --toolbar-border: #999999;
-  --toolbar-btn-hover: #C1C1C1;
-  --toolbar-btn-checked: #EFEFEF;
-
-  --inspector-titlebar: #CBCBCB;
-  --inspector-titlebar-hover: #D6D6D6;
-  --inspector-titlebar-border: #7F7F7F;
-
-  --button-bg: #E4E4E4;
-  --button-hover: #ECECEC;
-  --button-pressed: #96C3FB;
-  --button-border: #B2B2B2;
-  --button-text: #090909;
-
-  --input-bg: #F0F0F0;
-  --input-border: #B7B7B7;
-  --input-hover-border: #6C6C6C;
-  --input-focus-border: #1D5087;
-  --input-text: #090909;
-
-  --input-field-border-accent: #A0A0A0;
-  --input-field-border-focus: #1D5087;
-  --input-field-border-hover: #6C6C6C;
-
-  --dropdown-bg: #DFDFDF;
-  --dropdown-border: #B7B7B7;
-
-  --selected-row: #3A72B0;
-  --selected-row-unfocused: #AEAEAE;
-  --selected-row-text: #FFFFFF;
-  --row-hover: rgba(0, 0, 0, 0.063);
-  --row-alt: #CACACA;
-
-  --text-default: #090909;
-  --text-label: #090909;
-  --text-muted: #2E2E2E;
-  --text-error: #5A0000;
-  --text-warning: #333308;
-  --text-ok: #004D17;
-  --text-link: #1D5087;
-  --text-label-focused: #003C88;
-
-  --icon-default: #555555;
-  --icon-error: #B10C0C;
-  --icon-warning: #C99700;
-  --icon-ok: #008126;
-  --foldout-arrow: #686868;
-
-  --toggle-box-bg: #F0F0F0;
-  --toggle-box-border: #A0A0A0;
-  --toggle-box-border-hover: #6C6C6C;
-  --toggle-box-border-focus: #1D5087;
-  --toggle-checkmark: #555555;
-  --toggle-checkmark-disabled: #999999;
-
-  --slider-groove-bg: #8F8F8F;
-  --slider-groove-border: rgba(0, 0, 0, 0.10);
-  --slider-thumb-bg: #9A9A9A;
-  --slider-thumb-bg-hover: #8E8E8E;
-  --slider-thumb-border: #B9B9B9;
-  --slider-thumb-border-hover: #8E8E8E;
-  --slider-fill: #1D5087;
-
-  --helpbox-bg: rgba(235, 235, 235, 0.204);
-  --helpbox-border: #595959;
-  --helpbox-text: #161616;
-
-  --tooltip-bg: #DEDEDE;
-  --tooltip-border: #8A8A8A;
-  --tooltip-text: #090909;
-
-  --scrollbar-thumb: #9A9A9A;
-  --scrollbar-thumb-hover: #8E8E8E;
-
-  --object-field-bg: #EDEDED;
-  --object-field-button: #DEDEDE;
-
-  --tab-bg: #B6B6B6;
-  --tab-checked: #CBCBCB;
-
-  --focus-outline: #1D5087;
-
-  --override-bar: rgb(50, 163, 225);
 }
 
 /* === Base reset === */

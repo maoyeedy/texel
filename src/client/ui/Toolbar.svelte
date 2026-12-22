@@ -2,25 +2,8 @@
   import { Observer, GLOBAL_EVENT } from "../Observer.ts";
   import appInfo from "../../../package.json";
 
-  const THEME_STORAGE_KEY = "texel-theme";
-
-  // Initialize from localStorage or default to dark
-  const stored = localStorage.getItem(THEME_STORAGE_KEY);
-  const initialLight = stored === "light";
-  let isLight = $state(initialLight);
-
-  // Apply the initial theme
-  document.documentElement.setAttribute("data-theme", initialLight ? "light" : "dark");
-
   function showSplitter(): void {
     Observer.emit(GLOBAL_EVENT.SHOW_SHEET_SPLITTER);
-  }
-
-  function toggleTheme(): void {
-    isLight = !isLight;
-    const theme = isLight ? "light" : "dark";
-    document.documentElement.setAttribute("data-theme", theme);
-    localStorage.setItem(THEME_STORAGE_KEY, theme);
   }
 </script>
 
@@ -44,32 +27,6 @@
   </div>
 
   <div class="toolbar-right">
-    <button
-      type="button"
-      class="toolbar-btn icon-btn"
-      onclick={toggleTheme}
-      title={isLight ? "Switch to dark theme" : "Switch to light theme"}
-      aria-label={isLight ? "Switch to dark theme" : "Switch to light theme"}
-    >
-      {#if isLight}
-        <svg class="icon" viewBox="0 0 24 24" aria-hidden="true">
-          <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z" />
-        </svg>
-      {:else}
-        <svg class="icon" viewBox="0 0 24 24" aria-hidden="true">
-          <circle cx="12" cy="12" r="5" />
-          <line x1="12" y1="1" x2="12" y2="3" />
-          <line x1="12" y1="21" x2="12" y2="23" />
-          <line x1="4.22" y1="4.22" x2="5.64" y2="5.64" />
-          <line x1="18.36" y1="18.36" x2="19.78" y2="19.78" />
-          <line x1="1" y1="12" x2="3" y2="12" />
-          <line x1="21" y1="12" x2="23" y2="12" />
-          <line x1="4.22" y1="19.78" x2="5.64" y2="18.36" />
-          <line x1="18.36" y1="5.64" x2="19.78" y2="4.22" />
-        </svg>
-      {/if}
-    </button>
-
     <a
       class="toolbar-btn icon-btn"
       href={appInfo.url}

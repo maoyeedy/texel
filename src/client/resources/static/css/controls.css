@@ -241,10 +241,6 @@
   transition: border-color var(--motion-fast) var(--ease-out);
 }
 
-[data-theme="light"] .unity-select {
-  background-image: url("data:image/svg+xml;charset=US-ASCII,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20width%3D%228%22%20height%3D%224%22%3E%3Cpath%20d%3D%22M0%2C0%20L4%2C4%20L8%2C0%22%20fill%3D%22none%22%20stroke%3D%22%23555555%22%20stroke-width%3D%221%22%2F%3E%3C%2Fsvg%3E");
-}
-
 .unity-select:hover:not(:disabled) {
   border-color: var(--input-field-border-hover);
 }
