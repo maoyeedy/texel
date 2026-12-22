@@ -22,6 +22,36 @@ function loadXmlParser(): Promise<XmlParser> {
   return parserPromise;
 }
 
+/**
+ * Attributes of a <sprite> element. xml2js reports attribute values as
+ * strings; the numeric fields are typed as numbers because the split loop
+ * coerces them in place with `*= 1` before use.
+ */
+interface IXmlSpriteAttributes {
+  n: string;
+  x: number;
+  y: number;
+  w: number;
+  h: number;
+  oX: number;
+  oY: number;
+  oW: number;
+  oH: number;
+  r: string;
+}
+
+/** A <sprite> element as produced by xml2js, with its attributes under "$". */
+interface IXmlSprite {
+  $: IXmlSpriteAttributes;
+}
+
+/** Root of a TextureAtlas XML document as produced by xml2js. */
+interface IXmlDocument {
+  TextureAtlas: {
+    sprite: IXmlSprite[];
+  };
+}
+
 /** Splits an XML (TextureAtlas) sheet descriptor. */
 export default class XML extends Splitter {
   static check(data: string, cb: SplitterCheckCallback): void {
@@ -36,7 +66,7 @@ export default class XML extends Splitter {
     loadXmlParser().then(
       (xmlParser) => {
         try {
-          xmlParser.parseString(data, (err, atlas) => {
+          xmlParser.parseString(data, (err, atlas: IXmlDocument) => {
             if (err) {
               cb(false);
               return;
@@ -58,7 +88,7 @@ export default class XML extends Splitter {
     loadXmlParser().then(
       (xmlParser) => {
         try {
-          xmlParser.parseString(data, (err, atlas) => {
+          xmlParser.parseString(data, (err, atlas: IXmlDocument) => {
             if (err) {
               cb(res);
               return;
@@ -66,8 +96,8 @@ export default class XML extends Splitter {
 
             const list = atlas.TextureAtlas.sprite;
 
-            for (let item of list) {
-              item = item["$"];
+            for (const entry of list) {
+              const item = entry.$;
 
               item.x *= 1;
               item.y *= 1;
