@@ -1,3 +1,6 @@
+# Local reports and notes (farm member layout: docs/reports/ is local-only)
+docs/reports/
+
 # >>> farm common gitignore -- source: unity-farm/scripts/templates/gitignore; synced by `bun scripts/sync.ts`; edit at the source, not here >>>
 # Canonical common .gitignore for the unity-farm. Synced into the farm root
 # and every member clone as a marked block by `bun scripts/sync.ts` (or
