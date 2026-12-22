@@ -65,4 +65,4 @@ texel-specific rules and deviations.
 
 ## CI/CD
 
-- `.github/workflows/ci.yml` -- `check` runs install, `bun run check`, build, and CLI compile on every push and on PRs targeting `main`; `deploy` builds and publishes GitHub Pages only on pushes to `main`.
+- `.github/workflows/ci.yml` -- `check` runs install, `bun run check`, build, and CLI compile on PRs targeting `main` only, not on pushes; `.github/workflows/deploy.yml` builds and publishes GitHub Pages on pushes to `main`.
