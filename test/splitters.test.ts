@@ -1,5 +1,7 @@
 import { describe, expect, test } from "bun:test";
 import XML from "../src/client/splitters/XML.ts";
+import UIKit from "../src/client/splitters/UIKit.ts";
+import type { SplitterClass } from "../src/client/splitters/Splitter.ts";
 import type { ISplitOptions } from "../src/client/types.ts";
 
 const options: ISplitOptions = { width: 32, height: 32, padding: 0, textureWidth: 64, textureHeight: 64 };
@@ -27,5 +29,65 @@ describe("XML splitter", () => {
 
   test.each(cases)("split answers the callback exactly once: $name", async ({ xml, expected }) => {
     expect(await splitCalls(xml)).toEqual(expected);
+  });
+});
+
+/** Runs a checker and collects every answer it gives, settling one tick later. */
+function checkCalls(checker: SplitterClass, data: string): Promise<boolean[]> {
+  return new Promise((resolve) => {
+    const calls: boolean[] = [];
+    checker.check(data, (matched) => {
+      calls.push(matched);
+      // Lazy parsers answer asynchronously; settle one tick later so a
+      // duplicate answer in the same batch is observed.
+      setTimeout(() => resolve(calls), 50);
+    });
+  });
+}
+
+const COMPLETE_PLIST = `<?xml version="1.0" encoding="UTF-8"?>
+<plist version="1.0">
+<dict>
+<key>frames</key>
+<dict>
+<key>hero.png</key>
+<dict>
+<key>x</key><integer>0</integer>
+<key>y</key><integer>0</integer>
+<key>w</key><integer>16</integer>
+<key>h</key><integer>16</integer>
+<key>oX</key><integer>0</integer>
+<key>oY</key><integer>0</integer>
+<key>oW</key><integer>16</integer>
+<key>oH</key><integer>16</integer>
+</dict>
+</dict>
+</dict>
+</plist>`;
+
+const INCOMPLETE_PLIST = `<?xml version="1.0" encoding="UTF-8"?>
+<plist version="1.0">
+<dict>
+<key>frames</key>
+<dict>
+<key>hero.png</key>
+<dict>
+<key>x</key><integer>0</integer>
+<key>y</key><integer>0</integer>
+</dict>
+</dict>
+</dict>
+</plist>`;
+
+describe("UIKit splitter", () => {
+  const cases: Array<{ name: string; data: string; expected: boolean[] }> = [
+    { name: "complete frame plist", data: COMPLETE_PLIST, expected: [true] },
+    { name: "incomplete frame plist", data: INCOMPLETE_PLIST, expected: [false] },
+    { name: "malformed plist containing the frames key", data: "<plist><dict><key>frames</key>", expected: [false] },
+    { name: "data without the frames key", data: "<plist><dict/></plist>", expected: [false] },
+  ];
+
+  test.each(cases)("check answers exactly once: $name", async ({ data, expected }) => {
+    expect(await checkCalls(UIKit, data)).toEqual(expected);
   });
 });

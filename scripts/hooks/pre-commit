@@ -1,0 +1,8 @@
+#!/bin/sh
+# Pre-commit: lint and format staged files. Fail open when bun is absent.
+# Tracked copy: install with `cp scripts/hooks/pre-commit .git/hooks/pre-commit && chmod +x .git/hooks/pre-commit`.
+command -v bun >/dev/null 2>&1 || exit 0
+set -e
+
+bun lint --no-script --staged --fix
+bun fmt --no-script --staged

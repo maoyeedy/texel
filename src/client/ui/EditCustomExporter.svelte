@@ -56,7 +56,7 @@
 
       Observer.emit(GLOBAL_EVENT.HIDE_EDIT_CUSTOM_EXPORTER);
     } catch (e) {
-      Observer.emit(GLOBAL_EVENT.SHOW_MESSAGE, `Export error: ${(e as Error).message}`);
+      Observer.emit(GLOBAL_EVENT.SHOW_MESSAGE, `Export error: ${e instanceof Error ? e.message : String(e)}`);
     }
   }
 </script>
