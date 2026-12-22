@@ -1,0 +1,81 @@
+# Tech stack -- texel
+
+Probed from the repo itself (installed `node_modules` versions, config files, file inventory), not from memory. Versions are as installed at writing time.
+
+## Toolchain
+
+| Layer                             | Choice                       | Installed                           | Role                                                                                  |
+| --------------------------------- | ---------------------------- | ----------------------------------- | ------------------------------------------------------------------------------------- |
+| Runtime, package manager, scripts | Bun                          | 1.5.0 (`packageManager`, `engines`) | Runs scripts, tests, lint, fmt, typecheck, and `bun compile`                          |
+| Language                          | TypeScript                   | 5.9.3                               | Strict mode; `.ts` extensions in import specifiers                                    |
+| Build and dev server              | Vite                         | 8.4.4                               | Driven by `scripts/build.ts` (bundle + size report) and `scripts/dev.ts` (HMR server) |
+| UI framework                      | Svelte 5                     | 5.63.0                              | Runes-mode components, client-only SPA                                                |
+| Svelte Vite integration           | @sveltejs/vite-plugin-svelte | 7.3.3                               | Compiles `.svelte` in the Vite pipeline                                               |
+| `.svelte` diagnostics             | svelte-check                 | 4.8.1                               | The only type/diagnostic gate for `.svelte` files                                     |
+| Tests                             | bun:test                     | bundled with Bun                    | Scoped to `test/`                                                                     |
+
+## Svelte
+
+### Components and mounting
+
+- 19 `.svelte` files, all under `src/client/ui/`: MainLayout, Toolbar, StatusBar, MessageBox, ImagesList, ImagesTree, TreeView, PackProperties, PackResults, SheetSplitter, SpritesPlayer, TextureView, TabStrip, InspectorSection, InspectorField, PanelSplitter, ProcessingShader, EditCustomExporter, OldBrowserBlocker.
+- Client-only SPA, no SvelteKit. `src/client/index.ts` imports `mount`/`unmount` from `svelte` and mounts `MainLayout` into `#root` as early as the DOM allows (immediately when `readyState` is past `loading`, otherwise on `DOMContentLoaded`).
+- `tsconfig.json` includes `src/**/*.svelte`; `upstream/`, `dist/`, `node_modules` are excluded.
+
+### Runes usage (Svelte 5)
+
+- `$state` in 10 of 19 components, `$props` in 9, `bind:this` in 10, `$derived` in 5, `$effect` in 3.
+- No legacy patterns anywhere: no `on:` directives, no `createEventDispatcher`, no `export let` (probed). Event handling uses standard attributes (`onclick`, `oninput`) plus callback props.
+- No `.svelte.ts` shared rune modules exist yet; shared state lives in the APP singleton and the Observer bus (below), component state in component-local runes.
+- `{#each}` blocks use stable keys (`tab.id`, `node.type`, item paths) with one exception: the packed-result list in `PackResults.svelte` keys by index `(ix)`.
+- Refs are read after mount (`bind:this` + `$effect`/handlers), and Observer subscriptions, listeners, and timers are cleaned up on teardown.
+
+### Configuration and build integration
+
+- `svelte.config.js` is minimal: `vitePreprocess({ script: true })` from the Vite plugin. svelte-check is pinned to this root config.
+- `vite.config.ts` wires the plugin with `configFile` pointing at the root config and `emitCss: false` (the plugin default is true; with false, component styles are not emitted as virtual CSS files for Vite to process).
+- Vite root and `publicDir` are `src/client/resources/`; a `transformIndexHtml` step swaps the `static/js/index.js` placeholder in `index.html` for the module entry and rewrites `static/` asset URLs. The build emits `static/js/index.js` plus hashed chunks and assets into `dist/`.
+- `PLATFORM` is a build-time define (`"web"`); `process.env.NODE_ENV` is set from the Vite mode.
+- `events` and `timers` are aliased to `events/events.js` and `timers-browserify` so `xml2js`'s Node built-ins work in the browser bundle.
+- Dev server: `127.0.0.1:4000`, `strictPort`.
+
+### Diagnostics and tooling around Svelte
+
+- Two-track checking: `bun check -i` covers `.ts`/`.js`; `svelte-check --workspace . --tsconfig tsconfig.json --config svelte.config.js --fail-on-warnings` is the gate for `.svelte` files. Both run in `bun run typecheck`.
+- `bun lint` 1.5.0 has no native Svelte rules and skips `.svelte` files in directory runs (upstream oven-sh/bun#45163, #46518; #46518 is an unmerged experimental draft). Documented in `bunfig.toml`; lint coverage is `.ts`/`.js` only, now run type-aware with `--max-warnings=0`.
+- `bun fmt` excludes `src/**/*.svelte` because formatting can change rendered whitespace; templates are validated with svelte-check instead.
+- No `contentMappers`/`@sveltejs/ts-content-mapper`: `bun check --runExternalCode` is not used. On Bun 1.5.0 that path crashes when Node is not on PATH (upstream #39747).
+- Accessibility is taken seriously: `TabStrip.svelte` implements the ARIA tabs pattern (tablist, tabs with roving tabindex, arrow-key navigation, automatic activation), and the `PackResults.svelte` pane is its `tabpanel` with `tabindex="0"` and an Escape keydown mirroring click-to-clear-selection. svelte-check reports 0 errors and 0 warnings.
+
+### Reference clones
+
+- `upstream/svelte` and `upstream/vite-plugin-svelte` are pinned, read-only reference clones (git repos at fixed commits). Never edit, build, or commit them; they also carry their own configs and tests, which is why test scripts are scoped to `test/`.
+
+## State and events
+
+- `APP` (`src/client/APP.ts`, accessed via `APP.i`) is the packing/export orchestration singleton; `Observer` (`src/client/Observer.ts`) is an eventemitter3 5.0.4 bus with named `GLOBAL_EVENT` constants. These two are the contracts: component-local runes do not replace them implicitly.
+
+## Runtime dependencies
+
+| Package                          | Installed     | Use                                                                                                               |
+| -------------------------------- | ------------- | ----------------------------------------------------------------------------------------------------------------- |
+| mustache + @jvitela/mustache-wax | 4.2.0 + 1.0.4 | Exporter templates (`.mst` files loaded on demand via `GET()` and cached on the exporter definition; not bundled) |
+| jszip                            | 3.10.2        | Zip export assembly                                                                                               |
+| file-saver                       | 2.0.5         | Download triggering                                                                                               |
+| plist, xml2js                    | 5.2.2, 0.6.2  | Sheet descriptor splitter formats                                                                                 |
+| maxrects-packer                  | 2.7.3         | Packing engine behind the packer registry                                                                         |
+| events, timers-browserify        | 3.3.0, 2.0.12 | Browser shims for xml2js Node built-ins                                                                           |
+| eventemitter3                    | 5.0.4         | Observer bus                                                                                                      |
+
+Packers, exporters, filters, and splitters each register through an `index.ts` with a `getXByType()` lookup and a default list export.
+
+## CLI
+
+- `bun run build:cli` AOT-compiles `src/cli/index.ts` to `dist/ftp(.exe)` with `bun compile`.
+- The CLI shims browser APIs (for example `document.createElement("canvas")`) so unmodified client code (`Trimmer`, `TextureRenderer`, `PackProcessor`) runs headlessly. PNG encoding uses `node:zlib`; the JPEG decoder is vendored in `src/cli/vendor/` (update from upstream, not inline).
+
+## Testing and gates
+
+- `bun run test` runs `bun test test/`; bare `bun test` would also pick up the reference clones under `upstream/`.
+- Tests are logic-level (exporter snapshot tests, splitter regression test); no DOM-probe automation ships in the repo -- UI validation is svelte-check plus manual probes.
+- `bun run check` is the full gate: Bun typecheck (`-i`) + svelte-check (`--fail-on-warnings`) + `bun lint --type-aware --max-warnings=0` + `bun fmt --check` + tests. The pre-push hook and CI (on every push) run it.
