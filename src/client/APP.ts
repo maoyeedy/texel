@@ -186,7 +186,7 @@ class APP {
         });
       } catch (e) {
         Observer.emit(GLOBAL_EVENT.HIDE_SHADER);
-        Observer.emit(GLOBAL_EVENT.SHOW_MESSAGE, `Export error: ${String(e)}`);
+        Observer.emit(GLOBAL_EVENT.SHOW_MESSAGE, `Export error: ${e instanceof Error ? e.message : String(e)}`);
         return;
       }
 

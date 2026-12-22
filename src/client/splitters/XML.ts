@@ -66,7 +66,7 @@ export default class XML extends Splitter {
     loadXmlParser().then(
       (xmlParser) => {
         try {
-          xmlParser.parseString(data, (err, atlas: IXmlDocument) => {
+          xmlParser.parseString<IXmlDocument>(data, (err, atlas) => {
             if (err) {
               cb(false);
               return;
@@ -84,13 +84,21 @@ export default class XML extends Splitter {
 
   static split(data: string, options: ISplitOptions, cb: SplitterSplitCallback): void {
     const res: ISplitItem[] = [];
+    // xml2js answers synchronously by default, so a synchronous throw can
+    // happen after the callback already ran; answer at most once per split.
+    let answered = false;
+    const answer = (): void => {
+      if (answered) return;
+      answered = true;
+      cb(res);
+    };
 
     loadXmlParser().then(
       (xmlParser) => {
         try {
-          xmlParser.parseString(data, (err, atlas: IXmlDocument) => {
+          xmlParser.parseString<IXmlDocument>(data, (err, atlas) => {
             if (err) {
-              cb(res);
+              answer();
               return;
             }
 
@@ -133,17 +141,16 @@ export default class XML extends Splitter {
               });
             }
 
-            cb(res);
+            answer();
           });
         } catch (e) {
           // Ignore malformed data; return the entries collected so far.
+          answer();
         }
-
-        cb(res);
       },
       () => {
         // The parser chunk could not be loaded; mirror the malformed-data path.
-        cb(res);
+        answer();
       },
     );
   }

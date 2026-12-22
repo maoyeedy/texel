@@ -180,7 +180,7 @@ function finishExporter(
     const ret = mustache.render(exporter.content!, renderOptions);
     resolve(ret);
   } catch (e) {
-    reject((e as Error).message);
+    reject(e instanceof Error ? e : new Error(String(e)));
   }
 }
 

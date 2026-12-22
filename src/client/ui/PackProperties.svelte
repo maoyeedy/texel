@@ -20,7 +20,7 @@
 
   import { FileSystem } from "../platform/index.ts";
 
-  import type { IPackOptions } from "../types.ts";
+  import type { IExporterDef, IPackOptions } from "../types.ts";
 
   import InspectorSection from "./InspectorSection.svelte";
   import InspectorField from "./InspectorField.svelte";
@@ -122,7 +122,7 @@
   let view = $derived.by(() => computeView(packer, renderTick));
 
   function loadCustomExporter(): void {
-    const data = Storage.load(STORAGE_CUSTOM_EXPORTER_KEY);
+    const data = Storage.load(STORAGE_CUSTOM_EXPORTER_KEY) as IExporterDef | null;
     if (data) {
       const exporter = getExporterByType("custom")!;
       exporter.allowTrim = data.allowTrim;
@@ -133,7 +133,7 @@
   }
 
   function loadOptions(): IPackOptionsFull {
-    return applyOptionsDefaults(Storage.load(STORAGE_OPTIONS_KEY));
+    return applyOptionsDefaults(Storage.load(STORAGE_OPTIONS_KEY) as IPackOptionsForm | null);
   }
 
   function applyOptionsDefaults(data: IPackOptionsForm | null): IPackOptionsFull {
