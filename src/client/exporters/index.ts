@@ -148,7 +148,7 @@ function startExporter(exporter: IExporterDef, data: IPackedRect[], options: IPa
         const renderOptions: IExporterTemplateData = {
           rects: rects,
           config: config,
-          appInfo: appInfo as unknown as IExporterTemplateData["appInfo"],
+          appInfo: appInfo,
         };
 
         if (exporter.content) {
@@ -163,7 +163,7 @@ function startExporter(exporter: IExporterDef, data: IPackedRect[], options: IPa
             exporter.content = template;
             finishExporter(mustache, exporter, renderOptions, resolve, reject);
           },
-          () => reject(exporter.template + " not found"),
+          () => reject(new Error(exporter.template + " not found")),
         );
       }),
   );

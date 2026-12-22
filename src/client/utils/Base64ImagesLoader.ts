@@ -60,7 +60,7 @@ class Base64ImagesLoader {
       if (this.onEnd) this.onEnd(this.loaded);
     } else {
       if (this.onProgress) this.onProgress(loaded / keys.length);
-      setTimeout(this.waitImages, 50);
+      setTimeout(() => this.waitImages(), 50);
     }
   }
 }

@@ -103,7 +103,7 @@ class LocalImagesLoader {
     if (ready) {
       if (this.onEnd) this.onEnd(this.loaded);
     } else {
-      setTimeout(this.waitImages, 50);
+      setTimeout(() => this.waitImages(), 50);
     }
   }
 }
