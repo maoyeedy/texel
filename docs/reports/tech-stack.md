@@ -27,7 +27,7 @@ Probed from the repo itself (installed `node_modules` versions, config files, fi
 - `$state` in 10 of 19 components, `$props` in 9, `bind:this` in 10, `$derived` in 5, `$effect` in 3.
 - No legacy patterns anywhere: no `on:` directives, no `createEventDispatcher`, no `export let` (probed). Event handling uses standard attributes (`onclick`, `oninput`) plus callback props.
 - No `.svelte.ts` shared rune modules exist yet; shared state lives in the APP singleton and the Observer bus (below), component state in component-local runes.
-- `{#each}` blocks use stable keys (`tab.id`, `node.type`, item paths) with one exception: the packed-result list in `PackResults.svelte` keys by index `(ix)`.
+- `{#each}` blocks use stable keys (`tab.id`, `node.type`, item paths) with one exception: the packed-result list in `PackResults.svelte` keys by index `(ix)`; its items are stateless canvases in a non-reorderable list, so the index key stays within the stable-key rule's scope.
 - Refs are read after mount (`bind:this` + `$effect`/handlers), and Observer subscriptions, listeners, and timers are cleaned up on teardown.
 
 ### Configuration and build integration

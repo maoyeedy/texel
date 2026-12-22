@@ -53,7 +53,7 @@ Always pass `--no-script` to direct `bun check`/`bun lint`/`bun fmt` calls; the 
 
 - Pre-commit: lints and formats staged files; fails closed on lint or format errors, fails open when bun is absent.
 - Pre-push: runs `bun run check`, including svelte-check. Fail open when bun is absent.
-- Hooks live in `.git/hooks/` (not tracked); re-create them to match the behavior above if missing.
+- Hooks live in `.git/hooks/` (not tracked); tracked copies are in `scripts/hooks/` -- copy them into `.git/hooks/` and run `chmod +x` if missing.
 
 ## CI/CD
 
