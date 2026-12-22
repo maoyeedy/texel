@@ -24,6 +24,13 @@ Three parallel builder agents in separate worktrees fixed disjoint file sets: sp
 - `finishExporter` rejects with `Error`; the APP export message drops the resulting `Error: ` prefix.
 - New regression test `test/splitters.test.ts` guards the answer-once behavior; verified it fails with the trailing `cb(res)` reintroduced.
 
+## Follow-up round
+
+- `UIKit.check` answered twice on the success path (the real verdict, then a trailing `false` -- a valid plist got `[true, false]`). Restructured with early returns so every path answers exactly once; the sniffing consumer in `splitters/index.ts` had been masking it with a sticky matched flag. Regression cases added to `test/splitters.test.ts`, verified they fail with the fall-through reintroduced. The other splitters were audited and are clean.
+- `EditCustomExporter.svelte` error message hardened like the APP one (`e instanceof Error ? e.message : String(e)`).
+- Git hooks are now tracked as copies in `scripts/hooks/` (mode 100755, including the `set -e` fix); CLAUDE.md points at them with the `cp` + `chmod +x` install.
+- The `PackResults.svelte` index key was reviewed and kept: stateless canvas items in a non-reorderable list, within the stable-key rule's scope.
+
 ## Docs
 
 - `CLAUDE.md` leaned: cut a folder-summary line, a dated debounce timing, and a CLI file list; tightened four lines; fixed the hooks section, which told readers to re-create hooks "with these commands" while listing none.
@@ -31,7 +38,7 @@ Three parallel builder agents in separate worktrees fixed disjoint file sets: sp
 
 ## Verification
 
-- `bun run check` green: Bun typecheck 0 errors, svelte-check 0 errors 0 warnings, type-aware lint 0 problems, fmt clean, 41 tests pass across 2 files.
+- `bun run check` green: Bun typecheck 0 errors, svelte-check 0 errors 0 warnings, type-aware lint 0 problems, fmt clean, 45 tests pass across 2 files.
 - `bun run build` green.
 - CI green on feature-branch pushes under the new every-push trigger.
 
@@ -39,4 +46,4 @@ Three parallel builder agents in separate worktrees fixed disjoint file sets: sp
 
 - `bun lint` 1.5.0 has no native Svelte rules and skips `.svelte` files in directory runs; upstream oven-sh/bun#45163 and #46518 (experimental draft, unmerged).
 - `bun check --runExternalCode` with `@sveltejs/ts-content-mapper` crashes on Bun 1.5.0 when Node is not on PATH (upstream #39747); not applicable here since this repo has no `contentMappers` and svelte-check remains the `.svelte` gate.
-- Git hooks are untracked, so the `set -e` pre-commit fix exists only in clones that carry it, and no re-creation commands are recorded anywhere.
+- Git hooks still live in `.git/hooks/` (untracked by git); tracked copies in `scripts/hooks/` make them reproducible, but each clone must install them manually (`cp` + `chmod +x`).

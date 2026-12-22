@@ -77,5 +77,5 @@ Packers, exporters, filters, and splitters each register through an `index.ts` w
 ## Testing and gates
 
 - `bun run test` runs `bun test test/`; bare `bun test` would also pick up the reference clones under `upstream/`.
-- Tests are logic-level (exporter snapshot tests, splitter regression test); no DOM-probe automation ships in the repo -- UI validation is svelte-check plus manual probes.
-- `bun run check` is the full gate: Bun typecheck (`-i`) + svelte-check (`--fail-on-warnings`) + `bun lint --type-aware --max-warnings=0` + `bun fmt --check` + tests. The pre-push hook and CI (on every push) run it.
+- Tests are logic-level (exporter snapshot tests, splitter answer-once regression tests for XML split and UIKit check); no DOM-probe automation ships in the repo -- UI validation is svelte-check plus manual probes.
+- `bun run check` is the full gate: Bun typecheck (`-i`) + svelte-check (`--fail-on-warnings`) + `bun lint --type-aware --max-warnings=0` + `bun fmt --check` + tests. The pre-push hook (tracked copy in `scripts/hooks/`) and CI (on every push) run it.
