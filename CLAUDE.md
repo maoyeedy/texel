@@ -42,6 +42,7 @@ Always pass `--no-script` to direct `bun check`/`bun lint`/`bun fmt` calls; the 
 - TypeScript strict mode; no `any`, `@ts-ignore`, or `@ts-nocheck` to get green.
 - Use `.ts` extensions in TypeScript import specifiers and `.svelte` for component imports (required by `allowImportingTsExtensions` and the Svelte plugin).
 - Style rules `prefer-template`, `no-non-null-assertion`, `no-explicit-any` are deliberately off in `bunfig.toml` -- do not "fix" them.
+- TypeScript 7 farm-wide: `tsconfig.json` carries a `contentMappers` entry (`@sveltejs/ts-content-mapper`) so `.svelte` imports resolve; `bun check` needs `--runExternalCode` for it (already in the `typecheck` script). `src/svelte.d.ts` is the ambient `*.svelte` fallback for tools that cannot execute mappers (`bun lint --type-aware` has no such flag) -- do not delete it.
 
 ## Do not edit
 
