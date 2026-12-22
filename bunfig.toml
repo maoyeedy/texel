@@ -3,7 +3,7 @@
 # runs without reporting them (upstream: oven-sh/bun#45163, #46518). svelte-check
 # in `bun run typecheck` is the only gate for .svelte files; lint coverage here
 # is .ts/.js only.
-ignorePatterns = ["node_modules/", "dist/", "upstream/", "test/__snapshots__/", "src/client/resources/"]
+ignorePatterns = ["node_modules/", "dist/", "test/__snapshots__/", "src/client/resources/"]
 
 [lint.rules]
 "@typescript-eslint/no-unused-vars" = ["error", { args = "none", caughtErrors = "none" }]
@@ -16,7 +16,7 @@ printWidth = 200
 endOfLine = "lf"
 sortImports = false
 # Svelte templates are whitespace-sensitive; formatting can change rendered text nodes.
-ignorePatterns = ["src/**/*.svelte", "upstream/"]
+ignorePatterns = ["src/**/*.svelte"]
 
 [test]
 timeout = 10000

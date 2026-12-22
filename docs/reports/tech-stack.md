@@ -39,7 +39,7 @@ Runtime and performance are a wash at this tier (third-party 2026 data): on the 
 | Scoped styles                           | Built-in `<style>` per component; 19 of 19 components here use one                                                    | No built-in scoping; needs CSS modules or equivalent                                                                                             | Svelte             |
 | Markup model                            | Declarative templates; this UI has 15 `{#if}` and 11 `{#each}` blocks                                                 | JSX expressions                                                                                                                                  | Svelte for this UI |
 | TypeScript strictness in markup         | svelte-check, looser than JSX                                                                                         | TS-first JSX, stricter inside markup                                                                                                             | Solid              |
-| Switching cost in this repo             | --                                                                                                                    | 19 components, 19 scoped style blocks, conventions, docs, configs, and the `upstream/svelte` reference clones would all change                   | Svelte (stay)      |
+| Switching cost in this repo             | --                                                                                                                    | 19 components, 19 scoped style blocks, conventions, docs, configs, and the `../../upstreams/svelte` reference clones would all change            | Svelte (stay)      |
 
 Verdict: Solid fits the Bun-native kit better (single-toolchain coverage of UI files), but Svelte fits this app's markup-and-scoped-styles style and current investment better. The kit gap is bounded -- svelte-check closes diagnostics today and upstream oven-sh/bun#45163/#46518 would close the lint gap natively -- while a switch would rewrite 19 components and their styles for a performance wash. Keep Svelte; revisit if the upstream lint work lands or the component count grows large enough that template ergonomics stop mattering.
 
@@ -49,7 +49,7 @@ Verdict: Solid fits the Bun-native kit better (single-toolchain coverage of UI f
 
 - 19 `.svelte` files, all under `src/client/ui/`: MainLayout, Toolbar, StatusBar, MessageBox, ImagesList, ImagesTree, TreeView, PackProperties, PackResults, SheetSplitter, SpritesPlayer, TextureView, TabStrip, InspectorSection, InspectorField, PanelSplitter, ProcessingShader, EditCustomExporter, OldBrowserBlocker.
 - Client-only SPA, no SvelteKit. `src/client/index.ts` imports `mount`/`unmount` from `svelte` and mounts `MainLayout` into `#root` as early as the DOM allows (immediately when `readyState` is past `loading`, otherwise on `DOMContentLoaded`).
-- `tsconfig.json` includes `src/**/*.svelte`; `upstream/`, `dist/`, `node_modules` are excluded.
+- `tsconfig.json` includes `src/**/*.svelte`; `dist/`, `node_modules` are excluded (reference clones live at farm-level `../../upstreams/`).
 
 ### Runes usage (Svelte 5)
 
@@ -78,7 +78,7 @@ Verdict: Solid fits the Bun-native kit better (single-toolchain coverage of UI f
 
 ### Reference clones
 
-- `upstream/svelte` and `upstream/vite-plugin-svelte` are pinned, read-only reference clones (git repos at fixed commits). Never edit, build, or commit them; they also carry their own configs and tests, which is why test scripts are scoped to `test/`.
+- `../../upstreams/svelte` and `../../upstreams/vite-plugin-svelte` are pinned, read-only reference clones at farm level (git repos at fixed commits). Never edit, build, or commit them.
 
 ## State and events
 
@@ -105,6 +105,6 @@ Packers, exporters, filters, and splitters each register through an `index.ts` w
 
 ## Testing and gates
 
-- `bun run test` runs `bun test test/`; bare `bun test` would also pick up the reference clones under `upstream/`.
+- `bun run test` runs `bun test test/`; reference clones live at farm-level `../../upstreams/`, outside the repo, so bare `bun test` no longer picks them up.
 - Tests are logic-level (exporter snapshot tests, splitter answer-once regression tests for XML split and UIKit check); no DOM-probe automation ships in the repo -- UI validation is svelte-check plus manual probes.
-- `bun run check` is the full gate: Bun typecheck (`-i`) + svelte-check (`--fail-on-warnings`) + `bun lint --type-aware --max-warnings=0` + `bun fmt --check` + tests. The pre-push hook (tracked copy in `scripts/hooks/`) and CI (on every push) run it.
+- `bun run check` is the full gate: Bun typecheck (`-i`) + svelte-check (`--fail-on-warnings`) + `bun lint --type-aware --max-warnings=0` + `bun fmt --check` + tests. The pre-push hook (shared from farm-level `../../scripts/hooks/`) and CI (on every push) run it.

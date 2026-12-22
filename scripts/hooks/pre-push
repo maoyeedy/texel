@@ -1,6 +1,0 @@
-#!/bin/sh
-# Pre-push: full gate (typecheck + svelte-check + lint + fmt + test). Fail open when bun is absent.
-# Tracked copy: install with `cp scripts/hooks/pre-push .git/hooks/pre-push && chmod +x .git/hooks/pre-push`.
-command -v bun >/dev/null 2>&1 || exit 0
-
-bun run check
