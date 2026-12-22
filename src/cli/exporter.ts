@@ -159,7 +159,7 @@ export function renderExporter(exporter: IExporterDef, data: IPackedRect[], opti
   const renderOptions: IExporterTemplateData = {
     rects: rects,
     config: config,
-    appInfo: appInfo as unknown as IExporterTemplateData["appInfo"],
+    appInfo: appInfo,
   };
 
   return mustache.render(template, renderOptions);

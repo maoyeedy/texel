@@ -36,10 +36,10 @@ class APP {
     this.onPackComplete = this.onPackComplete.bind(this);
     this.onPackError = this.onPackError.bind(this);
 
-    Observer.on(GLOBAL_EVENT.IMAGES_LIST_CHANGED, this.onImagesListChanged, this);
-    Observer.on(GLOBAL_EVENT.PACK_OPTIONS_CHANGED, this.onPackOptionsChanged, this);
-    Observer.on(GLOBAL_EVENT.PACK_EXPORTER_CHANGED, this.onPackExporterOptionsChanged, this);
-    Observer.on(GLOBAL_EVENT.START_EXPORT, this.startExport, this);
+    Observer.on(GLOBAL_EVENT.IMAGES_LIST_CHANGED, (data: IImageMap) => this.onImagesListChanged(data));
+    Observer.on(GLOBAL_EVENT.PACK_OPTIONS_CHANGED, (data: IPackOptions) => this.onPackOptionsChanged(data));
+    Observer.on(GLOBAL_EVENT.PACK_EXPORTER_CHANGED, (data: IPackOptions) => this.onPackExporterOptionsChanged(data));
+    Observer.on(GLOBAL_EVENT.START_EXPORT, () => this.startExport());
   }
 
   onImagesListChanged(data: IImageMap): void {
@@ -83,7 +83,12 @@ class APP {
   }
 
   doPack(): void {
-    PackProcessor.pack(this.images, this.packOptions, this.onPackComplete, this.onPackError);
+    PackProcessor.pack(
+      this.images,
+      this.packOptions,
+      (res) => this.onPackComplete(res),
+      (err) => this.onPackError(err),
+    );
   }
 
   onPackComplete(res: IPackResult): void {
@@ -115,7 +120,9 @@ class APP {
     }
 
     Observer.emit(GLOBAL_EVENT.SHOW_SHADER);
-    setTimeout(() => this.doExport(), 0);
+    setTimeout(() => {
+      void this.doExport();
+    }, 0);
   }
 
   async doExport(): Promise<void> {
@@ -179,7 +186,7 @@ class APP {
         });
       } catch (e) {
         Observer.emit(GLOBAL_EVENT.HIDE_SHADER);
-        Observer.emit(GLOBAL_EVENT.SHOW_MESSAGE, `Export error: ${e}`);
+        Observer.emit(GLOBAL_EVENT.SHOW_MESSAGE, `Export error: ${String(e)}`);
         return;
       }
 

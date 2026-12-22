@@ -20,6 +20,10 @@ interface IEngineInputRect {
   data: IPackedRect;
 }
 
+/** Rect shape after the engine packed it: our data reference plus the engine-written rot flag.
+ *  IRectangle's index signature types extra props as any, so the data/rot props are narrowed here. */
+type IEngineOutputRect = IRectangle & { data: IPackedRect; rot: boolean };
+
 class MaxRectsPacker extends Packer {
   binWidth: number;
   binHeight: number;
@@ -54,7 +58,7 @@ class MaxRectsPacker extends Packer {
     packer.addArray(input as unknown as IRectangle[]);
 
     const bin = packer.bins[0];
-    const rects = bin.rects;
+    const rects = bin.rects as IEngineOutputRect[];
 
     const res: IPackedRect[] = [];
 
