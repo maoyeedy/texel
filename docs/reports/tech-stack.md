@@ -28,6 +28,21 @@ Probed from the repo itself (installed `node_modules` versions, config files, fi
 
 Build tooling followed the same path: `Bun.build`/`Bun.serve` in the first pass, replaced by Vite for component tooling and HMR (`scripts/dev.ts`, `scripts/build.ts` wrap Vite). Bun remains the runtime, test runner, linter/formatter, type checker, and CLI compiler.
 
+### Svelte 5 vs Solid -- deeper compare
+
+Runtime and performance are a wash at this tier (third-party 2026 data): on the same benchmark app, brotli-compressed JS comes out near Solid ~2.58 kB, Svelte ~2.88 kB, React ~4.41 kB, and both sit in the top tier next to vanilla on js-framework-benchmark. Svelte 5's full client runtime is 36.8 kB gzip but tree-shakes to ~14.9 kB for `mount` alone; Solid ships a fixed ~8 kB gzip core. The decision therefore rests on kit fit and ergonomics, not speed.
+
+| Dimension                               | Svelte 5                                                                                                              | Solid                                                                                                                                            | Edge               |
+| --------------------------------------- | --------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------ | ------------------ |
+| Bun kit coverage (probed in a temp dir) | `.svelte` is skipped by `bun lint`, excluded from `bun fmt`, and unread by `bun check`; svelte-check is a fourth tool | `.tsx` is linted, formatted, and type-checked natively by Bun (probe: lint found 2 problems, fmt flagged the file, check reported TS2322/TS2367) | Solid              |
+| Gate complexity                         | `bun check` + svelte-check + lint + fmt                                                                               | `bun check` + lint + fmt -- one tool fewer, no fmt exclusion, no upstream-blocked lint gap                                                       | Solid              |
+| Scoped styles                           | Built-in `<style>` per component; 19 of 19 components here use one                                                    | No built-in scoping; needs CSS modules or equivalent                                                                                             | Svelte             |
+| Markup model                            | Declarative templates; this UI has 15 `{#if}` and 11 `{#each}` blocks                                                 | JSX expressions                                                                                                                                  | Svelte for this UI |
+| TypeScript strictness in markup         | svelte-check, looser than JSX                                                                                         | TS-first JSX, stricter inside markup                                                                                                             | Solid              |
+| Switching cost in this repo             | --                                                                                                                    | 19 components, 19 scoped style blocks, conventions, docs, configs, and the `upstream/svelte` reference clones would all change                   | Svelte (stay)      |
+
+Verdict: Solid fits the Bun-native kit better (single-toolchain coverage of UI files), but Svelte fits this app's markup-and-scoped-styles style and current investment better. The kit gap is bounded -- svelte-check closes diagnostics today and upstream oven-sh/bun#45163/#46518 would close the lint gap natively -- while a switch would rewrite 19 components and their styles for a performance wash. Keep Svelte; revisit if the upstream lint work lands or the component count grows large enough that template ergonomics stop mattering.
+
 ## Svelte
 
 ### Components and mounting
