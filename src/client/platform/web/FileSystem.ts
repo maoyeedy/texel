@@ -61,7 +61,7 @@ export interface IFileSystemAccessWindow extends Window {
 /** Window with File System Access API hooks, or null outside the browser. */
 export function getFileSystemAccessWindow(): IFileSystemAccessWindow | null {
   if (typeof window === "undefined") return null;
-  return window as IFileSystemAccessWindow;
+  return window;
 }
 
 interface IPendingImage {
@@ -212,7 +212,7 @@ class FileSystem {
     return new Promise((resolve, reject) => {
       const reader = new FileReader();
       reader.onload = () => resolve(reader.result as string);
-      reader.onerror = () => reject(reader.error);
+      reader.onerror = () => reject(new Error(reader.error ? reader.error.message : "FileReader failed"));
       reader.readAsDataURL(file);
     });
   }

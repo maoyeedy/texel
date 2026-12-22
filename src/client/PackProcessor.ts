@@ -1,6 +1,7 @@
 import MaxRectsBinPack from "./packers/MaxRectsBin.ts";
 import OptimalPacker from "./packers/OptimalPacker.ts";
 import allPackers from "./packers/index.ts";
+import type { IPackerClass } from "./packers/Packer.ts";
 import Trimmer from "./utils/Trimmer.ts";
 import TextureRenderer from "./utils/TextureRenderer.ts";
 import type { IImageMap, IPackOptions, IPackedRect, IPackResult } from "./types.ts";
@@ -12,7 +13,7 @@ export interface IPackError {
 
 /** A packer class/method/rotation combination to try. */
 interface IPackerCombo {
-  packerClass: any;
+  packerClass: IPackerClass;
   packerMethod: string;
   allowRotation: boolean | undefined;
 }
@@ -208,7 +209,7 @@ class PackProcessor {
 
     const getAllPackers = (): IPackerCombo[] => {
       const methods: IPackerCombo[] = [];
-      for (const packerClass of allPackers as any[]) {
+      for (const packerClass of allPackers) {
         if (packerClass !== OptimalPacker) {
           for (const method in packerClass.methods) {
             methods.push({ packerClass, packerMethod: packerClass.methods[method], allowRotation: false });
@@ -221,7 +222,7 @@ class PackProcessor {
       return methods;
     };
 
-    const packerClass: any = options.packer || MaxRectsBinPack;
+    const packerClass = (options.packer || MaxRectsBinPack) as IPackerClass;
     const packerMethod: string = options.packerMethod || MaxRectsBinPack.methods.BestShortSideFit;
     const packerCombos: IPackerCombo[] = packerClass === OptimalPacker ? getAllPackers() : [{ packerClass, packerMethod, allowRotation: options.allowRotation }];
 
@@ -252,7 +253,7 @@ class PackProcessor {
 
       // duplicate identical if more than 1 combo and fix references to point to the
       // cloned rects since the array is mutated in applyIdentical()
-      const _identical = (
+      const _identical =
         packerCombos.length > 1
           ? identical.map((rect) => {
               for (const rect2 of _rects) {
@@ -262,8 +263,7 @@ class PackProcessor {
               }
               return rect;
             })
-          : identical
-      ) as IPackedRect[];
+          : identical;
 
       while (_rects.length) {
         const packer = new combo.packerClass(width, height, combo.allowRotation);

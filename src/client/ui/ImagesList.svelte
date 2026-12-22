@@ -52,6 +52,11 @@
     return Object.keys(images).length === 0;
   });
 
+  let imageCount = $derived.by(() => {
+    void version;
+    return Object.keys(images).length;
+  });
+
   const handleKeys = (e: KeyboardEvent): void => {
     if (e) {
       const key = e.keyCode || e.which;
@@ -77,13 +82,13 @@
 
       dropZone.ondragover = () => {
         const help = dropHelpEl;
-        if (help) help.className = "image-drop-help selected";
+        if (help) help.className = "empty-state dragover";
         return false;
       };
 
       dropZone.ondragleave = () => {
         const help = dropHelpEl;
-        if (help) help.className = "image-drop-help";
+        if (help) help.className = "empty-state";
         return false;
       };
     }
@@ -426,32 +431,153 @@
   }
 </script>
 
-<div class="images-list border-color-gray back-white">
-  <div class="images-controllers border-color-gray">
-    <span>
-      <div class="btn back-800 border-color-gray color-white file-upload" title="Add images">
-        Add images
-        <input type="file" bind:this={addImagesInput} multiple accept="image/png,image/jpg,image/jpeg,image/gif" onchange={addImages} />
-      </div>
-
-      <div class="btn back-800 border-color-gray color-white file-upload" title="Add zipped images">
-        Add ZIP
-        <input type="file" bind:this={addZipInput} accept=".zip,application/octet-stream,application/zip,application/x-zip,application/x-zip-compressed" onchange={addZip} />
-      </div>
-    </span>
-
-    <!-- svelte-ignore a11y_no_static_element_interactions, a11y_click_events_have_key_events -->
-    <div class="btn back-800 border-color-gray color-white" onclick={deleteSelectedImages} title="Delete selected images">Delete</div>
-    <!-- svelte-ignore a11y_no_static_element_interactions, a11y_click_events_have_key_events -->
-    <div class="btn back-800 border-color-gray color-white" onclick={clear} title="Clear all images">Clear</div>
-
-    <hr />
+<div class="images-list">
+  <div class="panel-header">
+    <span class="panel-title">Images</span>
+    <span class="count-badge">{imageCount}</span>
   </div>
 
-  <div bind:this={imagesTreeEl} class="images-tree">
+  <div class="toolbar">
+    <div class="btn file-upload" title="Add images">
+      Add Images
+      <input
+        type="file"
+        bind:this={addImagesInput}
+        multiple
+        accept="image/png,image/jpg,image/jpeg,image/gif"
+        onchange={addImages}
+      />
+    </div>
+
+    <div class="btn file-upload" title="Add zipped images">
+      Add ZIP
+      <input
+        type="file"
+        bind:this={addZipInput}
+        accept=".zip,application/octet-stream,application/zip,application/x-zip,application/x-zip-compressed"
+        onchange={addZip}
+      />
+    </div>
+
+    <!-- svelte-ignore a11y_no_static_element_interactions, a11y_click_events_have_key_events -->
+    <div class="btn" onclick={deleteSelectedImages} title="Delete selected images">Delete</div>
+    <!-- svelte-ignore a11y_no_static_element_interactions, a11y_click_events_have_key_events -->
+    <div class="btn" onclick={clear} title="Clear all images">Clear</div>
+  </div>
+
+  <div bind:this={imagesTreeEl} class="tree-container">
     <ImagesTree data={tree} />
     {#if isEmpty}
-      <div bind:this={dropHelpEl} class="image-drop-help">or drag'n'drop images here</div>
+      <div bind:this={dropHelpEl} class="empty-state">
+        <div class="empty-state-title">Drag and drop images here</div>
+        <div class="empty-state-sub">or click Add Images</div>
+      </div>
     {/if}
   </div>
 </div>
+
+<!-- svelte-ignore css_unused_selector (.empty-state.dragover is toggled
+     imperatively by the drop handlers via dropHelpEl.className) -->
+<style>
+  .images-list {
+    display: flex;
+    flex-direction: column;
+    flex: 1;
+    min-height: 0;
+    background: var(--pane-bg);
+    border: var(--border-hairline) solid var(--window-border);
+  }
+
+  .panel-header {
+    display: flex;
+    align-items: center;
+    gap: var(--space-1);
+    padding: var(--space-2);
+    border-bottom: var(--border-hairline) solid var(--window-border);
+  }
+
+  .panel-title {
+    font-size: var(--font-size-body);
+    font-weight: var(--font-weight-semibold);
+    color: var(--text-default);
+  }
+
+  .count-badge {
+    font-size: var(--font-size-small);
+    line-height: var(--line-height-mini);
+    color: var(--text-muted);
+    background: var(--pane-bg-alt);
+    border-radius: var(--radius-small);
+    padding: 0 var(--space-1);
+  }
+
+  .toolbar {
+    display: flex;
+    gap: var(--space-1);
+    padding: var(--space-1) var(--space-2);
+    border-bottom: var(--border-hairline) solid var(--window-border);
+  }
+
+  .btn {
+    display: inline-flex;
+    align-items: center;
+    height: var(--button-height-mini);
+    padding: var(--field-row-gap) var(--space-2);
+    background: var(--button-bg);
+    border: var(--border-hairline) solid var(--button-border);
+    border-radius: var(--radius-small);
+    color: var(--button-text);
+    font-size: var(--font-size-small);
+    cursor: pointer;
+    user-select: none;
+  }
+
+  .btn:hover {
+    background: var(--button-hover);
+  }
+
+  /* Hidden file input stretched over the button, same pattern as before:
+     clicking anywhere on the button opens the file picker. */
+  .file-upload {
+    position: relative;
+  }
+
+  .file-upload input[type="file"] {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    opacity: 0;
+    cursor: pointer;
+  }
+
+  .tree-container {
+    flex: 1;
+    min-height: 0;
+    overflow-y: auto;
+    padding: var(--space-1);
+  }
+
+  .empty-state {
+    color: var(--text-muted);
+    text-align: center;
+    padding: var(--space-6);
+    border: var(--border-hairline) dashed var(--window-border);
+    margin: var(--space-4);
+    border-radius: var(--radius-small);
+  }
+
+  .empty-state.dragover {
+    border-color: var(--input-focus-border);
+    background: var(--row-hover);
+  }
+
+  .empty-state-title {
+    font-size: var(--font-size-body);
+  }
+
+  .empty-state-sub {
+    font-size: var(--font-size-small);
+    margin-top: var(--space-1);
+  }
+</style>

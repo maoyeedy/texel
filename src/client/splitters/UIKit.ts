@@ -55,28 +55,29 @@ export default class UIKit extends Splitter {
         try {
           const atlas = parsePlist(data) as unknown as IUIKitAtlas;
 
-          if (atlas && atlas.frames) {
-            const names = Object.keys(atlas.frames);
-            const frame = atlas.frames[names[0]];
-
-            if (!frame) {
-              cb(false);
-              return;
-            }
-
-            cb(
-              frame.x !== undefined &&
-                frame.y !== undefined &&
-                frame.w !== undefined &&
-                frame.h !== undefined &&
-                frame.oX !== undefined &&
-                frame.oY !== undefined &&
-                frame.oW !== undefined &&
-                frame.oH !== undefined,
-            );
+          if (!atlas || !atlas.frames) {
+            cb(false);
+            return;
           }
 
-          cb(false);
+          const names = Object.keys(atlas.frames);
+          const frame = atlas.frames[names[0]];
+
+          if (!frame) {
+            cb(false);
+            return;
+          }
+
+          cb(
+            frame.x !== undefined &&
+              frame.y !== undefined &&
+              frame.w !== undefined &&
+              frame.h !== undefined &&
+              frame.oX !== undefined &&
+              frame.oY !== undefined &&
+              frame.oW !== undefined &&
+              frame.oH !== undefined,
+          );
         } catch (e) {
           cb(false);
         }

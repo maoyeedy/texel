@@ -211,21 +211,85 @@
 </script>
 
 <div class="player-container">
-  <div class="player-window border-color-gray">
-    <div bind:this={playerContainerRef}>
-      <canvas bind:this={viewRef}>{" "}</canvas>
-      <canvas bind:this={bufferRef} class="player-buffer">{" "}</canvas>
+  <div class="player-window">
+    <div class="player-back {textureBack}">
+      <div bind:this={playerContainerRef}>
+        <canvas bind:this={viewRef} class="player-canvas">{" "}</canvas>
+        <canvas bind:this={bufferRef} class="player-buffer">{" "}</canvas>
+      </div>
     </div>
-    <div>
-      <table>
-        <tbody>
-          <tr>
-            <td>Animation speed:</td>
-            <td><input type="range" bind:this={speedRef} max="60" min="1" value="10" oninput={onSpeedChange} /></td>
-            <td><div bind:this={fpsRef} class="player-fps">10 fps</div></td>
-          </tr>
-        </tbody>
-      </table>
+    <div class="player-controls">
+      <label class="player-label" for="player-speed">Animation speed:</label>
+      <input type="range" bind:this={speedRef} id="player-speed" class="player-speed unity-slider" max="60" min="1" value="10" oninput={onSpeedChange} />
+      <div bind:this={fpsRef} class="player-fps">10 fps</div>
     </div>
   </div>
 </div>
+
+<style>
+  .player-container {
+    width: 100%;
+    padding: var(--space-4);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+  }
+
+  .player-window {
+    background: var(--pane-bg);
+    border: var(--border-hairline) solid var(--window-border);
+    border-radius: var(--radius-small);
+    padding: var(--space-3);
+  }
+
+  .player-canvas {
+    image-rendering: pixelated;
+    display: block;
+    border: var(--border-hairline) solid var(--window-border);
+  }
+
+  .player-buffer {
+    width: 1px;
+    height: 1px;
+    opacity: 0;
+  }
+
+  .player-controls {
+    margin-top: var(--space-2);
+    display: flex;
+    align-items: center;
+    gap: var(--space-2);
+  }
+
+  .player-label {
+    color: var(--text-label);
+    font-size: var(--font-size-body);
+  }
+
+  .player-speed {
+    width: 120px;
+  }
+
+  .player-fps {
+    color: var(--text-muted);
+    font-size: var(--font-size-small);
+    min-width: 40px;
+    text-align: right;
+  }
+
+  .grid-back {
+    background-image: url("static/images/grid.png");
+  }
+
+  .white-back {
+    background: #ffffff;
+  }
+
+  .pink-back {
+    background: #ff00ff;
+  }
+
+  .black-back {
+    background: #000000;
+  }
+</style>

@@ -9,17 +9,22 @@
       content="Texel creates sprite sheets for your game or site. Rotation, trimming, multipacking, various export formats (JSON, XML, CSS, pixi.js, Godot, Phaser, cocos2d). ZIP support."
     />
     <meta name="keywords" content="texturepacker, texture, packer, pixi.js, godot, phaser, cocos2d" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
 
     <link rel="shortcut icon" href="static/images/favicon.ico" type="image/x-icon" />
     <link rel="icon" href="static/images/favicon.ico" type="image/x-icon" />
 
-    <link rel="stylesheet" type="text/css" href="static/css/index.css" />
-    <link rel="stylesheet" type="text/css" href="static/css/color-gray.css" />
+    <!-- Theme tokens: CSS custom properties for Unity Editor-inspired design -->
+    <link rel="stylesheet" type="text/css" href="static/css/theme.css" />
+    <!-- Form controls: Unity-style checkboxes, sliders, inputs, buttons -->
+    <link rel="stylesheet" type="text/css" href="static/css/controls.css" />
+
+    <!-- Component styles are injected by Svelte at build time -->
 
     <script src="static/js/index.js"></script>
   </head>
 
-  <body class="color-900">
-    <div id="root" class="main-container"></div>
+  <body>
+    <div id="root"></div>
   </body>
 </html>

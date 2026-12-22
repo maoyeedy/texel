@@ -1,6 +1,6 @@
 // AJAX helpers built on the browser XMLHttpRequest.
 
-type QueryParams = string | Record<string, any> | null;
+type QueryParams = string | Record<string, string | number | boolean> | null;
 type SuccessCallback = (data: any) => void;
 type ErrorCallback = (message: string) => void;
 
@@ -22,7 +22,7 @@ function createXMLHTTPRequest(url: string, callback: SuccessCallback | null = nu
   if (xmlhttp) {
     xmlhttp.onreadystatechange = function (): void {
       if (xmlhttp.readyState === 4) {
-        let data: any = null;
+        let data: unknown = null;
         if (xmlhttp.status < 400) {
           if (dataType === "arraybuffer") {
             data = xmlhttp.response;

@@ -31,8 +31,13 @@ class Tinifyer {
 
     let outputUrl: unknown;
     try {
-      const json = await response.json();
-      outputUrl = json.output?.url;
+      const json: unknown = await response.json();
+      if (typeof json === "object" && json !== null && "output" in json) {
+        const output: unknown = json.output;
+        if (typeof output === "object" && output !== null && "url" in output) {
+          outputUrl = output.url;
+        }
+      }
     } catch {
       throw new Error("TinyPNG: invalid response from server");
     }

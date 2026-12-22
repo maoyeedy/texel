@@ -15,10 +15,7 @@
 
   const appInfo = appInfoJson as unknown as IAppInfo;
 
-  // One object derived from the imported metadata so all link attributes are
-  // set in template order (href, class, target), matching the attribute order
-  // of the React original.
-  const DOCS_LINK = { href: appInfo.homepage, class: "color-800", target: "_blank" };
+  const DOCS_LINK = { href: appInfo.homepage, target: "_blank" };
 
   const exporter = getExporterByType("custom")!;
 
@@ -59,21 +56,125 @@
 
       Observer.emit(GLOBAL_EVENT.HIDE_EDIT_CUSTOM_EXPORTER);
     } catch (e) {
-      Observer.emit(GLOBAL_EVENT.SHOW_MESSAGE, `Export error: ${(e as Error).message}`);
+      Observer.emit(GLOBAL_EVENT.SHOW_MESSAGE, `Export error: ${e instanceof Error ? e.message : String(e)}`);
     }
   }
 </script>
 
-<div class="edit-custom-exporter-shader">
-  <div class="edit-custom-exporter-content">
-    <div>
-      <a href={DOCS_LINK.href} class={DOCS_LINK.class} target={DOCS_LINK.target}>documentation</a>
-    </div><div>
-      <textarea bind:this={contentRef} class="edit-custom-exporter-data"></textarea>
-    </div><div>
-      <b>Allow trim:</b><input bind:this={allowTrimRef} class="border-color-gray" type="checkbox" /><b>Allow rotation:</b><input bind:this={allowRotationRef} class="border-color-gray" type="checkbox" /><b>File extension:</b><input bind:this={fileExtRef} class="border-color-gray" type="text" />
-    </div><div class="edit-custom-exporter-controls">
-      <div class="btn back-800 border-color-gray color-white" onclick={save}>SAVE</div>&nbsp;&nbsp;&nbsp;<div class="btn back-black border-color-gray color-white" onclick={close}>CANCEL</div>
+<div class="exporter-backdrop">
+  <div class="exporter-dialog" role="dialog" aria-modal="true">
+    <div class="dialog-titlebar">
+      <span class="dialog-title">Custom Exporter</span>
+      <a class="docs-link" href={DOCS_LINK.href} target={DOCS_LINK.target}>documentation</a>
+    </div>
+    <div class="dialog-content">
+      <textarea bind:this={contentRef} class="template-input unity-input"></textarea>
+      <div class="options-row">
+        <label class="check-label"><input bind:this={allowTrimRef} type="checkbox" class="unity-checkbox" />Allow Trim</label>
+        <label class="check-label"><input bind:this={allowRotationRef} type="checkbox" class="unity-checkbox" />Allow Rotation</label>
+        <span class="field-label">File Extension</span>
+        <input bind:this={fileExtRef} class="ext-input unity-input" type="text" />
+      </div>
+    </div>
+    <div class="dialog-buttons">
+      <button type="button" class="unity-btn unity-btn--primary" onclick={save}>Save</button>
+      <button type="button" class="unity-btn" onclick={close}>Cancel</button>
     </div>
   </div>
 </div>
+
+<style>
+  .exporter-backdrop {
+    position: fixed;
+    inset: 0;
+    background: rgba(0, 0, 0, 0.5);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+
+  .exporter-dialog {
+    background: var(--window-bg);
+    border: var(--border-hairline) solid var(--window-border);
+    border-radius: var(--radius-small);
+    width: 640px;
+    max-width: 90vw;
+    max-height: 80vh;
+    display: flex;
+    flex-direction: column;
+  }
+
+  .dialog-titlebar {
+    background: var(--inspector-titlebar);
+    padding: var(--space-2) var(--space-3);
+    border-bottom: var(--border-hairline) solid var(--inspector-titlebar-border);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-shrink: 0;
+  }
+
+  .dialog-title {
+    font-weight: var(--font-weight-semibold);
+    font-size: var(--font-size-body);
+    color: var(--text-default);
+  }
+
+  .docs-link {
+    color: var(--text-link);
+    font-size: var(--font-size-body);
+  }
+
+  .dialog-content {
+    flex: 1;
+    min-height: 0;
+    padding: var(--space-3);
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-2);
+    overflow-y: auto;
+  }
+
+  .template-input {
+    flex: 1;
+    min-height: 300px;
+    font-family: monospace;
+    padding: var(--space-2);
+    resize: none;
+  }
+
+  .options-row {
+    display: flex;
+    gap: var(--space-4);
+    align-items: center;
+    padding: var(--space-2) 0;
+    flex-shrink: 0;
+  }
+
+  .check-label {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--space-1);
+    color: var(--text-label);
+    font-size: var(--font-size-body);
+    cursor: pointer;
+  }
+
+  .field-label {
+    color: var(--text-label);
+    font-size: var(--font-size-body);
+  }
+
+  .ext-input {
+    width: 80px;
+  }
+
+  .dialog-buttons {
+    padding: var(--space-2) var(--space-3);
+    border-top: var(--border-hairline) solid var(--window-border);
+    display: flex;
+    justify-content: flex-end;
+    gap: var(--space-2);
+    flex-shrink: 0;
+  }
+</style>

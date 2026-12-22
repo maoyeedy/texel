@@ -79,7 +79,7 @@ class ZipLoader {
 
     const name = this.filesList.shift()!;
 
-    this.zip!.file(name)!
+    void this.zip!.file(name)!
       .async("base64")
       .then((d) => {
         const ext = name.split(".").pop()!.toLowerCase();
@@ -114,7 +114,7 @@ class ZipLoader {
     if (ready) {
       if (this.onEnd) this.onEnd(this.loaded);
     } else {
-      setTimeout(this.waitImages, 50);
+      setTimeout(() => this.waitImages(), 50);
     }
   }
 }

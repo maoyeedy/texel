@@ -18,9 +18,9 @@
   "scripts": {
     "dev": "bun run scripts/dev.ts",
     "build": "bun run scripts/build.ts",
-    "build:cli": "bun compile src/cli/index.ts --outfile dist/ftp",
-    "check": "bun run typecheck && bun lint --no-script && bun fmt --no-script --check && bun run test",
-    "typecheck": "bun check --no-script -i && svelte-check --workspace . --tsconfig tsconfig.json --config svelte.config.js",
+    "build:cli": "bun compile --tsconfig-override tsconfig.compile.json src/cli/index.ts --outfile dist/ftp",
+    "check": "bun run typecheck && bun lint --no-script --max-warnings=0 --type-aware && bun fmt --no-script --check && bun run test",
+    "typecheck": "bun check --no-script -i --runExternalCode && svelte-check --workspace . --tsconfig tsconfig.json --config svelte.config.js --fail-on-warnings",
     "lint": "bun lint --no-script",
     "fmt": "bun fmt --no-script",
     "fmt:check": "bun fmt --no-script --check",
@@ -43,11 +43,12 @@
     "2d"
   ],
   "devDependencies": {
+    "@sveltejs/ts-content-mapper": "^0.2.2",
     "@sveltejs/vite-plugin-svelte": "^7.3.3",
     "@types/bun": "1.5.0",
     "@types/file-saver": "^2.0.7",
     "svelte-check": "^4.8.1",
-    "typescript": "^5",
+    "typescript": "^7.1.2",
     "vite": "^8.4.4"
   },
   "dependencies": {

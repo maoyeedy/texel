@@ -1,6 +1,8 @@
 // Shared type definitions for the texture packer.
 // All converted modules import their types from here.
 
+import type { IPackerClass } from "./packers/Packer.ts";
+
 /** A rectangle with position and dimensions. */
 export interface IRect {
   x: number;
@@ -65,7 +67,7 @@ export interface IPackOptions {
   detectIdentical?: boolean;
   alphaThreshold?: number;
   trimMode?: string;
-  packer?: any;
+  packer?: IPackerClass | string;
   packerMethod?: string;
   exporter?: IExporterDef;
   filter?: string;
