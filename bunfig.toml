@@ -1,4 +1,8 @@
 [lint]
+# bun lint 1.5.0 has no native Svelte rules and skips .svelte files in directory
+# runs without reporting them (upstream: oven-sh/bun#45163, #46518). svelte-check
+# in `bun run typecheck` is the only gate for .svelte files; lint coverage here
+# is .ts/.js only.
 ignorePatterns = ["node_modules/", "dist/", "upstream/", "test/__snapshots__/", "src/client/resources/"]
 
 [lint.rules]
