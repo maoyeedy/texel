@@ -7,7 +7,7 @@ Bun-native rewrite of free-tex-packer. Full rewrite, not a fork; does not track 
 - `bun run dev` -- Vite dev server with Svelte HMR at http://127.0.0.1:4000
 - `bun run build` -- production bundle to `dist/` with Vite + bundle analysis
 - `bun run build:cli` -- compile CLI to native executable at `dist/ftp(.exe)`
-- `bun run check` -- full gate: Bun typecheck + svelte-check + lint + fmt + test; pre-push and CI run this gate
+- `bun run check` -- full gate: Bun typecheck + svelte-check + type-aware lint + fmt + test; lint and svelte-check fail on warnings; pre-push and CI run this gate
 - `bun run typecheck` -- run both Bun typecheck and svelte-check; required for `.svelte` files
 - `bun run test` -- run repo tests only; use this or an explicit `test/` path instead of bare `bun test` when reference clones are present
 - `bun test test/exporters.test.ts` -- narrowest test (exporter snapshot tests)
