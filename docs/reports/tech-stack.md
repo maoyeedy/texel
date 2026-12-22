@@ -14,6 +14,20 @@ Probed from the repo itself (installed `node_modules` versions, config files, fi
 | `.svelte` diagnostics             | svelte-check                 | 4.8.1                               | The only type/diagnostic gate for `.svelte` files                                     |
 | Tests                             | bun:test                     | bundled with Bun                    | Scoped to `test/`                                                                     |
 
+## Framework choice -- quick compare
+
+`docs/REWRITE-DECISIONS.md` records the history: the first pass used React class components with `Bun.build`/`Bun.serve`, superseded by Svelte 5 + Vite when the UI needed component tooling and HMR; SvelteKit was explicitly rejected for this SPA. Runtime-size figures are third-party 2026 measurements, not this repo's benchmarks.
+
+| Option             | Model                                      | Runtime shipped to the browser                                                    | Fit with the APP/Observer contracts        | Verdict for texel                                                     |
+| ------------------ | ------------------------------------------ | --------------------------------------------------------------------------------- | ------------------------------------------ | --------------------------------------------------------------------- |
+| Svelte 5 (chosen)  | Compile-time components; runes are signals | Minimal -- no VDOM runtime; third-party floors put a minimal app near 2-5 kB gzip | Component-local runes coexist with the bus | Chosen; 19 components; svelte-check gates `.svelte`                   |
+| React (first pass) | VDOM reconciler with hooks                 | Reconciler + ReactDOM always shipped; third-party floors near 40-45 kB gzip       | Bus subscriptions need effect boilerplate  | Superseded when the UI needed component tooling and HMR               |
+| Vue 3              | Proxy reactivity + VDOM                    | Reactivity and VDOM runtime shipped                                               | Composition API works with external stores | Viable alternative; heavier shipped runtime than Svelte               |
+| Solid              | Fine-grained signals, no VDOM              | Small signals runtime                                                             | Signals coexist with external stores       | Closest competitor; JSX and smaller ecosystem; runes narrowed the gap |
+| SvelteKit          | Svelte plus router, SSR, adapters          | Svelte runtime plus framework machinery                                           | Same as Svelte                             | Rejected: static SPA on GitHub Pages, no SSR or routing needs         |
+
+Build tooling followed the same path: `Bun.build`/`Bun.serve` in the first pass, replaced by Vite for component tooling and HMR (`scripts/dev.ts`, `scripts/build.ts` wrap Vite). Bun remains the runtime, test runner, linter/formatter, type checker, and CLI compiler.
+
 ## Svelte
 
 ### Components and mounting
