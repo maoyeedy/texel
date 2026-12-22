@@ -52,11 +52,10 @@ Always pass `--no-script` to direct `bun check`/`bun lint`/`bun fmt` calls; the 
 
 ## Git hooks
 
-- Pre-commit: lints and formats staged files. Fail open when bun is absent.
+- Pre-commit: lints and formats staged files; fails closed on lint or format errors, fails open when bun is absent.
 - Pre-push: runs `bun run check`, including svelte-check. Fail open when bun is absent.
 - Hooks live in `.git/hooks/` (not tracked). Re-create them with these commands if missing.
 
 ## CI/CD
 
-- `.github/workflows/ci.yml` -- `check` runs install, `bun run check`, build, and CLI compile on pushes to `main` and PRs targeting `main`; `deploy` builds and publishes GitHub Pages only on pushes to `main`.
-- A feature-branch push alone does not trigger CI; open a PR targeting `main` to run the check job.
+- `.github/workflows/ci.yml` -- `check` runs install, `bun run check`, build, and CLI compile on every push and on PRs targeting `main`; `deploy` builds and publishes GitHub Pages only on pushes to `main`.

@@ -54,6 +54,12 @@
     Observer.emit(GLOBAL_EVENT.IMAGE_CLEAR_SELECTION, null);
   }
 
+  function onContainerKeydown(e: KeyboardEvent): void {
+    if (e.key === "Escape") {
+      clearSelection();
+    }
+  }
+
   function handleWheel(event: WheelEvent): void {
     if (!event.ctrlKey) return;
 
@@ -113,7 +119,15 @@
 <div class="results-view">
   <TabStrip tabs={previewTabs} activeId={playerVisible ? "animations" : "preview"} onTabChange={onTabChange} />
 
-  <div bind:this={wheelRef} class="results-view-container" onclick={clearSelection}>
+  <div
+    bind:this={wheelRef}
+    class="results-view-container"
+    role="tabpanel"
+    aria-label="Packed result preview"
+    tabindex="0"
+    onclick={clearSelection}
+    onkeydown={onContainerKeydown}
+  >
     {#if !playerVisible}
       {#if packResult && packResult.length}
         {#each packResult as item, ix (ix)}
