@@ -16,23 +16,22 @@ Always pass `--no-script` to direct `bun check`/`bun lint`/`bun fmt` calls; the 
 
 ## Architecture
 
-- `src/client/index.ts` mounts `src/client/ui/MainLayout.svelte` client-side; UI components use Svelte 5 runes and shared types from `src/client/ui/types.ts`.
 - Keep `src/client/APP.ts` and `src/client/Observer.ts` as the packing/export and event contracts unless a separate state migration is planned. Component-local runes do not replace the Observer bus implicitly.
 - Use `.svelte.ts` modules for shared rune state; export a class, object, or getter rather than reassigned top-level state.
-- Use `bind:this` for DOM and canvas refs; read refs after mount in `$effect` or event handlers. Clean up Observer subscriptions, listeners, and timers with `onDestroy` or effect teardown.
+- Read `bind:this` refs only after mount (in `$effect` or event handlers); clean up Observer subscriptions, listeners, and timers with `onDestroy` or effect teardown.
 - Register Observer subscriptions during component initialization when child mounting can emit events; remove them during teardown.
 - Use standard event attributes such as `onclick` and `oninput`, plus callback props; do not introduce legacy `on:` directives or `createEventDispatcher`.
 - Preserve uncontrolled input commit timing. Do not replace existing ref/defaultValue flows with `bind:value` without a behavior probe.
 - Use stable, unique keys for stateful or reorderable `{#each}` lists; an index key does not preserve item identity.
 - `src/client/platform/index.ts` re-exports from `./web/` -- the platform abstraction layer. Add new platform methods here, not in callers.
 - `PLATFORM` is a build-time define (`"web"`) set in `vite.config.ts`. Use `declare const PLATFORM: string` (in a module script for `.svelte` files) to read it.
-- `vite.config.ts` serves `src/client/resources/` as the public root, transforms `index.html` in memory, and emits `static/js/index.js`; `events` and `timers-browserify` shim Node built-ins used by `xml2js`.
+- `vite.config.ts` shims `events` and `timers-browserify` for the Node built-ins `xml2js` uses.
 - Keep `svelte-check` pinned to the root `svelte.config.js`, exclude `upstream/` from TypeScript/lint/format, and scope test scripts to `test/`; reference clones contain their own configs and tests.
-- Svelte templates are excluded from `bun fmt` in `bunfig.toml` because formatting can change rendered whitespace; validate them with `svelte-check` and DOM probes. Review warnings rather than suppressing them to get green.
-- `APP` (src/client/APP.ts) is the main singleton; access via `APP.i`. Packing is debounced 150 ms on option changes, immediate on image list changes.
+- Svelte templates are excluded from `bun fmt` (formatting can change rendered whitespace); validate them with `svelte-check` and review warnings rather than suppressing them.
+- `APP` (src/client/APP.ts) is the main singleton; access via `APP.i`.
 - Packers, exporters, filters, splitters each have an `index.ts` with a `getXByType()` lookup and a default list export. New implementations register in that list.
 - Exporter templates are `.mst` files loaded on demand via `GET()` and cached on the exporter definition -- they are not bundled.
-- The CLI (`src/cli/`) shims browser APIs (`document.createElement("canvas")`) so unmodified client code (`Trimmer`, `TextureRenderer`, `PackProcessor`) runs headlessly under `bun compile`. PNG codec uses `node:zlib`; JPEG decoder is vendored in `src/cli/vendor/`.
+- The CLI (`src/cli/`) shims browser APIs so unmodified client code runs headlessly under `bun compile` -- do not remove the shims.
 
 ## Conventions
 
@@ -54,7 +53,7 @@ Always pass `--no-script` to direct `bun check`/`bun lint`/`bun fmt` calls; the 
 
 - Pre-commit: lints and formats staged files; fails closed on lint or format errors, fails open when bun is absent.
 - Pre-push: runs `bun run check`, including svelte-check. Fail open when bun is absent.
-- Hooks live in `.git/hooks/` (not tracked). Re-create them with these commands if missing.
+- Hooks live in `.git/hooks/` (not tracked); re-create them to match the behavior above if missing.
 
 ## CI/CD
 
