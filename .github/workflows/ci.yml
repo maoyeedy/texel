@@ -37,7 +37,7 @@ jobs:
       - name: Verify build
         run: |
           bun run build
-          bun compile src/cli/index.ts --outfile dist/ftp
+          bun run build:cli
 
   deploy:
     needs: check

@@ -1,0 +1,10 @@
+{
+  // bun compile (Bun 1.5.0) rejects a tsconfig with contentMappers unless
+  // --runExternalCode is passed, a flag it only honors together with --check,
+  // so the flag cannot unblock compile. The CLI bundle (src/cli/) imports no
+  // .svelte files, so the content mapper is never needed here. build:cli
+  // passes this file via --tsconfig-override; extends keeps it in sync with
+  // tsconfig.json.
+  "extends": "./tsconfig.json",
+  "contentMappers": []
+}

@@ -18,7 +18,7 @@
   "scripts": {
     "dev": "bun run scripts/dev.ts",
     "build": "bun run scripts/build.ts",
-    "build:cli": "bun compile src/cli/index.ts --outfile dist/ftp",
+    "build:cli": "bun compile --tsconfig-override tsconfig.compile.json src/cli/index.ts --outfile dist/ftp",
     "check": "bun run typecheck && bun lint --no-script --max-warnings=0 --type-aware && bun fmt --no-script --check && bun run test",
     "typecheck": "bun check --no-script -i --runExternalCode && svelte-check --workspace . --tsconfig tsconfig.json --config svelte.config.js --fail-on-warnings",
     "lint": "bun lint --no-script",
