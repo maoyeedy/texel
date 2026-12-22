@@ -6,7 +6,7 @@ web-only (Electron removed), MIT license. Layout convention: ../../scope.md,
 
 ## Now
 
-- Branch `feat/unity-editor-ui-redesign`. The stage-0 prune pass is done:
+- The stage-0 prune pass is done:
   the UI is dark-only (theme toggle, `[data-theme="light"]` CSS blocks and
   the dead light/dark token mirrors in `tokens.ts` removed, commit cce7087).
 - The farm redesign sessions 1-3 are pending; the UI redesign is blocked on
