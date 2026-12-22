@@ -11,7 +11,7 @@ let view: ReturnType<typeof mount> | null = null;
 function run(): void {
   Controller.init();
   if (!app) app = new APP();
-  if (view) unmount(view);
+  if (view) void unmount(view);
   view = mount(MainLayout, { target: document.getElementById("root")! });
 }
 
