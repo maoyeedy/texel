@@ -53,7 +53,7 @@ class Project {
     Observer.off(GLOBAL_EVENT.PACK_EXPORTER_CHANGED, Project.onProjectChanged);
   }
 
-  static onProjectChanged(): void {
+  static onProjectChanged(this: void): void {
     Project.setProjectChanged(true);
   }
 

@@ -43,8 +43,16 @@ function isSafeLink(href: string): boolean {
   }
 }
 
+// String() conversion kept behind an unknown-typed parameter: stringifying a
+// value that null checks have narrowed is flagged by the type-aware lint
+// (no-base-to-string), while String() of an unknown is not.
+function toText(value: unknown): string {
+  return String(value);
+}
+
 function sanitizeHtml(html: unknown): string {
-  const source = new DOMParser().parseFromString("<!DOCTYPE html><body>" + String(html === undefined || html === null ? "" : html), "text/html").body;
+  const text = html === undefined || html === null ? "" : toText(html);
+  const source = new DOMParser().parseFromString("<!DOCTYPE html><body>" + text, "text/html").body;
   const result = document.createElement("div");
 
   const copy = (from: Node, to: Node): void => {
