@@ -146,9 +146,6 @@ class PackProcessor {
       maxWidth += img.width;
       maxHeight += img.height;
 
-      if (img.width > minWidth) minWidth = img.width + padding * 2 + extrude * 2;
-      if (img.height > minHeight) minHeight = img.height + padding * 2 + extrude * 2;
-
       rects.push({
         frame: { x: 0, y: 0, w: img.width, h: img.height },
         rotated: false,
@@ -181,6 +178,18 @@ class PackProcessor {
       height = ph;
     }
 
+    if (options.allowTrim) {
+      Trimmer.trim(rects, alphaThreshold);
+    }
+
+    for (const item of rects) {
+      item.frame.w += padding * 2 + extrude * 2;
+      item.frame.h += padding * 2 + extrude * 2;
+
+      minWidth = Math.max(minWidth, item.frame.w);
+      minHeight = Math.max(minHeight, item.frame.h);
+    }
+
     if (width < minWidth || height < minHeight) {
       if (onError)
         onError({
@@ -189,14 +198,8 @@ class PackProcessor {
       return;
     }
 
-    if (options.allowTrim) {
-      Trimmer.trim(rects, alphaThreshold);
-    }
-
-    for (const item of rects) {
-      item.frame.w += padding * 2 + extrude * 2;
-      item.frame.h += padding * 2 + extrude * 2;
-    }
+    // Stored options can still ask for rotation after the exporter lost it.
+    const allowRotation = options.allowRotation && options.exporter?.allowRotation !== false;
 
     let identical: IPackedRect[] = [];
 
@@ -213,7 +216,7 @@ class PackProcessor {
         if (packerClass !== OptimalPacker) {
           for (const method in packerClass.methods) {
             methods.push({ packerClass, packerMethod: packerClass.methods[method], allowRotation: false });
-            if (options.allowRotation) {
+            if (allowRotation) {
               methods.push({ packerClass, packerMethod: packerClass.methods[method], allowRotation: true });
             }
           }
@@ -224,7 +227,7 @@ class PackProcessor {
 
     const packerClass = (options.packer || MaxRectsBinPack) as IPackerClass;
     const packerMethod: string = options.packerMethod || MaxRectsBinPack.methods.BestShortSideFit;
-    const packerCombos: IPackerCombo[] = packerClass === OptimalPacker ? getAllPackers() : [{ packerClass, packerMethod, allowRotation: options.allowRotation }];
+    const packerCombos: IPackerCombo[] = packerClass === OptimalPacker ? getAllPackers() : [{ packerClass, packerMethod, allowRotation }];
 
     let optimalRes: IPackResult | undefined;
     let optimalSheets = Infinity;
@@ -269,6 +272,12 @@ class PackProcessor {
         const packer = new combo.packerClass(width, height, combo.allowRotation);
         let result: IPackedRect[] = packer.pack(_rects, combo.packerMethod);
 
+        // Another sheet would not help: it starts just as empty as this one.
+        if (result.length === 0) {
+          if (onError) onError({ description: `Cannot place ${_rects[0].file} on a ${width}x${height} sheet` });
+          return;
+        }
+
         for (const item of result) {
           item.frame.x += padding + extrude;
           item.frame.y += padding + extrude;
@@ -283,7 +292,7 @@ class PackProcessor {
         res.push(result);
 
         for (const item of result) {
-          this.removeRect(_rects, item.name);
+          this.removeRect(_rects, item);
         }
 
         const { width: sheetWidth, height: sheetHeight } = TextureRenderer.getSize(result, options);
@@ -305,13 +314,10 @@ class PackProcessor {
     }
   }
 
-  static removeRect(rects: IPackedRect[], name: string): void {
-    for (let i = 0; i < rects.length; i++) {
-      if (rects[i].name === name) {
-        rects.splice(i, 1);
-        return;
-      }
-    }
+  /** Removes a placed rect. Some packers already took it out of the list, and names are not unique. */
+  static removeRect(rects: IPackedRect[], rect: IPackedRect): void {
+    const ix = rects.indexOf(rect);
+    if (ix >= 0) rects.splice(ix, 1);
   }
 }
 

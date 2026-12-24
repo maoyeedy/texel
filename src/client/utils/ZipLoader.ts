@@ -2,6 +2,7 @@ import type JSZip from "jszip";
 
 import { Observer, GLOBAL_EVENT } from "../Observer.ts";
 import type { IImageMap } from "../types.ts";
+import { reportBrokenImages } from "./reportBrokenImages.ts";
 
 type ZipInput = Parameters<JSZip["loadAsync"]>[0];
 type ProgressCallback = (progress: number) => void;
@@ -14,6 +15,7 @@ class ZipLoader {
   filesList: string[];
   loaded: IImageMap;
   loadedCnt: number;
+  unreadable: string[];
 
   constructor() {
     this.onProgress = null;
@@ -22,6 +24,7 @@ class ZipLoader {
     this.filesList = [];
     this.loaded = {};
     this.loadedCnt = 0;
+    this.unreadable = [];
 
     this.waitImages = this.waitImages.bind(this);
   }
@@ -81,24 +84,30 @@ class ZipLoader {
 
     void this.zip!.file(name)!
       .async("base64")
-      .then((d) => {
-        const ext = name.split(".").pop()!.toLowerCase();
-        const content = "data:image/" + ext + ";base64," + d;
+      .then(
+        (d) => {
+          const ext = name.split(".").pop()!.toLowerCase();
+          const content = "data:image/" + ext + ";base64," + d;
 
-        const img: IImageMap[string] = new Image();
+          const img: IImageMap[string] = new Image();
 
-        img.src = content;
-        img._base64 = content;
+          img.src = content;
+          img._base64 = content;
 
-        this.loaded[name] = img;
-        this.loadedCnt++;
+          this.loaded[name] = img;
+          this.loadedCnt++;
 
-        if (this.onProgress) {
-          this.onProgress(this.loadedCnt / (this.loadedCnt + this.filesList.length));
-        }
+          if (this.onProgress) {
+            this.onProgress(this.loadedCnt / (this.loadedCnt + this.filesList.length));
+          }
 
-        this.loadNext();
-      });
+          this.loadNext();
+        },
+        () => {
+          this.unreadable.push(name);
+          this.loadNext();
+        },
+      );
   }
 
   waitImages(): void {
@@ -112,6 +121,7 @@ class ZipLoader {
     }
 
     if (ready) {
+      reportBrokenImages(this.loaded, this.unreadable);
       if (this.onEnd) this.onEnd(this.loaded);
     } else {
       setTimeout(() => this.waitImages(), 50);

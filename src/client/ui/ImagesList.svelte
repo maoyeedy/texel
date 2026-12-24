@@ -8,6 +8,7 @@
 
   import LocalImagesLoader from "../utils/LocalImagesLoader.ts";
   import ZipLoader from "../utils/ZipLoader.ts";
+  import { findNameClashes, mergeImages } from "../utils/mergeImages.ts";
 
   import { Observer, GLOBAL_EVENT } from "../Observer.ts";
   import ImagesTree from "./ImagesTree.svelte";
@@ -153,18 +154,26 @@
       addZipInput.value = "";
     }
 
-    const names = Object.keys(data);
+    if (!Object.keys(data).length) return;
 
-    if (names.length) {
-      for (const name of names) {
-        images[name] = data[name];
-      }
-
-      images = sortImages(images);
-
-      rerender();
-      Observer.emit(GLOBAL_EVENT.IMAGES_LIST_CHANGED, images);
+    const clashes = findNameClashes(images, data);
+    if (!clashes.length) {
+      addLoadedImages(data, false);
+      return;
     }
+
+    const buttons = {
+      keep: { caption: "KEEP BOTH", callback: () => addLoadedImages(data, true) },
+      replace: { caption: "REPLACE", callback: () => addLoadedImages(data, false) },
+    };
+    Observer.emit(GLOBAL_EVENT.SHOW_MESSAGE, `Already in the list with different content: ${clashes.join(", ")}`, buttons);
+  }
+
+  function addLoadedImages(data: Record<string, IImageItem>, keepBoth: boolean): void {
+    images = sortImages(mergeImages(images, data, keepBoth));
+
+    rerender();
+    Observer.emit(GLOBAL_EVENT.IMAGES_LIST_CHANGED, images);
   }
 
   function sortImages(source: IImagesMap): IImagesMap {

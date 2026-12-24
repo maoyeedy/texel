@@ -4,7 +4,7 @@
    https://github.com/maoyeedy/texel
    ---------------------------
 */
-.a.png { display:inline-block;overflow:hidden;background:url(texture.png) no-repeat -1px -0px;width:32px;height:17px }
-.dir/b & c.png { display:inline-block;overflow:hidden;background:url(texture.png) no-repeat -11px -7px;width:33px;height:18px }
-.q"uo<te>.png { display:inline-block;overflow:hidden;background:url(texture.png) no-repeat -21px -14px;width:34px;height:19px }
-.it's:50%#1;x.png { display:inline-block;overflow:hidden;background:url(texture.png) no-repeat -31px -21px;width:35px;height:20px }
+.q"uo<te>.png { display:inline-block;overflow:hidden;background:url(texture.png) no-repeat -3px -3px;width:24px;height:120px }
+.dir/b & c.png { display:inline-block;overflow:hidden;background:url(texture.png) no-repeat -33px -3px;width:36px;height:24px }
+.a.png { display:inline-block;overflow:hidden;background:url(texture.png) no-repeat -33px -33px;width:40px;height:20px }
+.it's:50%#1;x.png { display:inline-block;overflow:hidden;background:url(texture.png) no-repeat -75px -3px;width:32px;height:18px }

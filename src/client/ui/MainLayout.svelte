@@ -14,7 +14,8 @@
   import PanelSplitter from "./PanelSplitter.svelte";
 
   import { Observer, GLOBAL_EVENT } from "../Observer.ts";
-  import type { IMessageBoxButton, IMessageBoxDescriptor } from "./types.ts";
+  import { createMessageQueue } from "./messageQueue.ts";
+  import type { IMessageBoxDescriptor } from "./types.ts";
 
   let messageDesc = $state<IMessageBoxDescriptor | null>(null);
   let shader = $state(false);
@@ -30,15 +31,6 @@
   const storedInspector = localStorage.getItem("texel-inspector-width");
   if (storedAssets) assetsWidth = parseInt(storedAssets, 10) || 280;
   if (storedInspector) inspectorWidth = parseInt(storedInspector, 10) || 320;
-
-  function showMessage(content: unknown, buttons: Record<string, IMessageBoxButton> | null = null): void {
-    if (messageDesc) return;
-    messageDesc = { content: content, buttons: buttons };
-  }
-
-  function closeMessage(): void {
-    messageDesc = null;
-  }
 
   function showShader(): void {
     shader = true;
@@ -78,7 +70,7 @@
 
   // Subscribe at component init so the layout hears events emitted while
   // child components mount, matching the React constructor timing.
-  Observer.on(GLOBAL_EVENT.SHOW_MESSAGE, showMessage);
+  const messages = createMessageQueue((current) => (messageDesc = current));
   Observer.on(GLOBAL_EVENT.SHOW_SHADER, showShader);
   Observer.on(GLOBAL_EVENT.HIDE_SHADER, hideShader);
   Observer.on(GLOBAL_EVENT.SHOW_EDIT_CUSTOM_EXPORTER, showEditCustomExporter);
@@ -87,7 +79,7 @@
   Observer.on(GLOBAL_EVENT.HIDE_SHEET_SPLITTER, hideSheetSplitter);
 
   onDestroy(() => {
-    Observer.off(GLOBAL_EVENT.SHOW_MESSAGE, showMessage);
+    messages.dispose();
     Observer.off(GLOBAL_EVENT.SHOW_SHADER, showShader);
     Observer.off(GLOBAL_EVENT.HIDE_SHADER, hideShader);
     Observer.off(GLOBAL_EVENT.SHOW_EDIT_CUSTOM_EXPORTER, showEditCustomExporter);
@@ -129,7 +121,7 @@
   <MessageBox
     content={messageDesc.content}
     buttons={messageDesc.buttons}
-    closeCallback={closeMessage}
+    closeCallback={messages.close}
   />
 {/if}
 

@@ -21,4 +21,7 @@ const GLOBAL_EVENT = {
   HIDE_SHEET_SPLITTER: "HIDE_SHEET_SPLITTER",
 };
 
-export { Observer, GLOBAL_EVENT };
+/** Third SHOW_MESSAGE argument: the message reports why the latest pack failed. */
+const PACK_ERROR = "packError";
+
+export { Observer, GLOBAL_EVENT, PACK_ERROR };

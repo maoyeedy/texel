@@ -2,9 +2,9 @@
 <!--
 Created with Texel v0.1.0 https://github.com/maoyeedy/texel
 -->
-<TextureAtlas imagePath="texture.png" width="" height="">
-  <SubTexture name="a" x="0.5" y="0"  width="16" height="8.5" frameX="-0" frameY="-0" frameWidth="40" frameHeight="20"/>
-  <SubTexture name="b & c" x="5.5" y="3.5" width="9" height="16.5" rotated="true"  frameX="-1" frameY="-2" frameWidth="40" frameHeight="20"/>
-  <SubTexture name="q"uo<te>" x="10.5" y="7"  width="17" height="9.5" frameX="-2" frameY="-4" frameWidth="40" frameHeight="20"/>
-  <SubTexture name="it's:50%#1;x" x="15.5" y="10.5" width="10" height="17.5" rotated="true"  frameX="-3" frameY="-6" frameWidth="40" frameHeight="20"/>
+<TextureAtlas imagePath="texture.png" width="32" height="64">
+  <SubTexture name="q"uo<te>" x="1.5" y="1.5"  width="12" height="60" frameX="-0" frameY="-0" frameWidth="12" frameHeight="60"/>
+  <SubTexture name="a" x="16.5" y="1.5" width="10" height="20" rotated="true"  frameX="-0" frameY="-0" frameWidth="20" frameHeight="10"/>
+  <SubTexture name="b & c" x="16.5" y="24.5" width="12" height="18" rotated="true"  frameX="-0" frameY="-0" frameWidth="18" frameHeight="12"/>
+  <SubTexture name="it's:50%#1;x" x="16.5" y="45.5" width="9" height="16" rotated="true"  frameX="-0" frameY="-0" frameWidth="16" frameHeight="9"/>
 </TextureAtlas>

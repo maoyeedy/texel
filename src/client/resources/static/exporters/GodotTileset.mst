@@ -17,10 +17,10 @@
 						"h": {{frame.h}}
 					},
 					"margin": {
-						"x": 0,
-						"y": 0,
-						"w": 0,
-						"h": 0
+						"x": {{spriteSourceSize.x}},
+						"y": {{spriteSourceSize.y}},
+						"w": {{sourceSize.w | subtract : frame.w}},
+						"h": {{sourceSize.h | subtract : frame.h}}
 					}
 				}{{^last}},{{/last}}
 				{{/rects}}

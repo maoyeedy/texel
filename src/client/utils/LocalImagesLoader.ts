@@ -1,3 +1,6 @@
+import { addKeepingBoth } from "./mergeImages.ts";
+import { reportBrokenImages } from "./reportBrokenImages.ts";
+
 type LocalFile = File & { path?: string };
 
 type LoadedImage = HTMLImageElement & {
@@ -12,6 +15,7 @@ class LocalImagesLoader {
   data: LocalFile[] | null;
   loaded: Record<string, LoadedImage>;
   loadedCnt: number;
+  unreadable: string[];
   onProgress: ProgressCallback | null;
   onEnd: EndCallback | null;
 
@@ -19,6 +23,7 @@ class LocalImagesLoader {
     this.data = null;
     this.loaded = {};
     this.loadedCnt = 0;
+    this.unreadable = [];
 
     this.onProgress = null;
     this.onEnd = null;
@@ -74,13 +79,18 @@ class LocalImagesLoader {
         img.src = target.result as string;
         img._base64 = target.result as string;
 
-        this.loaded[item.name] = img;
+        addKeepingBoth(this.loaded, item.name, img);
         this.loadedCnt++;
 
         if (this.onProgress) {
           this.onProgress(this.loadedCnt / (this.loadedCnt + this.data!.length));
         }
 
+        this.loadNext();
+      };
+
+      reader.onerror = () => {
+        this.unreadable.push(item.name);
         this.loadNext();
       };
 
@@ -101,6 +111,7 @@ class LocalImagesLoader {
     }
 
     if (ready) {
+      reportBrokenImages(this.loaded, this.unreadable);
       if (this.onEnd) this.onEnd(this.loaded);
     } else {
       setTimeout(() => this.waitImages(), 50);

@@ -10,49 +10,49 @@ https://github.com/maoyeedy/texel
 	<dict>
         <key>frames</key>
         <dict>
+            <key>q"uo<te>.png</key>
+            <dict>
+                <key>x</key><real>3</real>
+                <key>y</key><real>3</real>
+                <key>w</key><real>24</real>
+                <key>h</key><real>120</real>
+                <key>oX</key><real>0</real>
+                <key>oY</key><real>0</real>
+                <key>oW</key><real>24</real>
+                <key>oH</key><real>120</real>
+            </dict>
+            <key>dir/b & c.png</key>
+            <dict>
+                <key>x</key><real>33</real>
+                <key>y</key><real>3</real>
+                <key>w</key><real>36</real>
+                <key>h</key><real>24</real>
+                <key>oX</key><real>4</real>
+                <key>oY</key><real>2</real>
+                <key>oW</key><real>48</real>
+                <key>oH</key><real>32</real>
+            </dict>
             <key>a.png</key>
             <dict>
-                <key>x</key><real>1</real>
-                <key>y</key><real>0</real>
-                <key>w</key><real>32</real>
-                <key>h</key><real>17</real>
+                <key>x</key><real>33</real>
+                <key>y</key><real>33</real>
+                <key>w</key><real>40</real>
+                <key>h</key><real>20</real>
                 <key>oX</key><real>0</real>
                 <key>oY</key><real>0</real>
                 <key>oW</key><real>40</real>
                 <key>oH</key><real>20</real>
             </dict>
-            <key>dir/b & c.png</key>
-            <dict>
-                <key>x</key><real>11</real>
-                <key>y</key><real>7</real>
-                <key>w</key><real>33</real>
-                <key>h</key><real>18</real>
-                <key>oX</key><real>1</real>
-                <key>oY</key><real>2</real>
-                <key>oW</key><real>40</real>
-                <key>oH</key><real>20</real>
-            </dict>
-            <key>q"uo<te>.png</key>
-            <dict>
-                <key>x</key><real>21</real>
-                <key>y</key><real>14</real>
-                <key>w</key><real>34</real>
-                <key>h</key><real>19</real>
-                <key>oX</key><real>2</real>
-                <key>oY</key><real>4</real>
-                <key>oW</key><real>40</real>
-                <key>oH</key><real>20</real>
-            </dict>
             <key>it's:50%#1;x.png</key>
             <dict>
-                <key>x</key><real>31</real>
-                <key>y</key><real>21</real>
-                <key>w</key><real>35</real>
-                <key>h</key><real>20</real>
-                <key>oX</key><real>3</real>
-                <key>oY</key><real>6</real>
+                <key>x</key><real>75</real>
+                <key>y</key><real>3</real>
+                <key>w</key><real>32</real>
+                <key>h</key><real>18</real>
+                <key>oX</key><real>6</real>
+                <key>oY</key><real>4</real>
                 <key>oW</key><real>40</real>
-                <key>oH</key><real>20</real>
+                <key>oH</key><real>24</real>
             </dict>
         </dict>
 
@@ -61,9 +61,9 @@ https://github.com/maoyeedy/texel
             <key>image</key>
             <string>texture</string>
             <key>width</key>
-            <integer></integer>
+            <integer>128</integer>
             <key>height</key>
-            <integer></integer>
+            <integer>128</integer>
         </dict>
     </dict>
 </plist>

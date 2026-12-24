@@ -8,7 +8,7 @@
 // Usage: ftp <input-dir> <output-dir> [options]
 
 import { readdir, mkdir, readFile, writeFile } from "node:fs/promises";
-import { extname, join } from "node:path";
+import { extname, join, resolve as resolvePath } from "node:path";
 
 import PackProcessor from "../client/PackProcessor.ts";
 import type { IPackError } from "../client/PackProcessor.ts";
@@ -319,7 +319,12 @@ async function main(): Promise<void> {
     console.error(`Unknown packer "${opts.packer}". Available: MaxRectsBin, MaxRectsPacker, Optimal`);
     process.exit(1);
   }
-  const packerMethod = opts.packerMethod || Object.keys(packerClass.methods)[0];
+  const packerMethods = Object.keys(packerClass.methods);
+  const packerMethod = opts.packerMethod || packerMethods[0];
+  if (!packerMethods.includes(packerMethod)) {
+    console.error(`Unknown packer method "${packerMethod}". Available for ${packerClass.type}: ${packerMethods.join(", ")}`);
+    process.exit(1);
+  }
 
   // Respect the exporter's trim/rotation capabilities.
   let allowTrim = opts.allowTrim;
@@ -372,7 +377,9 @@ async function main(): Promise<void> {
     base64Export: opts.base64Export,
   };
 
-  await mkdir(opts.output, { recursive: true });
+  // Bun on Windows fails a recursive mkdir of an existing "../" path with EEXIST.
+  const outputDir = resolvePath(opts.output);
+  await mkdir(outputDir, { recursive: true });
 
   let result: IPackResult;
   try {
@@ -395,7 +402,7 @@ async function main(): Promise<void> {
 
     const png = encodePng(buffer.width, buffer.height, buffer.data);
     const imageFile = `${fName}.png`;
-    await writeFile(join(opts.output, imageFile), png);
+    await writeFile(join(outputDir, imageFile), png);
     console.log(`Wrote ${imageFile} (${buffer.width}x${buffer.height})`);
 
     const exportOptions: IPackOptions = {
@@ -418,7 +425,7 @@ async function main(): Promise<void> {
     }
 
     const dataFile = `${fName}.${exporter.fileExt}`;
-    await writeFile(join(opts.output, dataFile), content);
+    await writeFile(join(outputDir, dataFile), content);
     console.log(`Wrote ${dataFile}`);
   }
 

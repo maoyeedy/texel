@@ -4,57 +4,57 @@
   <dict>
     <key>frames</key>
     <dict>
-      <key>a.png</key>
+      <key>q"uo<te>.png</key>
       <dict>
         <key>frame</key>
-        <string>{{1,0},{32,17}}</string>
+        <string>{{3,3},{24,120}}</string>
         <key>offset</key>
-        <string>{-5,2.5}</string>
+        <string>{0,0}</string>
         <key>rotated</key>
         <false/>
         <key>sourceColorRect</key>
-        <string>{{0,0},{30,15}}</string>
+        <string>{{0,0},{24,120}}</string>
+        <key>sourceSize</key>
+        <string>{24,120}</string>
+      </dict>
+      <key>a.png</key>
+      <dict>
+        <key>frame</key>
+        <string>{{33,3},{40,20}}</string>
+        <key>offset</key>
+        <string>{0,0}</string>
+        <key>rotated</key>
+        <true/>
+        <key>sourceColorRect</key>
+        <string>{{0,0},{40,20}}</string>
         <key>sourceSize</key>
         <string>{40,20}</string>
       </dict>
       <key>dir/b & c.png</key>
       <dict>
         <key>frame</key>
-        <string>{{11,7},{33,18}}</string>
+        <string>{{33,49},{36,24}}</string>
         <key>offset</key>
-        <string>{-4,0.5}</string>
+        <string>{-2,2}</string>
         <key>rotated</key>
         <true/>
         <key>sourceColorRect</key>
-        <string>{{1,2},{30,15}}</string>
+        <string>{{4,2},{36,24}}</string>
         <key>sourceSize</key>
-        <string>{40,20}</string>
-      </dict>
-      <key>q"uo<te>.png</key>
-      <dict>
-        <key>frame</key>
-        <string>{{21,14},{34,19}}</string>
-        <key>offset</key>
-        <string>{-3,-1.5}</string>
-        <key>rotated</key>
-        <false/>
-        <key>sourceColorRect</key>
-        <string>{{2,4},{30,15}}</string>
-        <key>sourceSize</key>
-        <string>{40,20}</string>
+        <string>{48,32}</string>
       </dict>
       <key>it's:50%#1;x.png</key>
       <dict>
         <key>frame</key>
-        <string>{{31,21},{35,20}}</string>
+        <string>{{33,91},{32,18}}</string>
         <key>offset</key>
-        <string>{-2,-3.5}</string>
+        <string>{2,-1}</string>
         <key>rotated</key>
         <true/>
         <key>sourceColorRect</key>
-        <string>{{3,6},{30,15}}</string>
+        <string>{{6,4},{32,18}}</string>
         <key>sourceSize</key>
-        <string>{40,20}</string>
+        <string>{40,24}</string>
       </dict>
     </dict>
     <key>metadata</key>
@@ -68,7 +68,7 @@
       <key>realTextureFileName</key>
       <string>texture.png</string>
       <key>size</key>
-      <string>{,}</string>
+      <string>{64,128}</string>
       <key>textureFileName</key>
       <string>texture</string>
     </dict>

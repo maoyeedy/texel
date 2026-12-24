@@ -9,6 +9,8 @@ export type IExporterFormatters = {
   offsetLeft: (start: number, size1: number, size2: number) => number;
   offsetRight: (start: number, size1: number, size2: number) => number;
   mirror: (start: number, size1: number, size2: number) => number;
+  pivotLeft: (sourceSize: number, offset: number, frameSize: number) => number;
+  pivotBottom: (sourceSize: number, offset: number, frameSize: number) => number;
   escapeName: (name: string) => string;
 };
 
@@ -37,6 +39,14 @@ const formatters: IExporterFormatters = {
   },
   mirror: (start: number, size1: number, size2: number): number => {
     return size2 - start - size1;
+  },
+  // Centre of the source image as a fraction of the trimmed frame, measured
+  // from the frame's left or bottom edge; offset is the left or top trim.
+  pivotLeft: (sourceSize: number, offset: number, frameSize: number): number => {
+    return (sourceSize / 2 - offset) / frameSize;
+  },
+  pivotBottom: (sourceSize: number, offset: number, frameSize: number): number => {
+    return (frameSize + offset - sourceSize / 2) / frameSize;
   },
   escapeName: (name: string): string => {
     return name.replace(/%/g, "%25").replace(/#/g, "%23").replace(/:/g, "%3A").replace(/;/g, "%3B").replace(/\\/g, "-").replace(/\//g, "-");

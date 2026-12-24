@@ -1,34 +1,34 @@
 
 texture.png
-size: ,
+size: 128,128
 format: RGBA8888
 filter: Nearest,Nearest
 repeat: none
-a.png
+q"uo<te>.png
   rotate: false
-  xy: 1,0
-  size: 32,17
-  orig: 40,20
+  xy: 3,3
+  size: 24,120
+  orig: 24,120
   offset: 0,0
   index: -1
 dir/b & c.png
-  rotate: true
-  xy: 11,7
-  size: 33,18
-  orig: 40,20
-  offset: 0,0
-  index: -1
-q"uo<te>.png
   rotate: false
-  xy: 21,14
-  size: 34,19
+  xy: 33,3
+  size: 36,24
+  orig: 48,32
+  offset: 4,6
+  index: -1
+a.png
+  rotate: false
+  xy: 33,33
+  size: 40,20
   orig: 40,20
   offset: 0,0
   index: -1
 it's:50%#1;x.png
-  rotate: true
-  xy: 31,21
-  size: 35,20
-  orig: 40,20
-  offset: 0,0
+  rotate: false
+  xy: 75,3
+  size: 32,18
+  orig: 40,24
+  offset: 6,2
   index: -1

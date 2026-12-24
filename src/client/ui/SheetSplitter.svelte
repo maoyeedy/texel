@@ -136,6 +136,10 @@
       const loader = new LocalImagesLoader();
       loader.load(input.files!, null, (loaded) => {
         const keys = Object.keys(loaded);
+        if (!keys.length) {
+          Observer.emit(GLOBAL_EVENT.HIDE_SHADER);
+          return;
+        }
 
         textureName = keys[0];
 

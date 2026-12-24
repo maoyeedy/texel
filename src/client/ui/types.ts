@@ -36,6 +36,7 @@ export interface IMessageBoxButton {
 export interface IMessageBoxDescriptor {
   content: unknown;
   buttons: Record<string, IMessageBoxButton> | null;
+  packError?: boolean;
 }
 
 /** A packed sheet as delivered to the view components: rects + rendered canvas. */

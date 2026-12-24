@@ -18,25 +18,51 @@ const snapshotsDir = join(import.meta.dir, "__snapshots__");
 
 // Fixed app info, so that snapshots do not change with every version bump.
 const appInfo = { displayName: "Texel", version: "0.1.0", url: "https://github.com/maoyeedy/texel" };
-const names = ["a.png", "dir/b & c.png", 'q"uo<te>.png', "it's:50%#1;x.png"];
+// What MaxRectsBin (BestShortSideFit, 256x128, power of two, padding 2,
+// extrude 1) returns for these sprites, with rotation allowed and without.
+const packed = (name: string, x: number, y: number, source: [number, number], trim: [number, number], size: [number, number], rotated = false) => ({
+  name,
+  frame: { x, y, w: size[0], h: size[1] },
+  spriteSourceSize: { x: trim[0], y: trim[1], w: size[0], h: size[1] },
+  sourceSize: { w: source[0], h: source[1] },
+  rotated,
+  trimmed: source[0] !== size[0] || source[1] !== size[1],
+});
+
+const rotating = {
+  sheet: { w: 64, h: 128 },
+  rects: [
+    packed('q"uo<te>.png', 3, 3, [24, 120], [0, 0], [24, 120]),
+    packed("a.png", 33, 3, [40, 20], [0, 0], [40, 20], true),
+    packed("dir/b & c.png", 33, 49, [48, 32], [4, 2], [36, 24], true),
+    packed("it's:50%#1;x.png", 33, 91, [40, 24], [6, 4], [32, 18], true),
+  ],
+};
+
+const upright = {
+  sheet: { w: 128, h: 128 },
+  rects: [
+    packed('q"uo<te>.png', 3, 3, [24, 120], [0, 0], [24, 120]),
+    packed("dir/b & c.png", 33, 3, [48, 32], [4, 2], [36, 24]),
+    packed("a.png", 33, 33, [40, 20], [0, 0], [40, 20]),
+    packed("it's:50%#1;x.png", 75, 3, [40, 24], [6, 4], [32, 18]),
+  ],
+};
 
 // Mirrors what prepareData() in src/client/exporters/index.ts hands to the templates.
-function makeData(scale: number, trimMode: string, prepend: boolean, removeExt: boolean): IExporterTemplateData {
-  const rects: IPackedRect[] = names.map((n, i) => {
-    let name = removeExt ? n.replace(/\.[^.]+$/, "") : n;
+function makeData(layout: typeof rotating, scale: number, trimMode: string, prepend: boolean, removeExt: boolean): IExporterTemplateData {
+  const crop = trimMode === "crop";
+  const rects: IPackedRect[] = layout.rects.map((item) => {
+    let name = removeExt ? item.name.replace(/\.[^.]+$/, "") : item.name;
     if (!prepend) name = name.split("/").pop()!;
-    const frame = { x: i * 10 + 1, y: i * 7, w: 32 + i, h: 17 + i, hw: 0, hh: 0 };
-    frame.hw = frame.w / 2;
-    frame.hh = frame.h / 2;
+    const frame = { ...item.frame, hw: item.frame.w / 2, hh: item.frame.h / 2 };
+    const spriteSourceSize = crop ? { ...item.spriteSourceSize, x: 0, y: 0 } : { ...item.spriteSourceSize };
+    const sourceSize = crop ? { w: item.spriteSourceSize.w, h: item.spriteSourceSize.h } : { ...item.sourceSize };
     for (const k of Object.keys(frame) as (keyof typeof frame)[]) frame[k] *= scale;
-    return {
-      name,
-      frame,
-      spriteSourceSize: { x: i, y: 2 * i, w: 30, h: 15 },
-      sourceSize: { w: 40, h: 20 },
-      rotated: i % 2 === 1,
-      trimmed: trimMode !== "crop" && i !== 0,
-    };
+    for (const k of Object.keys(spriteSourceSize) as (keyof typeof spriteSourceSize)[]) spriteSourceSize[k] *= scale;
+    sourceSize.w *= scale;
+    sourceSize.h *= scale;
+    return { name, frame, spriteSourceSize, sourceSize, rotated: item.rotated, trimmed: !crop && item.trimmed };
   });
   rects[0].first = true;
   rects[rects.length - 1].last = true;
@@ -45,6 +71,8 @@ function makeData(scale: number, trimMode: string, prepend: boolean, removeExt: 
     config: {
       imageName: "texture",
       imageFile: "texture.png",
+      imageWidth: layout.sheet.w * scale,
+      imageHeight: layout.sheet.h * scale,
       format: "RGBA8888",
       scale,
       textureFormat: "png",
@@ -56,7 +84,7 @@ function makeData(scale: number, trimMode: string, prepend: boolean, removeExt: 
       removeFileExtension: removeExt,
       base64Export: false,
       powerOfTwo: true,
-      allowRotation: true,
+      allowRotation: layout === rotating,
       allowTrim: true,
       padding: 2,
       extrude: 1,
@@ -65,13 +93,13 @@ function makeData(scale: number, trimMode: string, prepend: boolean, removeExt: 
   };
 }
 
-const variants: Record<string, IExporterTemplateData> = {
-  v1: makeData(1, "trim", true, false),
-  v2: makeData(0.5, "crop", false, true),
-};
+const variants = (layout: typeof rotating): Record<string, IExporterTemplateData> => ({
+  v1: makeData(layout, 1, "trim", true, false),
+  v2: makeData(layout, 0.5, "crop", false, true),
+});
 
 for (const exporter of list.filter((e) => e.template)) {
-  for (const [variant, data] of Object.entries(variants)) {
+  for (const [variant, data] of Object.entries(variants(exporter.allowRotation ? rotating : upright))) {
     test(`exporter ${exporter.type} (${exporter.template}) / ${variant}`, () => {
       const template = readFileSync(join(templatesDir, exporter.template), "utf8");
       const actual = mustache.render(template, data);

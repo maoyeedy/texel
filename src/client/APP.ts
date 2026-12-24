@@ -1,4 +1,4 @@
-import { Observer, GLOBAL_EVENT } from "./Observer.ts";
+import { Observer, GLOBAL_EVENT, PACK_ERROR } from "./Observer.ts";
 import PackProcessor from "./PackProcessor.ts";
 import type { IPackError } from "./PackProcessor.ts";
 import TextureRenderer from "./utils/TextureRenderer.ts";
@@ -83,12 +83,17 @@ class APP {
   }
 
   doPack(): void {
-    PackProcessor.pack(
-      this.images,
-      this.packOptions,
-      (res) => this.onPackComplete(res),
-      (err) => this.onPackError(err),
-    );
+    // The shader covers the app while packing, so any failure must end in onPackError.
+    try {
+      PackProcessor.pack(
+        this.images,
+        this.packOptions,
+        (res) => this.onPackComplete(res),
+        (err) => this.onPackError(err),
+      );
+    } catch (e) {
+      this.onPackError({ description: `Packing error: ${e instanceof Error ? e.message : String(e)}` });
+    }
   }
 
   onPackComplete(res: IPackResult): void {
@@ -110,7 +115,7 @@ class APP {
 
   onPackError(err: IPackError): void {
     Observer.emit(GLOBAL_EVENT.HIDE_SHADER);
-    Observer.emit(GLOBAL_EVENT.SHOW_MESSAGE, err.description);
+    Observer.emit(GLOBAL_EVENT.SHOW_MESSAGE, err.description, null, PACK_ERROR);
   }
 
   startExport(): void {

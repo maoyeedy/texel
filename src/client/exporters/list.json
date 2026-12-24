@@ -51,7 +51,7 @@
     "type": "Godot (atlas)",
     "description": "Godot Atlas format",
     "allowTrim": true,
-    "allowRotation": true,
+    "allowRotation": false,
     "template": "GodotAtlas.mst",
     "fileExt": "tpsheet"
   },
@@ -59,7 +59,7 @@
     "type": "Godot (tileset)",
     "description": "Godot Tileset format",
     "allowTrim": true,
-    "allowRotation": true,
+    "allowRotation": false,
     "template": "GodotTileset.mst",
     "fileExt": "tpset"
   },
@@ -91,7 +91,7 @@
     "type": "Spine",
     "description": "Spine atlas",
     "allowTrim": true,
-    "allowRotation": true,
+    "allowRotation": false,
     "template": "Spine.mst",
     "fileExt": "atlas"
   },
