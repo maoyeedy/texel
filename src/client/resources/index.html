@@ -14,6 +14,9 @@
     <link rel="shortcut icon" href="static/images/favicon.ico" type="image/x-icon" />
     <link rel="icon" href="static/images/favicon.ico" type="image/x-icon" />
 
+    <!-- Fetched before the first paint: a font that comes later is not swapped in. -->
+    <link rel="preload" href="static/fonts/inter-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin />
+
     <!-- The shared design kit, synced from unity-farm, then what only Texel needs -->
     <link rel="stylesheet" type="text/css" href="static/css/tokens.css" />
     <link rel="stylesheet" type="text/css" href="static/css/kit.css" />

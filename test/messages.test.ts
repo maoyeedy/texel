@@ -1,6 +1,6 @@
 import { afterAll, beforeAll, expect, spyOn, test } from "bun:test";
 import { installDomShim } from "../src/cli/canvas.ts";
-import APP from "../src/client/APP.ts";
+import APP, { type IPackFailure } from "../src/client/APP.ts";
 import { Observer, GLOBAL_EVENT } from "../src/client/Observer.ts";
 import MaxRectsBin from "../src/client/packers/MaxRectsBin.ts";
 import { createMessageQueue } from "../src/client/ui/messageQueue.ts";
@@ -25,26 +25,30 @@ function pack(size: number, padding: number = 0): void {
 
 const skipped = (): void => void Observer.emit(GLOBAL_EVENT.SHOW_MESSAGE, SKIPPED);
 
-const cases: { name: string; steps: (() => void)[]; dialogs: string[] }[] = [
-  { name: "a newer error replaces the older one", steps: [() => pack(10), () => pack(10, 1), () => pack(10, 2)], dialogs: ["Invalid size. Min: 36x36"] },
-  { name: "a successful pack removes it", steps: [() => pack(10), () => pack(64)], dialogs: [] },
-  { name: "other messages stay, after a success", steps: [() => pack(10), skipped, () => pack(64)], dialogs: [SKIPPED] },
-  { name: "other messages stay, after a new error", steps: [skipped, () => pack(10), () => pack(10, 1)], dialogs: [SKIPPED, "Invalid size. Min: 34x34"] },
+// A pack error must never take the focus from someone typing: the preview says it, not a dialog.
+const cases: { name: string; steps: (() => void)[]; dialogs: string[]; failures: string[] }[] = [
+  { name: "each failure reaches the preview", steps: [() => pack(10), () => pack(10, 1)], dialogs: [], failures: ["Invalid size. Min: 32x32", "Invalid size. Min: 34x34"] },
+  { name: "other messages stay, after a success", steps: [() => pack(10), skipped, () => pack(64)], dialogs: [SKIPPED], failures: ["Invalid size. Min: 32x32"] },
+  { name: "other messages stay, after a new error", steps: [skipped, () => pack(10)], dialogs: [SKIPPED], failures: ["Invalid size. Min: 32x32"] },
 ];
 
-test.each(cases)("only the current packing error is shown: $name", ({ steps, dialogs }) => {
+test.each(cases)("a packing error opens no dialog: $name", ({ steps, dialogs, failures }) => {
   let current: unknown = null;
   const queue = createMessageQueue((message) => {
     current = message?.content ?? null;
   });
+  const failed: string[] = [];
+  const note = (failure: IPackFailure): void => void failed.push(failure.description);
+  Observer.on(GLOBAL_EVENT.PACK_FAILED, note);
   for (const step of steps) step();
+  Observer.off(GLOBAL_EVENT.PACK_FAILED, note);
   const seen: unknown[] = [];
   while (current !== null && seen.length < 10) {
     seen.push(current);
     queue.close();
   }
   queue.dispose();
-  expect(seen).toEqual(dialogs);
+  expect({ seen, failed }).toEqual({ seen: dialogs, failed: failures });
 });
 
 // The sheet of an earlier pack no longer matches the settings, so there is nothing to export.

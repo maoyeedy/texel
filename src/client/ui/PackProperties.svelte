@@ -25,6 +25,11 @@
   import { applyOptionsDefaults, type IPackOptionsForm, type IPackOptionsFull } from "./packOptions.ts";
   import Icon from "./Icon.svelte";
   import Select from "./kit/Select.svelte";
+  import { cutText } from "./kit/cutText.ts";
+  import { exportFileNames } from "../exporters/fileNames.ts";
+  import { sizeLimit } from "../maxSize.ts";
+  import type { IPackFailure } from "../APP.ts";
+  import type { IPackedSheetData } from "./types.ts";
 
   const STORAGE_OPTIONS_KEY = "pack-options";
   const STORAGE_CUSTOM_EXPORTER_KEY = "custom-exporter";
@@ -262,6 +267,57 @@
   const filterOptions = filters.map((node) => ({ value: node.type, label: FILTER_LABELS[node.type] ?? node.type }));
   const packerOptions = packers.map((node) => ({ value: node.type, label: node.type }));
 
+  // How the latest pack went: its sheet count, or why it failed.
+  let sheets = $state(0);
+  let failure = $state.raw<IPackFailure | null>(null);
+
+  let sizeNote = $derived.by(() => {
+    void renderTick;
+    const { width, height, powerOfTwo } = packOptions;
+    const limitWidth = sizeLimit(width, powerOfTwo);
+    const limitHeight = sizeLimit(height, powerOfTwo);
+    if (!limitWidth && !limitHeight) return "No limit";
+    const rounds = limitWidth !== (width || 0) || limitHeight !== (height || 0);
+    return `${rounds ? "Rounds to" : "At most"} ${limitWidth || "any"}x${limitHeight || "any"}`;
+  });
+
+  // What the ZIP will hold.
+  let files = $derived.by(() => {
+    void renderTick;
+    if (!sheets || failure) return null;
+    const { fileExt } = getExporterByType(packOptions.exporter)!;
+    return exportFileNames(packOptions.textureName, packOptions.textureFormat, fileExt, sheets);
+  });
+
+  let exportBlocked = $derived(failure ? "A sprite does not fit, see the preview" : sheets ? "" : "Add sprites first");
+
+  function fileLine(names: string[]): string {
+    if (names.length === 1) return names[0]!;
+    const [first, extension] = [names[0]!, names[0]!.slice(names[0]!.lastIndexOf("."))];
+    return `${first.slice(0, -(extension.length + 2))}-0..${names.length - 1}${extension}`;
+  }
+
+  function onPackComplete(result: IPackedSheetData[]): void {
+    sheets = result.length;
+    failure = null;
+  }
+
+  function onPackFailed(next: IPackFailure): void {
+    failure = next;
+  }
+
+  // A fix from the preview's notice goes through the fields, as if typed.
+  function onSetOptions(options: { width?: number; height?: number; powerOfTwo?: boolean }): void {
+    if (options.width !== undefined) widthRef.value = String(options.width);
+    if (options.height !== undefined) heightRef.value = String(options.height);
+    if (options.powerOfTwo !== undefined) powerOfTwoRef.checked = options.powerOfTwo;
+    onPropChanged();
+  }
+
+  // Subscribed at init: the first pack may finish before anything is mounted.
+  Observer.on(GLOBAL_EVENT.PACK_COMPLETE, onPackComplete);
+  Observer.on(GLOBAL_EVENT.PACK_FAILED, onPackFailed);
+
   // Method names of the given packer.
   function getMethods(packerType: string): string[] {
     const packerDef = getPackerByType(packerType);
@@ -289,6 +345,7 @@
     Observer.on(GLOBAL_EVENT.SHOW_SHADER, bumpRenderTick);
     Observer.on(GLOBAL_EVENT.HIDE_SHADER, bumpRenderTick);
     Observer.on(GLOBAL_EVENT.CUSTOM_EXPORTER_SAVED, onCustomExporterSaved);
+    Observer.on(GLOBAL_EVENT.SET_PACK_OPTIONS, onSetOptions);
 
     emitChanges();
 
@@ -296,6 +353,9 @@
       Observer.off(GLOBAL_EVENT.SHOW_SHADER, bumpRenderTick);
       Observer.off(GLOBAL_EVENT.HIDE_SHADER, bumpRenderTick);
       Observer.off(GLOBAL_EVENT.CUSTOM_EXPORTER_SAVED, onCustomExporterSaved);
+      Observer.off(GLOBAL_EVENT.SET_PACK_OPTIONS, onSetOptions);
+      Observer.off(GLOBAL_EVENT.PACK_COMPLETE, onPackComplete);
+      Observer.off(GLOBAL_EVENT.PACK_FAILED, onPackFailed);
     };
   });
 
@@ -346,14 +406,9 @@
             onExporterChanged();
           }}
         />
-        <button
-          type="button"
-          class="k-btn is-icon"
-          style:visibility={exporterType === "custom" ? "visible" : "hidden"}
-          title="Edit Custom Exporter"
-          aria-label="Edit Custom Exporter"
-          onclick={editCustomExporter}><Icon name="pencil-simple" /></button
-        >
+        {#if exporterType === "custom"}
+          <button type="button" class="k-btn is-icon" title="Edit Custom Exporter" aria-label="Edit Custom Exporter" onclick={editCustomExporter}><Icon name="pencil-simple" /></button>
+        {/if}
       </InspectorField>
       <!-- Desktop-only settings, kept for the form they are read through. -->
       <div class="u-rows" hidden={PLATFORM === "web"}>
@@ -372,11 +427,12 @@
 
     <InspectorSection title="Size">
       <InspectorField label="Max Width" title="Max texture width" id="opt-width">
-        <input id="opt-width" bind:this={widthRef} type="number" class="k-input u-number" defaultValue={String(initialOptions.width)} min="0" onblur={onPropChanged} onkeydown={handleEnterKey} />
+        <input id="opt-width" bind:this={widthRef} type="number" class="k-input u-number" aria-invalid={failure?.size?.wide || undefined} aria-describedby="size-note" defaultValue={String(initialOptions.width)} min="0" onblur={onPropChanged} onkeydown={handleEnterKey} />
       </InspectorField>
       <InspectorField label="Max Height" title="Max texture height" id="opt-height">
-        <input id="opt-height" bind:this={heightRef} type="number" class="k-input u-number" defaultValue={String(initialOptions.height)} min="0" onblur={onPropChanged} onkeydown={handleEnterKey} />
+        <input id="opt-height" bind:this={heightRef} type="number" class="k-input u-number" aria-invalid={failure?.size?.high || undefined} aria-describedby="size-note" defaultValue={String(initialOptions.height)} min="0" onblur={onPropChanged} onkeydown={handleEnterKey} />
       </InspectorField>
+      <p id="size-note" class={["k-note k-num u-size-note", failure?.size && "is-err"]} title="Limit for one sheet. Sprites that do not fit go to another sheet. 0 = no limit.">{sizeNote}</p>
       <InspectorField label="Fixed Size" title="Fixed texture size" id="opt-fixedSize">
         <input id="opt-fixedSize" bind:this={fixedSizeRef} type="checkbox" class="k-check" defaultChecked={initialOptions.fixedSize} onchange={onPropChanged} />
       </InspectorField>
@@ -475,7 +531,21 @@
 </div>
 
 <div class="k-actionbar is-stacked">
-  <button type="button" class="k-btn is-primary" onclick={startExport}><Icon name="download-simple" />Export ZIP</button>
+  <div class="k-well k-num u-files" title={files ? [...files.images, ...files.data].join("\n") : exportBlocked}>
+    {#if files}
+      {#each [files.images, files.data] as names (names)}
+        <div class="u-file">
+          {#key fileLine(names)}<span class="u-name" {@attach cutText(fileLine(names))}>{fileLine(names)}</span>{/key}
+          {#if names.length > 1}<span class="k-note">{names.length} files</span>{/if}
+        </div>
+      {/each}
+    {:else}
+      <!-- As many lines as the file list, so that the bar keeps its height. -->
+      <div class="u-file">{sheets || failure ? "Nothing to export" : "Nothing to export yet"}</div>
+      <div class="u-file"></div>
+    {/if}
+  </div>
+  <button type="button" class="k-btn is-primary" title={exportBlocked || undefined} disabled={!!exportBlocked} onclick={startExport}><Icon name="download-simple" />Export ZIP</button>
 </div>
 
 <style>
@@ -487,5 +557,31 @@
 
   .u-number {
     width: 72px;
+  }
+
+  /* A line under its two fields, in the field column. */
+  .u-size-note {
+    min-height: 16px;
+    margin: 0;
+    padding-left: calc(var(--w-label) + var(--space-md));
+  }
+
+  .u-size-note.is-err {
+    color: var(--sev-err);
+  }
+
+  .u-file {
+    display: flex;
+    align-items: center;
+    gap: var(--space-md);
+    height: 18px;
+    white-space: nowrap;
+  }
+
+  .u-name {
+    flex: 1 1 0;
+    min-width: 0;
+    overflow: hidden;
+    white-space: nowrap;
   }
 </style>

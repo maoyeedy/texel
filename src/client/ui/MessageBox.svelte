@@ -10,7 +10,7 @@
   let { message, closeCallback }: Props = $props();
 
   /** Buttons that lose something: focus starts on Cancel beside them. */
-  const CAUTION = new Set(["removeAll"]);
+  const CAUTION = new Set(["removeAll", "discard"]);
 
   let buttons = $derived(Object.entries(message?.buttons ?? {}));
   // Each queued message moves the focus to its own start.
@@ -25,7 +25,7 @@
 
 <Dialog
   open={message !== null}
-  title={message?.title ?? (message?.packError ? "Could Not Pack" : "Notice")}
+  title={message?.title ?? "Notice"}
   onclose={closeCallback}
   cancelLabel={buttons.length ? "Cancel" : "Close"}
   caution={buttons.some(([name]) => CAUTION.has(name))}

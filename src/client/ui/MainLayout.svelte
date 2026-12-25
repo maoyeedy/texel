@@ -12,6 +12,7 @@
   import EditCustomExporter from "./EditCustomExporter.svelte";
   import SheetSplitter from "./SheetSplitter.svelte";
   import Splitter from "./kit/Splitter.svelte";
+  import { ASSETS, INSPECTOR, PREVIEW_MIN, dragPane, paneWidths, type IPaneWidths } from "./paneWidths.ts";
 
   import { Observer, GLOBAL_EVENT } from "../Observer.ts";
   import { createMessageQueue } from "./messageQueue.ts";
@@ -22,19 +23,22 @@
   let editCustomExporter = $state(false);
   let sheetSplitter = $state(false);
 
-  // Pane widths (px), persisted to localStorage by the splitters.
-  const ASSETS = { key: "texel-assets-width", initial: 328, min: 150, max: 420 };
-  const INSPECTOR = { key: "texel-inspector-width", initial: 312, min: 214, max: 460 };
-  /** What the preview between them keeps, with the two splitters. */
-  const PREVIEW_MIN = 280 + 8;
-
   const stored = (pane: typeof ASSETS): number => Math.max(pane.min, Math.min(pane.max, Number(localStorage.getItem(pane.key)) || pane.initial));
 
-  let assetsWidth = $state(stored(ASSETS));
-  let inspectorWidth = $state(stored(INSPECTOR));
-  // What a narrow window left of each pane: the splitters start from what is on screen.
-  let assetsShown = $state(0);
-  let inspectorShown = $state(0);
+  // The stored pane widths, saved by the splitters. A narrow window changes only what is shown.
+  let widths = $state.raw({ assets: stored(ASSETS), inspector: stored(INSPECTOR) });
+  // The window's width until the row is measured, so that the first paint already fits.
+  let rowWidth = $state(document.documentElement.clientWidth);
+  // The row's padding is on both sides.
+  let shown = $derived(paneWidths(widths, rowWidth - 12));
+
+  function drag(pane: keyof IPaneWidths, by: "user" | "fit", width: number): void {
+    if (by !== "user") return;
+    const next = dragPane(widths, pane, width, rowWidth - 12).stored;
+    // The splitter saves its own pane only; a drag can also have narrowed the other one.
+    if (pane === "assets" && next.inspector !== widths.inspector) localStorage.setItem(INSPECTOR.key, String(next.inspector));
+    widths = next;
+  }
 
   function showShader(): void {
     shader = true;
@@ -83,34 +87,34 @@
 
 <div class="k-app">
   <Toolbar />
-  <main class="k-workspace">
-    <section class="k-pane u-pane-sprites" aria-label="Sprites" style:width="{assetsWidth}px" bind:offsetWidth={assetsShown}>
+  <main class="k-workspace" bind:clientWidth={rowWidth}>
+    <section class="k-pane u-pane-sprites" aria-label="Sprites" style:width="{shown.assets}px">
       <ImagesList />
     </section>
     <Splitter
       label="Resize Sprites pane"
       side="left"
-      value={assetsShown || assetsWidth}
-      onchange={(size) => (assetsWidth = size)}
+      value={shown.assets}
+      onchange={(_, by, width) => drag("assets", by, width)}
       min={ASSETS.min}
       max={ASSETS.max}
       initial={ASSETS.initial}
-      rest={PREVIEW_MIN + INSPECTOR.min}
+      rest={PREVIEW_MIN + 8 + INSPECTOR.min}
       storageKey={ASSETS.key}
     />
     <PackResults />
     <Splitter
       label="Resize Inspector pane"
       side="right"
-      value={inspectorShown || inspectorWidth}
-      onchange={(size) => (inspectorWidth = size)}
+      value={shown.inspector}
+      onchange={(_, by, width) => drag("inspector", by, width)}
       min={INSPECTOR.min}
       max={INSPECTOR.max}
       initial={INSPECTOR.initial}
-      rest={PREVIEW_MIN + ASSETS.min}
+      rest={PREVIEW_MIN + 8 + ASSETS.min}
       storageKey={INSPECTOR.key}
     />
-    <section class="k-pane u-pane-inspector" aria-label="Inspector" style:width="{inspectorWidth}px" bind:offsetWidth={inspectorShown}>
+    <section class="k-pane u-pane-inspector" aria-label="Inspector" style:width="{shown.inspector}px">
       <PackProperties />
     </section>
   </main>

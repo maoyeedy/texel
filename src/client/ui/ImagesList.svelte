@@ -4,7 +4,7 @@
 </script>
 
 <script lang="ts">
-  import { onDestroy, onMount } from "svelte";
+  import { onDestroy, onMount, tick } from "svelte";
 
   import LocalImagesLoader from "../utils/LocalImagesLoader.ts";
   import ZipLoader from "../utils/ZipLoader.ts";
@@ -82,21 +82,52 @@
     return Object.keys(images).length;
   });
 
+  // In a text field and in a dialog Ctrl+A selects their own text.
+  const OWN_KEYS = "input:not([type=checkbox], [type=radio], [type=range]), textarea, dialog";
+
   const handleKeys = (e: KeyboardEvent): void => {
-    if (e) {
-      const key = e.keyCode || e.which;
-      if (key === 65 && e.ctrlKey) selectAllImages();
+    if (e.ctrlKey && e.key.toLowerCase() === "a" && !(e.target as Element).closest?.(OWN_KEYS)) {
+      e.preventDefault();
+      selectAllImages();
     }
   };
+
+  // From the preview's notice: select sprites that may sit in closed folders.
+  function onSelectImages(paths: string[]): void {
+    removeImagesSelect();
+    clearCurrentImage();
+    pickedFolder = "";
+    const open = new Set(closed);
+    for (const path of paths) {
+      const image = images[path];
+      if (!image) continue;
+      image.selected = true;
+      for (let slash = path.indexOf("/"); slash >= 0; slash = path.indexOf("/", slash + 1)) open.delete(`d:${path.slice(0, slash)}`);
+    }
+    closed = open;
+    const first = images[paths[0]!];
+    if (first) first.current = true;
+    rerender();
+    emitSelectedChanges();
+    void focusList();
+  }
+
+  /** After the list changed under the focus: to the list, or with none left to its Add button. */
+  async function focusList(): Promise<void> {
+    await tick();
+    imagesTreeEl.querySelector<HTMLElement>(".k-list, .k-empty .k-btn")?.focus();
+  }
 
   window.addEventListener("keydown", handleKeys, false);
   Observer.on(GLOBAL_EVENT.IMAGE_ITEM_SELECTED, handleImageItemSelected);
   Observer.on(GLOBAL_EVENT.IMAGE_CLEAR_SELECTION, handleImageClearSelection);
+  Observer.on(GLOBAL_EVENT.SELECT_IMAGES, onSelectImages);
 
   onDestroy(() => {
     window.removeEventListener("keydown", handleKeys, false);
     Observer.off(GLOBAL_EVENT.IMAGE_ITEM_SELECTED, handleImageItemSelected);
     Observer.off(GLOBAL_EVENT.IMAGE_CLEAR_SELECTION, handleImageClearSelection);
+    Observer.off(GLOBAL_EVENT.SELECT_IMAGES, onSelectImages);
   });
 
   onMount(() => {
@@ -207,7 +238,7 @@
   }
 
   function ask(text: string, buttons: Record<string, IMessageBoxButton>, title: string): void {
-    Observer.emit(GLOBAL_EVENT.SHOW_MESSAGE, text, buttons, undefined, title);
+    Observer.emit(GLOBAL_EVENT.SHOW_MESSAGE, text, buttons, title);
   }
 
   function clear(): void {
@@ -222,6 +253,8 @@
     Observer.emit(GLOBAL_EVENT.IMAGES_LIST_SELECTED_CHANGED, []);
     images = {};
     rerender();
+    // The dialog gives its focus back to Remove All, which is now disabled.
+    setTimeout(() => void focusList());
   }
 
   function selectAllImages(): void {
@@ -462,6 +495,8 @@
 
       rerender();
       Observer.emit(GLOBAL_EVENT.IMAGES_LIST_CHANGED, images);
+      emitSelectedChanges();
+      void focusList();
     }
   }
 </script>
@@ -518,9 +553,16 @@
     }
   }
 
-  @container (max-width: 150px) {
+  @container (max-width: 190px) {
     .u-add {
       display: none;
+    }
+  }
+
+  /* kit-allow: at its narrowest the pane holds the four buttons only without the space around them */
+  @container (max-width: 150px) {
+    .u-commands > :global(*) {
+      margin-inline: calc(-1 * var(--space-2xs));
     }
   }
 

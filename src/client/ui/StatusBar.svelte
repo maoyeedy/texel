@@ -4,53 +4,41 @@
   import { Observer, GLOBAL_EVENT } from "../Observer.ts";
   import StatusMessage, { type Status } from "./kit/StatusMessage.svelte";
 
+  import { duplicateCount } from "./summary.ts";
   import type { IMessageBoxButton, IPackedSheetData, IImagesMap } from "./types.ts";
 
   /** Auto-clear delay for transient status bar messages. */
   const MESSAGE_CLEAR_MS = 4000;
 
   let imageCount = $state(0);
-  let sheetWidth = $state(0);
-  let sheetHeight = $state(0);
-  let fillPercent = $state(0);
+  let sheetCount = $state(0);
+  let duplicates = $state(0);
   let message = $state.raw<Status | null>(null);
 
   function onImagesListChanged(images: IImagesMap): void {
     imageCount = Object.keys(images).length;
-
-    if (imageCount === 0) {
-      sheetWidth = 0;
-      sheetHeight = 0;
-      fillPercent = 0;
-    }
   }
 
   function onPackComplete(sheets: IPackedSheetData[]): void {
-    if (!sheets.length) {
-      sheetWidth = 0;
-      sheetHeight = 0;
-      fillPercent = 0;
-      return;
-    }
-
-    // Fill ratio aggregates used sprite area over total sheet area so
-    // multi-sheet packs report a meaningful percentage. Dimensions come
-    // from the first sheet.
-    let usedArea = 0;
-    let totalArea = 0;
-
-    for (const sheet of sheets) {
-      totalArea += sheet.buffer.width * sheet.buffer.height;
-
-      for (const rect of sheet.data) {
-        usedArea += rect.frame.w * rect.frame.h;
-      }
-    }
-
-    sheetWidth = sheets[0].buffer.width;
-    sheetHeight = sheets[0].buffer.height;
-    fillPercent = totalArea > 0 ? Math.round((usedArea / totalArea) * 100) : 0;
+    sheetCount = sheets.length;
+    duplicates = duplicateCount(sheets);
   }
+
+  // The counts of an earlier pack no longer describe the list.
+  function onPackFailed(): void {
+    sheetCount = 0;
+    duplicates = 0;
+  }
+
+  let counts = $derived(
+    [
+      `${imageCount} ${imageCount === 1 ? "sprite" : "sprites"}`,
+      sheetCount > 1 && `${sheetCount} sheets`,
+      duplicates > 0 && `${duplicates} ${duplicates === 1 ? "duplicate" : "duplicates"}`,
+    ]
+      .filter(Boolean)
+      .join(", "),
+  );
 
   function onShowShader(): void {
     message = { text: "Packing...", timeout: 0 };
@@ -69,6 +57,7 @@
   // sibling components mount, matching the layout subscription timing.
   Observer.on(GLOBAL_EVENT.IMAGES_LIST_CHANGED, onImagesListChanged);
   Observer.on(GLOBAL_EVENT.PACK_COMPLETE, onPackComplete);
+  Observer.on(GLOBAL_EVENT.PACK_FAILED, onPackFailed);
   Observer.on(GLOBAL_EVENT.SHOW_SHADER, onShowShader);
   Observer.on(GLOBAL_EVENT.HIDE_SHADER, onHideShader);
   Observer.on(GLOBAL_EVENT.SHOW_MESSAGE, onShowMessage);
@@ -76,6 +65,7 @@
   onDestroy(() => {
     Observer.off(GLOBAL_EVENT.IMAGES_LIST_CHANGED, onImagesListChanged);
     Observer.off(GLOBAL_EVENT.PACK_COMPLETE, onPackComplete);
+    Observer.off(GLOBAL_EVENT.PACK_FAILED, onPackFailed);
     Observer.off(GLOBAL_EVENT.SHOW_SHADER, onShowShader);
     Observer.off(GLOBAL_EVENT.HIDE_SHADER, onHideShader);
     Observer.off(GLOBAL_EVENT.SHOW_MESSAGE, onShowMessage);
@@ -83,12 +73,13 @@
 </script>
 
 <footer class="k-statusbar">
-  <span class="k-num">
-    {#if imageCount > 0}
-      {imageCount} {imageCount === 1 ? "sprite" : "sprites"}, {sheetWidth > 0 ? `${sheetWidth}x${sheetHeight}` : "-"}, {fillPercent}% full
-    {:else}
-      No sprites
-    {/if}
-  </span>
+  <span class="k-num u-counts">{imageCount > 0 ? counts : "No sprites"}</span>
   <StatusMessage {message} onclear={() => (message = null)} />
 </footer>
+
+<style>
+  /* The message after the counts starts in the same place whatever they say. */
+  .u-counts {
+    min-width: 300px;
+  }
+</style>

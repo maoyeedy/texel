@@ -4,11 +4,14 @@ import allPackers from "./packers/index.ts";
 import type { IPackerClass } from "./packers/Packer.ts";
 import Trimmer from "./utils/Trimmer.ts";
 import TextureRenderer from "./utils/TextureRenderer.ts";
+import { powerOfTwoAbove, sizeLimit, type IBlockedSprite } from "./maxSize.ts";
 import type { IImageMap, IPackOptions, IPackedRect, IPackResult } from "./types.ts";
 
 /** Error object passed to the onError callback of pack(). */
 export interface IPackError {
   description: string;
+  /** Every sprite that no sheet of the allowed size can hold. */
+  blocked?: IBlockedSprite[];
 }
 
 /** A packer class/method/rotation combination to try. */
@@ -16,6 +19,10 @@ interface IPackerCombo {
   packerClass: IPackerClass;
   packerMethod: string;
   allowRotation: boolean | undefined;
+}
+
+function unlimited(size: number, powerOfTwo: boolean | undefined): number {
+  return powerOfTwo ? powerOfTwoAbove(size) : size;
 }
 
 class PackProcessor {
@@ -158,26 +165,6 @@ class PackProcessor {
       });
     }
 
-    let width = options.width || 0;
-    let height = options.height || 0;
-
-    if (!width) width = maxWidth;
-    if (!height) height = maxHeight;
-
-    if (options.powerOfTwo) {
-      const sw = Math.round(Math.log(width) / Math.log(2));
-      const sh = Math.round(Math.log(height) / Math.log(2));
-
-      let pw = Math.pow(2, sw);
-      let ph = Math.pow(2, sh);
-
-      if (pw < width) pw = Math.pow(2, sw + 1);
-      if (ph < height) ph = Math.pow(2, sh + 1);
-
-      width = pw;
-      height = ph;
-    }
-
     // Stored options can still ask for trim after the exporter lost it.
     if (options.allowTrim && options.exporter?.allowTrim !== false) {
       Trimmer.trim(rects, alphaThreshold);
@@ -194,16 +181,24 @@ class PackProcessor {
     // Stored options can still ask for rotation after the exporter lost it.
     const allowRotation = options.allowRotation && options.exporter?.allowRotation !== false;
 
-    // Some sprite only goes on the sheet turned by 90 degrees.
-    const mustRotate = rects.some(({ frame }) => frame.w > width || frame.h > height);
+    // With no limit the bin only has to be large enough for everything.
+    const width = sizeLimit(options.width, options.powerOfTwo) || unlimited(Math.max(maxWidth, minWidth), options.powerOfTwo);
+    const height = sizeLimit(options.height, options.powerOfTwo) || unlimited(Math.max(maxHeight, minHeight), options.powerOfTwo);
 
-    if (mustRotate && (!allowRotation || rects.some(({ frame }) => (frame.w > width || frame.h > height) && (frame.h > width || frame.w > height)))) {
+    const fits = (w: number, h: number): boolean => w <= width && h <= height;
+    const blocked = rects.filter(({ frame }) => !fits(frame.w, frame.h) && !(allowRotation && fits(frame.h, frame.w)));
+
+    if (blocked.length) {
       if (onError)
         onError({
           description: `Invalid size. Min: ${minWidth}x${minHeight}`,
+          blocked: blocked.map((rect) => ({ file: rect.file!, w: rect.frame.w, h: rect.frame.h })),
         });
       return;
     }
+
+    // Some sprite only goes on the sheet turned by 90 degrees.
+    const mustRotate = rects.some(({ frame }) => !fits(frame.w, frame.h));
 
     let identical: IPackedRect[] = [];
 

@@ -34,8 +34,25 @@
     fileExtRef.defaultValue = exporter.fileExt;
   });
 
-  function close(): void {
+  function hide(): void {
     Observer.emit(GLOBAL_EVENT.HIDE_EDIT_CUSTOM_EXPORTER);
+  }
+
+  function changed(): boolean {
+    return (
+      contentRef.value !== (exporter.content ?? "") ||
+      allowTrimRef.checked !== exporter.allowTrim ||
+      allowRotationRef.checked !== exporter.allowRotation ||
+      fileExtRef.value !== exporter.fileExt
+    );
+  }
+
+  // Closing never drops typed text without asking.
+  function close(): void {
+    // The dialog also reports its own close while it is being removed.
+    if (!contentRef) return;
+    if (!changed()) return hide();
+    Observer.emit(GLOBAL_EVENT.SHOW_MESSAGE, "Discard the changes to the template?", { discard: { caption: "Discard Changes", callback: () => setTimeout(hide) } }, "Unsaved Changes");
   }
 
   async function save(): Promise<void> {
@@ -56,9 +73,9 @@
       Storage.save(STORAGE_CUSTOM_EXPORTER_KEY, exporter);
       Observer.emit(GLOBAL_EVENT.CUSTOM_EXPORTER_SAVED);
 
-      Observer.emit(GLOBAL_EVENT.HIDE_EDIT_CUSTOM_EXPORTER);
+      hide();
     } catch (e) {
-      Observer.emit(GLOBAL_EVENT.SHOW_MESSAGE, `Export error: ${e instanceof Error ? e.message : String(e)}`, null, undefined, "Could Not Save Template");
+      Observer.emit(GLOBAL_EVENT.SHOW_MESSAGE, `Export error: ${e instanceof Error ? e.message : String(e)}`, null, "Could Not Save Template");
     }
   }
 </script>

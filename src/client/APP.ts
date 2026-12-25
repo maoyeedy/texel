@@ -1,9 +1,11 @@
-import { Observer, GLOBAL_EVENT, PACK_ERROR } from "./Observer.ts";
+import { Observer, GLOBAL_EVENT } from "./Observer.ts";
 import PackProcessor from "./PackProcessor.ts";
 import type { IPackError } from "./PackProcessor.ts";
 import TextureRenderer from "./utils/TextureRenderer.ts";
 import { getFilterByType } from "./filters/index.ts";
 import { startExporter } from "./exporters/index.ts";
+import { exportFileNames } from "./exporters/fileNames.ts";
+import { sizeFix, type ISizeFix } from "./maxSize.ts";
 import Tinifyer from "./platform/web/Tinifyer.ts";
 import Downloader from "./platform/web/Downloader.ts";
 import type { IExportFile, IImageMap, IPackOptions, IPackedRect, IPackResult } from "./types.ts";
@@ -15,6 +17,16 @@ interface IPackedSheet {
   renderer: TextureRenderer;
 }
 
+/** Why the latest pack failed. The sheet of an earlier pack stays on screen but is not exported. */
+export interface IPackFailure {
+  description: string;
+  /**
+   * Set when sprites are larger than Max Size. A fix is offered only if its pack succeeds: sheets is
+   * the count with the suggested sizes (0: they don't pack), powerOfTwoOff that turning it off does.
+   */
+  size: (ISizeFix & { files: string[]; sheets: number; powerOfTwoOff: boolean }) | null;
+}
+
 /** Debounce delay in ms for pack operations triggered by option changes. */
 const PACK_DEBOUNCE_MS = 150;
 
@@ -24,6 +36,7 @@ class APP {
   images: IImageMap;
   packOptions: IPackOptions;
   packResult: IPackedSheet[] | null;
+  packError: IPackError | null;
   private packTimer: ReturnType<typeof setTimeout> | null = null;
 
   constructor() {
@@ -32,6 +45,7 @@ class APP {
     this.images = {};
     this.packOptions = {};
     this.packResult = null;
+    this.packError = null;
 
     this.onPackComplete = this.onPackComplete.bind(this);
     this.onPackError = this.onPackError.bind(this);
@@ -97,6 +111,7 @@ class APP {
   }
 
   onPackComplete(res: IPackResult): void {
+    this.packError = null;
     this.packResult = [];
 
     for (const data of res) {
@@ -114,10 +129,29 @@ class APP {
   }
 
   onPackError(err: IPackError): void {
-    // The sheet of an earlier pack no longer matches the settings, so it cannot be exported.
-    this.packResult = null;
+    this.packError = err;
+    const failure: IPackFailure = { description: err.description, size: this.sizeFailure(err) };
     Observer.emit(GLOBAL_EVENT.HIDE_SHADER);
-    Observer.emit(GLOBAL_EVENT.SHOW_MESSAGE, err.description, null, PACK_ERROR);
+    Observer.emit(GLOBAL_EVENT.PACK_FAILED, failure);
+  }
+
+  private sizeFailure(err: IPackError): IPackFailure["size"] {
+    const fix = sizeFix(err.blocked ?? [], this.packOptions);
+    if (!fix) return null;
+
+    // Packs without drawing: only the packer knows whether a fix works and how many sheets it takes.
+    const sheetsWith = (changes: IPackOptions): number => {
+      let sheets = 0;
+      PackProcessor.pack(this.images, { ...this.packOptions, ...changes }, (res) => (sheets = res.length));
+      return sheets;
+    };
+
+    return {
+      ...fix,
+      files: err.blocked!.map((sprite) => sprite.file),
+      sheets: sheetsWith({ width: fix.useWidth, height: fix.useHeight }),
+      powerOfTwoOff: !!this.packOptions.powerOfTwo && sheetsWith({ powerOfTwo: false }) > 0,
+    };
   }
 
   startExport(): void {
@@ -126,9 +160,10 @@ class APP {
       clearTimeout(this.packTimer);
       this.packTimer = null;
       this.doPack();
-      // It failed and has said why.
-      if (!this.packResult) return;
     }
+
+    // The sheet of an earlier pack no longer matches the settings; the preview says why.
+    if (this.packError) return;
 
     if (!this.packResult || !this.packResult.length) {
       Observer.emit(GLOBAL_EVENT.SHOW_MESSAGE, "Please, add images first");
@@ -150,9 +185,10 @@ class APP {
     const files: IExportFile[] = [];
 
     const packResult = this.packResult!;
-    let ix = 0;
-    for (const item of packResult) {
-      const fName = textureName + (packResult.length > 1 ? "-" + ix : "");
+    const names = exportFileNames(textureName, this.packOptions.textureFormat as string, exporter.fileExt, packResult.length);
+    for (const [ix, item] of packResult.entries()) {
+      const imageFile = names.images[ix];
+      const fName = imageFile.slice(0, imageFile.lastIndexOf("."));
 
       const buffer = item.renderer.scale(this.packOptions.scale as number);
 
@@ -172,7 +208,7 @@ class APP {
       }
 
       files.push({
-        name: `${fName}.${this.packOptions.textureFormat}`,
+        name: imageFile,
         content: imageData,
         base64: true,
       });
@@ -182,7 +218,7 @@ class APP {
 
       const options = {
         imageName: `${fName}`,
-        imageFile: `${fName}.${this.packOptions.textureFormat}`,
+        imageFile: imageFile,
         imageData: imageData,
         format: pixelFormat,
         textureFormat: this.packOptions.textureFormat,
@@ -197,7 +233,7 @@ class APP {
 
       try {
         files.push({
-          name: fName + "." + this.packOptions.exporter!.fileExt,
+          name: names.data[ix],
           content: await startExporter(exporter, item.data, options),
         });
       } catch (e) {
@@ -205,8 +241,6 @@ class APP {
         Observer.emit(GLOBAL_EVENT.SHOW_MESSAGE, `Export error: ${e instanceof Error ? e.message : String(e)}`);
         return;
       }
-
-      ix++;
     }
 
     Downloader.run(files, this.packOptions.fileName as string, this.packOptions.savePath);

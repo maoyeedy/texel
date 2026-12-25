@@ -19,7 +19,6 @@ export interface IMessageBoxButton {
 export interface IMessageBoxDescriptor {
   content: unknown;
   buttons: Record<string, IMessageBoxButton> | null;
-  packError?: boolean;
   title?: string;
 }
 

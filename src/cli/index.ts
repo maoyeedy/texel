@@ -13,6 +13,7 @@ import { extname, join, resolve as resolvePath } from "node:path";
 import PackProcessor from "../client/PackProcessor.ts";
 import type { IPackError } from "../client/PackProcessor.ts";
 import TextureRenderer from "../client/utils/TextureRenderer.ts";
+import { sizeLimit } from "../client/maxSize.ts";
 import { getPackerByType } from "../client/packers/index.ts";
 import type { IImageMap, IPackOptions, IPackResult } from "../client/types.ts";
 
@@ -54,8 +55,8 @@ function printUsage(): void {
   console.log("Packs PNG/JPEG images from <input-dir> into sprite sheet(s) in <output-dir>.");
   console.log("");
   console.log("Options:");
-  console.log("  -w, --width <px>          Bin width (default: 2048)");
-  console.log("  -h, --height <px>         Bin height (default: 2048)");
+  console.log("  -w, --width <px>          Max sheet width (default: 2048; 0 = no limit)");
+  console.log("  -h, --height <px>         Max sheet height (default: 2048; 0 = no limit)");
   console.log("  -p, --padding <px>        Padding between sprites (default: 0)");
   console.log("  -e, --extrude <px>        Extrude pixels (default: 0)");
   console.log('  -x, --exporter <type>     Exporter type (default: "JSON (hash)")');
@@ -67,7 +68,7 @@ function printUsage(): void {
   console.log("      --trim / --no-trim    Trim transparent borders (default: on)");
   console.log("      --rotate / --no-rotate  Allow 90-degree rotation (default: on)");
   console.log("      --alpha-threshold <0-255>  Alpha threshold for trimming (default: 0)");
-  console.log("      --pot                 Power-of-two sheet size (default: off)");
+  console.log("      --pot                 Power-of-two sheet size; the max size rounds down (1500 -> 1024)");
   console.log("      --fixed-size          Keep the bin size as the sheet size (default: tight fit)");
   console.log("      --no-identical        Disable identical sprite detection (default: on)");
   console.log("      --base64              Embed the sheet as base64 in the data file");
@@ -340,7 +341,9 @@ async function main(): Promise<void> {
 
   console.log(`Input:  ${opts.input}`);
   console.log(`Output: ${opts.output}`);
-  console.log(`Sheet:  bin ${opts.width}x${opts.height}, exporter "${exporter.type}"`);
+  const binWidth = sizeLimit(opts.width, opts.powerOfTwo);
+  const binHeight = sizeLimit(opts.height, opts.powerOfTwo);
+  console.log(`Sheet:  bin ${binWidth}x${binHeight}, exporter "${exporter.type}"`);
 
   let images: IImageMap;
   try {

@@ -1,11 +1,35 @@
 <script lang="ts">
+  import { onDestroy } from "svelte";
   import { Observer, GLOBAL_EVENT } from "../Observer.ts";
+  import { atlasReadout } from "./summary.ts";
+  import type { IPackedSheetData } from "./types.ts";
   import appInfo from "../../../package.json";
   import Icon from "./Icon.svelte";
 
   function showSplitter(): void {
     Observer.emit(GLOBAL_EVENT.SHOW_SHEET_SPLITTER);
   }
+
+  let readout = $state("No sprites");
+  let failed = $state(false);
+
+  function onPackComplete(sheets: IPackedSheetData[]): void {
+    readout = atlasReadout(sheets);
+    failed = false;
+  }
+
+  function onPackFailed(): void {
+    readout = "Does not fit";
+    failed = true;
+  }
+
+  Observer.on(GLOBAL_EVENT.PACK_COMPLETE, onPackComplete);
+  Observer.on(GLOBAL_EVENT.PACK_FAILED, onPackFailed);
+
+  onDestroy(() => {
+    Observer.off(GLOBAL_EVENT.PACK_COMPLETE, onPackComplete);
+    Observer.off(GLOBAL_EVENT.PACK_FAILED, onPackFailed);
+  });
 </script>
 
 <header class="k-appbar">
@@ -15,6 +39,7 @@
   <span class="k-sep" aria-hidden="true"></span>
   <button type="button" class="k-btn is-ghost" title="Cut an existing sprite sheet into separate images" onclick={showSplitter}><Icon name="scissors" />Split Sheet...</button>
   <span class="k-spacer"></span>
+  <span class={["k-readout", failed && "is-err"]} title="Size of the packed atlas and how much of it sprites use">{readout}</span>
   <a class="k-btn is-ghost is-icon" href={appInfo.url} target="_blank" rel="noopener noreferrer" title="GitHub repository" aria-label="GitHub repository">
     <span class="k-icon" aria-hidden="true">
       <svg viewBox="0 0 24 24">
@@ -25,3 +50,10 @@
     </span>
   </a>
 </header>
+
+<style>
+  /* Room for the longest readout, so that a new one moves nothing. */
+  .k-readout {
+    width: 172px;
+  }
+</style>

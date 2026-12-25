@@ -108,7 +108,11 @@ test("a failure while packing hides the processing overlay and is reported", () 
     },
   };
   app.images = { "a.png": image } as unknown as IImageMap;
+  // The preview reports it; a dialog would take the focus from someone typing.
+  const onFailed = (failure: { description: string }): void => onMessage(failure.description);
+  Observer.on(GLOBAL_EVENT.PACK_FAILED, onFailed);
   expect(() => app.doPack()).not.toThrow();
+  Observer.off(GLOBAL_EVENT.PACK_FAILED, onFailed);
   Observer.off(GLOBAL_EVENT.HIDE_SHADER, onHide);
   expect(hidden).toBe(1);
   expect(messages).toEqual(["Packing error: no pixels"]);

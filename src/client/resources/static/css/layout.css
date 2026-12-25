@@ -3,7 +3,7 @@
 /* ---- Panes: they shrink in a narrow window, and the preview keeps its room ---- */
 .u-pane-sprites {
   flex: 0 1 auto;
-  min-width: 150px;
+  min-width: 146px;
 }
 .u-pane-preview {
   flex: 1 1 0;
@@ -11,7 +11,7 @@
 }
 .u-pane-inspector {
   flex: 0 1 auto;
-  min-width: 214px;
+  min-width: 286px;
 }
 
 /* ---- Canvas backgrounds: these show art, so their colors are not interface colors ---- */
