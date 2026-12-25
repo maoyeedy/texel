@@ -1,7 +1,7 @@
 {
     "file": "texture",
     "frames": {
-        "q"uo<te>.png": {
+        "q\"uo<te>.png": {
             "x": 3,
             "y": 3,
             "w": 24,

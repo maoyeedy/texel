@@ -15,8 +15,8 @@ oW => original width
 oH => original height
 r => 'y' if sprite is rotated-->
 <TextureAtlas imagePath="texture.png" width="64" height="128" scale="1" format="RGBA8888">
-  <sprite n="q"uo<te>.png" x="3" y="3" w="24" h="120" pX="0.5" pY="0.5"/>
+  <sprite n="q&quot;uo&lt;te&gt;.png" x="3" y="3" w="24" h="120" pX="0.5" pY="0.5"/>
   <sprite n="a.png" x="33" y="3" w="40" h="20" pX="0.5" pY="0.5" r="y"/>
-  <sprite n="dir/b & c.png" x="33" y="49" w="36" h="24" pX="0.5" pY="0.5" oX="4" oY="2" oW="48" oH="32" r="y"/>
+  <sprite n="dir/b &amp; c.png" x="33" y="49" w="36" h="24" pX="0.5" pY="0.5" oX="4" oY="2" oW="48" oH="32" r="y"/>
   <sprite n="it's:50%#1;x.png" x="33" y="91" w="32" h="18" pX="0.5" pY="0.5" oX="6" oY="4" oW="40" oH="24" r="y"/>
 </TextureAtlas>

@@ -1,7 +1,7 @@
 {
   "frames": [
     {
-      "filename": "q"uo<te>",
+      "filename": "q\"uo<te>",
       "frame": {
         "x": 1.5,
         "y": 1.5,

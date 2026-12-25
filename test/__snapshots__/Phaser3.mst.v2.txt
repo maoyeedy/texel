@@ -10,7 +10,7 @@
 			"scale": 0.5,
 			"frames": [
 				{
-					"filename": "q"uo<te>",
+					"filename": "q\"uo<te>",
 					"rotated": false,
 					"trimmed": false,
 					"sourceSize": {

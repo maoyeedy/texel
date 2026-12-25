@@ -6,7 +6,7 @@
     <key>frames</key>
     <dict>
       <%#rects%>
-      <key><%&name%></key>
+      <key><%& name | xmlEscape %></key>
       <dict>
         <key>frame</key>
         <string>{{<%frame.x%>,<%frame.y%>},{<%frame.w%>,<%frame.h%>}}</string>

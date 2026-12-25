@@ -3,8 +3,8 @@
 Created with Texel v0.1.0 https://github.com/maoyeedy/texel
 -->
 <TextureAtlas imagePath="texture.png" width="64" height="128">
-  <SubTexture name="q"uo<te>.png" x="3" y="3"  width="24" height="120" frameX="-0" frameY="-0" frameWidth="24" frameHeight="120"/>
+  <SubTexture name="q&quot;uo&lt;te&gt;.png" x="3" y="3"  width="24" height="120" frameX="-0" frameY="-0" frameWidth="24" frameHeight="120"/>
   <SubTexture name="a.png" x="33" y="3" width="20" height="40" rotated="true"  frameX="-0" frameY="-0" frameWidth="40" frameHeight="20"/>
-  <SubTexture name="dir/b & c.png" x="33" y="49" width="24" height="36" rotated="true"  frameX="-4" frameY="-2" frameWidth="48" frameHeight="32"/>
+  <SubTexture name="dir/b &amp; c.png" x="33" y="49" width="24" height="36" rotated="true"  frameX="-4" frameY="-2" frameWidth="48" frameHeight="32"/>
   <SubTexture name="it's:50%#1;x.png" x="33" y="91" width="18" height="32" rotated="true"  frameX="-6" frameY="-4" frameWidth="40" frameHeight="24"/>
 </TextureAtlas>

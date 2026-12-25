@@ -10,7 +10,7 @@ https://github.com/maoyeedy/texel
 	<dict>
         <key>frames</key>
         <dict>
-            <key>q"uo<te></key>
+            <key>q&quot;uo&lt;te&gt;</key>
             <dict>
                 <key>x</key><real>1.5</real>
                 <key>y</key><real>1.5</real>
@@ -21,7 +21,7 @@ https://github.com/maoyeedy/texel
                 <key>oW</key><real>12</real>
                 <key>oH</key><real>60</real>
             </dict>
-            <key>b & c</key>
+            <key>b &amp; c</key>
             <dict>
                 <key>x</key><real>16.5</real>
                 <key>y</key><real>1.5</real>

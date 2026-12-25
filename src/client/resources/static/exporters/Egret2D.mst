@@ -1,8 +1,8 @@
 {
-    "file": "{{config.imageName}}",
+    "file": "{{{config.imageName | jsonString}}}",
     "frames": {
         {{#rects}}
-        "{{{name}}}": {
+        "{{{name | jsonString}}}": {
             "x": {{frame.x}},
             "y": {{frame.y}},
             "w": {{frame.w}},

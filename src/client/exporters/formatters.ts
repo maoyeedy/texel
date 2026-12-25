@@ -12,7 +12,11 @@ export type IExporterFormatters = {
   pivotLeft: (sourceSize: number, offset: number, frameSize: number) => number;
   pivotBottom: (sourceSize: number, offset: number, frameSize: number) => number;
   escapeName: (name: string) => string;
+  jsonString: (value: string) => string;
+  xmlEscape: (value: string) => string;
 };
+
+const XML_ENTITIES: Record<string, string> = { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" };
 
 const formatters: IExporterFormatters = {
   add: (v1: number, v2: number): number => {
@@ -50,6 +54,14 @@ const formatters: IExporterFormatters = {
   },
   escapeName: (name: string): string => {
     return name.replace(/%/g, "%25").replace(/#/g, "%23").replace(/:/g, "%3A").replace(/;/g, "%3B").replace(/\\/g, "-").replace(/\//g, "-");
+  },
+  // The inside of a JSON string literal; the template supplies the quotes.
+  jsonString: (value: string): string => {
+    return JSON.stringify(value).slice(1, -1);
+  },
+  // Text or a double-quoted attribute. Leaves "/" and "=" alone, unlike {{ }}.
+  xmlEscape: (value: string): string => {
+    return value.replace(/[&<>"]/g, (char) => XML_ENTITIES[char]);
   },
 };
 

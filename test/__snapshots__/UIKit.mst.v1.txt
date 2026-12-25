@@ -10,7 +10,7 @@ https://github.com/maoyeedy/texel
 	<dict>
         <key>frames</key>
         <dict>
-            <key>q"uo<te>.png</key>
+            <key>q&quot;uo&lt;te&gt;.png</key>
             <dict>
                 <key>x</key><real>3</real>
                 <key>y</key><real>3</real>
@@ -21,7 +21,7 @@ https://github.com/maoyeedy/texel
                 <key>oW</key><real>24</real>
                 <key>oH</key><real>120</real>
             </dict>
-            <key>dir/b & c.png</key>
+            <key>dir/b &amp; c.png</key>
             <dict>
                 <key>x</key><real>33</real>
                 <key>y</key><real>3</real>

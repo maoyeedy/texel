@@ -1,7 +1,7 @@
 {
   "frames": [
     {
-      "filename": "q"uo<te>.png",
+      "filename": "q\"uo<te>.png",
       "frame": {
         "x": 3,
         "y": 3,

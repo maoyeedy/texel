@@ -91,8 +91,7 @@ interface IGodotSprite {
 
 test.each(["Godot (atlas)", "Godot (tileset)"])("%s: region plus margin restores the source image", (type) => {
   const { text, sheet } = exportSheet(type, IMAGES);
-  // The template leaves a trailing comma that Godot accepts and JSON.parse does not.
-  const data = JSON.parse(text.replace(/,(\s*\})/g, "$1")) as { textures: { sprites: IGodotSprite[] }[] };
+  const data = JSON.parse(text) as { textures: { sprites: IGodotSprite[] }[] };
   const sprites = new Map(data.textures[0].sprites.map((item) => [item.filename, item]));
   for (const [name, original] of Object.entries(IMAGES)) {
     const { region, margin } = sprites.get(name)!;

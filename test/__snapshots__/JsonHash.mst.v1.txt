@@ -1,6 +1,6 @@
 {
   "frames": {
-    "q"uo<te>.png": {
+    "q\"uo<te>.png": {
       "frame": {
         "x": 3,
         "y": 3,

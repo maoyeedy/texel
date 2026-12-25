@@ -178,7 +178,8 @@ class PackProcessor {
       height = ph;
     }
 
-    if (options.allowTrim) {
+    // Stored options can still ask for trim after the exporter lost it.
+    if (options.allowTrim && options.exporter?.allowTrim !== false) {
       Trimmer.trim(rects, alphaThreshold);
     }
 

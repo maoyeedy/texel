@@ -1,7 +1,7 @@
 {
 	"textures": [
 		{
-			"image": "{{config.imageFile}}",
+			"image": "{{{config.imageFile | jsonString}}}",
 			"size": {
 				"w": {{config.imageWidth}},
 				"h": {{config.imageHeight}}
@@ -9,7 +9,7 @@
 			"sprites": [
 				{{#rects}}
 				{
-					"filename": "{{{name}}}",
+					"filename": "{{{name | jsonString}}}",
 					"region": {
 						"x": {{frame.x}},
 						"y": {{frame.y}},
@@ -30,6 +30,6 @@
 	"meta": {
 		"app": "{{{appInfo.url}}}",
 		"version": "{{appInfo.version}}",
-		"format": "{{config.format}}",
+		"format": "{{config.format}}"
 	}
 }

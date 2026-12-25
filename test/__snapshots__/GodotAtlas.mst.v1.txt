@@ -8,7 +8,7 @@
 			},
 			"sprites": [
 				{
-					"filename": "q"uo<te>.png",
+					"filename": "q\"uo<te>.png",
 					"region": {
 						"x": 3,
 						"y": 3,
@@ -73,6 +73,6 @@
 	"meta": {
 		"app": "https://github.com/maoyeedy/texel",
 		"version": "0.1.0",
-		"format": "RGBA8888",
+		"format": "RGBA8888"
 	}
 }
