@@ -1,7 +1,7 @@
 {
   "name": "texel",
   "displayName": "Texel",
-  "version": "0.1.0",
+  "version": "2.0.0",
   "description": "Free online texture packer - Bun-native rewrite",
   "url": "https://github.com/maoyeedy/texel",
   "homepage": "https://github.com/maoyeedy/texel",
