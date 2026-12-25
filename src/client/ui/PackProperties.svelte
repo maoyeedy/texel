@@ -10,6 +10,7 @@
   import Storage from "../utils/Storage.ts";
 
   import exporters, { getExporterByType } from "../exporters/index.ts";
+  import { FORMAT_LABELS } from "../exporters/labels.ts";
   import packers, { getPackerByType } from "../packers/index.ts";
   import filters from "../filters/index.ts";
 
@@ -245,15 +246,6 @@
     }
   }
 
-  // Labels only: the stored type names stay.
-  const FORMAT_LABELS: Record<string, string> = {
-    Unity3D: "Unity",
-    UnrealEngine: "Unreal Engine",
-    "pixi.js": "PixiJS",
-    "css (modern)": "CSS",
-    "css (old)": "CSS (legacy)",
-    custom: "Custom",
-  };
   const FILTER_LABELS: Record<string, string> = { mask: "mask (silhouette)", grayscale: "grayscale (Rec.709)" };
   const formatOptions = exporters.map((node) => ({ value: node.type, label: FORMAT_LABELS[node.type] ?? node.type, meta: node.fileExt ? `.${node.fileExt}` : undefined }));
   const imageOptions = [

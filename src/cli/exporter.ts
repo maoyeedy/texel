@@ -8,6 +8,7 @@ import appInfo from "../../package.json";
 import mustache from "mustache";
 import wax from "@jvitela/mustache-wax";
 import formatters from "../client/exporters/formatters.ts";
+import { FORMAT_LABELS } from "../client/exporters/labels.ts";
 import type { IExporterDef, IExporterTemplateData, IPackedRect, IPackOptions } from "../client/types.ts";
 
 import Cocos2d from "../client/resources/static/exporters/Cocos2d.mst" with { type: "text" };
@@ -51,7 +52,7 @@ const templates: Record<string, string> = {
 
 export function getExporterByType(type: string): IExporterDef | null {
   for (const item of list) {
-    if (item.type === type) {
+    if (item.type === type || FORMAT_LABELS[item.type] === type) {
       return item;
     }
   }
