@@ -542,6 +542,11 @@
 </div>
 
 <style>
+  /* Room for three digits, so that a new count moves nothing. */
+  .k-count {
+    min-width: 32px;
+  }
+
   /* The pane can be dragged narrow: the words go, the buttons stay. */
   .u-commands {
     container-type: inline-size;

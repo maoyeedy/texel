@@ -5,7 +5,7 @@
 // minimal canvas shim (src/cli/canvas.ts) and data export via the client
 // mustache templates embedded at build time (src/cli/exporter.ts).
 //
-// Usage: ftp <input-dir> <output-dir> [options]
+// Usage: texel <input-dir> <output-dir> [options]
 
 import { readdir, mkdir, readFile, writeFile } from "node:fs/promises";
 import { extname, join, resolve as resolvePath } from "node:path";
@@ -50,7 +50,7 @@ interface CliOptions {
 const IMAGE_EXTENSIONS = new Set([".png", ".jpg", ".jpeg"]);
 
 function printUsage(): void {
-  console.log("Usage: ftp <input-dir> <output-dir> [options]");
+  console.log("Usage: texel <input-dir> <output-dir> [options]");
   console.log("");
   console.log("Packs PNG/JPEG images from <input-dir> into sprite sheet(s) in <output-dir>.");
   console.log("");

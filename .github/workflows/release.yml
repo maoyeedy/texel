@@ -1,0 +1,30 @@
+name: Release page ZIP
+
+on:
+  release:
+    types: [published]
+
+permissions:
+  contents: write
+
+jobs:
+  page-zip:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: 1.5.0
+
+      - run: bun install --frozen-lockfile
+      - run: bun run build
+
+      - name: Attach the built page to the release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ github.event.release.tag_name }}
+        run: |
+          cp LICENSE.md dist/
+          (cd dist && zip -r "../texel-$TAG.zip" . -x '*.map')
+          gh release upload "$TAG" "texel-$TAG.zip" --clobber

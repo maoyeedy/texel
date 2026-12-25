@@ -126,7 +126,7 @@
       });
     }
 
-    Downloader.run(files, textureName + ".zip");
+    Downloader.run(files, `${textureName.replace(/\.[^.]+$/, "")}.zip`);
 
     Observer.emit(GLOBAL_EVENT.HIDE_SHADER);
   }
@@ -329,7 +329,7 @@
     <label class="k-note" for="split-scale">Scale</label>
     <input type="range" id="split-scale" class="u-range" min="0.1" max="2" step="0.1" value="1" bind:this={rangeEl} oninput={changeScale} />
     <span class="k-spacer"></span>
-    <button type="button" class="k-btn is-primary" title="Save the frames as separate images in a ZIP" onclick={doSplit}>{frameCount ? `Save ${frameCount} PNGs` : "Save PNGs"}</button>
+    <button type="button" class="k-btn is-primary u-save" title="Save the frames as separate images in a ZIP" onclick={doSplit}>{frameCount ? `Save ${frameCount} PNGs` : "Save PNGs"}</button>
   {/snippet}
 </Dialog>
 
@@ -341,6 +341,11 @@
 
   :global(dialog.u-split-dialog > .k-dialog-body) {
     flex: 1 1 0;
+  }
+
+  /* Room for four digits, so that the frame count moves nothing. */
+  .u-save {
+    width: 128px;
   }
 
   .u-files {

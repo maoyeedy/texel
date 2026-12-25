@@ -156,6 +156,12 @@ function startExporter(exporter: IExporterDef, data: IPackedRect[], options: IPa
           return;
         }
 
+        // A custom format that was never written: fetching its empty name would export whatever the server answers.
+        if (!exporter.template) {
+          reject(new Error("The custom format has no template yet. Write it with the pencil button."));
+          return;
+        }
+
         GET(
           "static/exporters/" + exporter.template,
           null,

@@ -1,17 +1,17 @@
 # texel
 
-Bun-native rewrite of free-tex-packer. Full rewrite, not a fork; does not track upstream. Web-only (Electron removed), with a Svelte 5 + Vite UI and an AOT-compiled CLI.
+Texture atlas packer: a static web page (Svelte 5 + Vite) and the `texel` command (`bun compile`). Started from free-tex-packer (MIT), not a fork; it does not track upstream.
 
-Shared farm context: [../../CLAUDE.md](../../CLAUDE.md) and [../../scope.md](../../scope.md) -- stack contract, gate, layout convention, upstreams, shared tooling. This file holds repo-specific rules.
+Shared farm context: [../CLAUDE.md](../CLAUDE.md) and [../scope.md](../scope.md) -- stack contract, gate, layout convention, upstreams, shared tooling. This file holds repo-specific rules.
 
 ## Commands
 
 - `bun run dev` -- Vite dev server with Svelte HMR at http://127.0.0.1:4000
 - `bun run build` -- production bundle to `dist/` with Vite + bundle analysis
-- `bun run build:cli` -- compile CLI to native executable at `dist/ftp(.exe)`
+- `bun run build:cli` -- compile CLI to native executable at `dist/texel(.exe)`; `bun run build` empties `dist/`, so compile the CLI after it
 - `bun run check` -- full gate: Bun typecheck + svelte-check + type-aware lint + fmt + test; lint and svelte-check fail on warnings; pre-push and CI run this gate
 - `bun run typecheck` -- run both Bun typecheck and svelte-check; required for `.svelte` files
-- `bun run test` -- run repo tests only (scoped to `test/`; reference clones live at farm-level `../../upstreams/`, so bare `bun test` is safe)
+- `bun run test` -- run repo tests only (scoped to `test/`; reference clones live at farm-level `../upstreams/`, so bare `bun test` is safe)
 - `bun test test/exporters.test.ts` -- narrowest test (exporter snapshot tests)
 
 Always pass `--no-script` to direct `bun check`/`bun lint`/`bun fmt` calls; the package.json scripts shadow the built-ins.
@@ -40,12 +40,13 @@ Always pass `--no-script` to direct `bun check`/`bun lint`/`bun fmt` calls; the 
 ## Conventions
 
 Farm-wide conventions (ASCII, Conventional Commits, strict TypeScript, stack
-roles, gate) live in ../../CLAUDE.md and ../../scope.md; this section holds
+roles, gate) live in ../CLAUDE.md and ../scope.md; this section holds
 texel-specific rules and deviations.
 
 - Use `.ts` extensions in TypeScript import specifiers and `.svelte` for component imports (required by `allowImportingTsExtensions` and the Svelte plugin).
 - Style rules `prefer-template`, `no-non-null-assertion`, `no-explicit-any` are deliberately off in `bunfig.toml` -- do not "fix" them.
 - TypeScript 7 farm-wide: `tsconfig.json` carries a `contentMappers` entry (`@sveltejs/ts-content-mapper`) so `.svelte` imports resolve; `bun check` needs `--runExternalCode` for it (already in the `typecheck` script). `src/svelte.d.ts` is the ambient `*.svelte` fallback for tools that cannot execute mappers (`bun lint --type-aware` has no such flag) -- do not delete it.
+- The page is web only: no desktop shell. Add platform methods under `src/client/platform/`.
 - Preserve canvas rotation, trimming, hit-testing, selection, localStorage keys, and exporter template loading unless a separately tested behavior change is intended.
 - Run `bun run build` after changing Vite, the HTML shell, static paths, or client dependencies; run `bun run build:cli` after changing shared client logic or CLI inputs.
 - Validate UI behavior with browser probes; a green unit-test run does not prove canvas, event timing, persistence, or layout parity.
@@ -61,8 +62,12 @@ texel-specific rules and deviations.
 
 - Pre-commit: lints and formats staged files; fails closed on lint or format errors, fails open when bun is absent.
 - Pre-push: runs `bun run check`, including svelte-check. Fail open when bun is absent.
-- Hooks are shared at farm level: sources in `../../scripts/hooks/`, installed into `.git/hooks/` by `../../scripts/install-hooks.ts`.
+- Hooks are shared at farm level: sources in `../scripts/hooks/`, installed into `.git/hooks/` by `../scripts/install-hooks.ts`.
 
 ## CI/CD
 
-- `.github/workflows/ci.yml` -- `check` runs install, `bun run check`, build, and CLI compile on PRs targeting `main` only, not on pushes; `.github/workflows/deploy.yml` builds and publishes GitHub Pages on pushes to `main`.
+- `.github/workflows/ci.yml` -- `check` runs install, `bun run check`, build, and CLI compile on PRs targeting `main` only, not on pushes; `.github/workflows/deploy.yml` builds and publishes GitHub Pages on pushes to `main`; `.github/workflows/release.yml` attaches the built page as `texel-<tag>.zip` to a published GitHub release.
+
+## Planned work
+
+Work planned after 2.0.0 is in [../docs/roadmap-2.1.md](../docs/roadmap-2.1.md).

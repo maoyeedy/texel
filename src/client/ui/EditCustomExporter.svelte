@@ -16,7 +16,7 @@
 
   const appInfo = appInfoJson as unknown as IAppInfo;
 
-  const DOCS_LINK = { href: appInfo.homepage, target: "_blank" };
+  const DOCS_LINK = { href: `${appInfo.homepage}/blob/main/docs/custom-format.md`, target: "_blank" };
 
   const exporter = getExporterByType("custom")!;
 
