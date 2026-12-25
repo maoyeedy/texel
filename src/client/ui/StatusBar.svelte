@@ -2,8 +2,9 @@
   import { onDestroy } from "svelte";
 
   import { Observer, GLOBAL_EVENT } from "../Observer.ts";
+  import StatusMessage, { type Status } from "./kit/StatusMessage.svelte";
 
-  import type { IPackedSheetData, IImagesMap } from "./types.ts";
+  import type { IMessageBoxButton, IPackedSheetData, IImagesMap } from "./types.ts";
 
   /** Auto-clear delay for transient status bar messages. */
   const MESSAGE_CLEAR_MS = 4000;
@@ -12,15 +13,7 @@
   let sheetWidth = $state(0);
   let sheetHeight = $state(0);
   let fillPercent = $state(0);
-
-  let statusText = $state("Ready");
-  let statusError = $state(false);
-  let messageTimer: ReturnType<typeof setTimeout> | null = null;
-
-  function setStatus(text: string, isError: boolean): void {
-    statusText = text;
-    statusError = isError;
-  }
+  let message = $state.raw<Status | null>(null);
 
   function onImagesListChanged(images: IImagesMap): void {
     imageCount = Object.keys(images).length;
@@ -60,25 +53,16 @@
   }
 
   function onShowShader(): void {
-    setStatus("Packing...", false);
+    message = { text: "Packing...", timeout: 0 };
   }
 
   function onHideShader(): void {
-    setStatus("Ready", false);
+    message = null;
   }
 
-  function onShowMessage(content: unknown): void {
-    if (messageTimer !== null) {
-      clearTimeout(messageTimer);
-      messageTimer = null;
-    }
-
-    setStatus(String(content), true);
-
-    messageTimer = setTimeout(() => {
-      messageTimer = null;
-      setStatus("Ready", false);
-    }, MESSAGE_CLEAR_MS);
+  // A question is answered in its dialog; only statements are repeated here.
+  function onShowMessage(content: unknown, buttons: Record<string, IMessageBoxButton> | null = null): void {
+    if (!buttons) message = { text: String(content), kind: "err", timeout: MESSAGE_CLEAR_MS };
   }
 
   // Subscribe at component init so the bar hears events emitted while
@@ -95,50 +79,16 @@
     Observer.off(GLOBAL_EVENT.SHOW_SHADER, onShowShader);
     Observer.off(GLOBAL_EVENT.HIDE_SHADER, onHideShader);
     Observer.off(GLOBAL_EVENT.SHOW_MESSAGE, onShowMessage);
-
-    if (messageTimer !== null) {
-      clearTimeout(messageTimer);
-      messageTimer = null;
-    }
   });
 </script>
 
-<div class="statusbar">
-  <div class="statusbar-stats">
+<footer class="k-statusbar">
+  <span class="k-num">
     {#if imageCount > 0}
-      <span>{imageCount} images</span>
-      <span class="statusbar-sep">|</span>
-      <span>{#if sheetWidth > 0}{sheetWidth}x{sheetHeight}{:else}-{/if}</span>
-      <span class="statusbar-sep">|</span>
-      <span>{fillPercent}% fill</span>
+      {imageCount} {imageCount === 1 ? "sprite" : "sprites"}, {sheetWidth > 0 ? `${sheetWidth}x${sheetHeight}` : "-"}, {fillPercent}% full
     {:else}
-      <span>No images</span>
+      No sprites
     {/if}
-  </div>
-  <div class={["statusbar-status", statusError ? "error" : ""]}>{statusText}</div>
-</div>
-
-<style>
-  .statusbar {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    height: var(--statusbar-height);
-    padding: 0 var(--space-2);
-    background: var(--toolbar-bg);
-    border-top: var(--border-hairline) solid var(--toolbar-border);
-    font-size: var(--font-size-small);
-    color: var(--text-muted);
-    flex-shrink: 0;
-  }
-
-  .statusbar-stats {
-    display: flex;
-    align-items: center;
-    gap: var(--space-2);
-  }
-
-  .statusbar-status.error {
-    color: var(--text-error);
-  }
-</style>
+  </span>
+  <StatusMessage {message} onclear={() => (message = null)} />
+</footer>

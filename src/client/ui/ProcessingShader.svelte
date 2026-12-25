@@ -1,8 +1,12 @@
 <script lang="ts">
+  import Icon from "./Icon.svelte";
+
   let shaderEl: HTMLDivElement;
 
   $effect(() => {
     const shader = shaderEl;
+    // The top layer keeps it above an open dialog.
+    shader.showPopover();
     shader.style.visibility = "hidden";
 
     const showTimer = setTimeout(() => {
@@ -13,41 +17,26 @@
   });
 </script>
 
-<div bind:this={shaderEl} class="processing-shader">
-  <div class="spinner"></div>
-  <div class="processing-text">Please, wait...</div>
+<div bind:this={shaderEl} class="processing-shader" popover="manual" role="status">
+  <Icon name="arrows-clockwise" class="is-busy" />
+  <div>Please wait...</div>
 </div>
 
 <style>
   .processing-shader {
     position: fixed;
     inset: 0;
-    background: rgba(0, 0, 0, 0.6);
+    width: 100%;
+    height: 100%;
+    margin: 0;
+    padding: 0;
+    border: 0;
+    background: var(--scrim);
+    color: var(--text-primary);
     display: flex;
     flex-direction: column;
+    gap: var(--space-lg);
     align-items: center;
     justify-content: center;
-    z-index: 1000;
-  }
-
-  .spinner {
-    width: 32px;
-    height: 32px;
-    border: 3px solid var(--row-hover);
-    border-top-color: var(--input-focus-border);
-    border-radius: 50%;
-    animation: spin 0.8s linear infinite;
-  }
-
-  .processing-text {
-    margin-top: var(--space-3);
-    color: var(--text-default);
-    font-size: var(--font-size-body);
-  }
-
-  @keyframes spin {
-    to {
-      transform: rotate(360deg);
-    }
   }
 </style>

@@ -9,8 +9,8 @@ import type { IMessageBoxButton, IMessageBoxDescriptor } from "./types.ts";
 export function createMessageQueue(onChange: (current: IMessageBoxDescriptor | null) => void): { close: () => void; dispose: () => void } {
   let queue: IMessageBoxDescriptor[] = [];
 
-  function show(content: unknown, buttons: Record<string, IMessageBoxButton> | null = null, source?: string): void {
-    const message = { content: content, buttons: buttons, packError: source === PACK_ERROR };
+  function show(content: unknown, buttons: Record<string, IMessageBoxButton> | null = null, source?: string, title?: string): void {
+    const message = { content: content, buttons: buttons, packError: source === PACK_ERROR, title: title };
     const stale = message.packError ? queue.findIndex((shown) => shown.packError) : -1;
     if (stale >= 0) {
       queue[stale] = message;

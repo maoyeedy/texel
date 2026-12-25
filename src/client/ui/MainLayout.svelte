@@ -11,26 +11,30 @@
   import OldBrowserBlocker from "./OldBrowserBlocker.svelte";
   import EditCustomExporter from "./EditCustomExporter.svelte";
   import SheetSplitter from "./SheetSplitter.svelte";
-  import PanelSplitter from "./PanelSplitter.svelte";
+  import Splitter from "./kit/Splitter.svelte";
 
   import { Observer, GLOBAL_EVENT } from "../Observer.ts";
   import { createMessageQueue } from "./messageQueue.ts";
   import type { IMessageBoxDescriptor } from "./types.ts";
 
-  let messageDesc = $state<IMessageBoxDescriptor | null>(null);
+  let messageDesc = $state.raw<IMessageBoxDescriptor | null>(null);
   let shader = $state(false);
   let editCustomExporter = $state(false);
   let sheetSplitter = $state(false);
 
-  // Panel widths (px), persisted to localStorage
-  let assetsWidth = $state(280);
-  let inspectorWidth = $state(320);
+  // Pane widths (px), persisted to localStorage by the splitters.
+  const ASSETS = { key: "texel-assets-width", initial: 328, min: 150, max: 420 };
+  const INSPECTOR = { key: "texel-inspector-width", initial: 312, min: 214, max: 460 };
+  /** What the preview between them keeps, with the two splitters. */
+  const PREVIEW_MIN = 280 + 8;
 
-  // Load persisted panel widths
-  const storedAssets = localStorage.getItem("texel-assets-width");
-  const storedInspector = localStorage.getItem("texel-inspector-width");
-  if (storedAssets) assetsWidth = parseInt(storedAssets, 10) || 280;
-  if (storedInspector) inspectorWidth = parseInt(storedInspector, 10) || 320;
+  const stored = (pane: typeof ASSETS): number => Math.max(pane.min, Math.min(pane.max, Number(localStorage.getItem(pane.key)) || pane.initial));
+
+  let assetsWidth = $state(stored(ASSETS));
+  let inspectorWidth = $state(stored(INSPECTOR));
+  // What a narrow window left of each pane: the splitters start from what is on screen.
+  let assetsShown = $state(0);
+  let inspectorShown = $state(0);
 
   function showShader(): void {
     shader = true;
@@ -56,18 +60,6 @@
     sheetSplitter = false;
   }
 
-  function onAssetsResize(deltaX: number): void {
-    const next = Math.max(200, Math.min(500, assetsWidth + deltaX));
-    assetsWidth = next;
-    localStorage.setItem("texel-assets-width", String(next));
-  }
-
-  function onInspectorResize(deltaX: number): void {
-    const next = Math.max(280, Math.min(450, inspectorWidth - deltaX));
-    inspectorWidth = next;
-    localStorage.setItem("texel-inspector-width", String(next));
-  }
-
   // Subscribe at component init so the layout hears events emitted while
   // child components mount, matching the React constructor timing.
   const messages = createMessageQueue((current) => (messageDesc = current));
@@ -89,21 +81,39 @@
   });
 </script>
 
-<div class="app-shell">
+<div class="k-app">
   <Toolbar />
-  <div class="app-body">
-    <div class="panel-assets" style="width: {assetsWidth}px">
+  <main class="k-workspace">
+    <section class="k-pane u-pane-sprites" aria-label="Sprites" style:width="{assetsWidth}px" bind:offsetWidth={assetsShown}>
       <ImagesList />
-    </div>
-    <PanelSplitter onResize={onAssetsResize} />
-    <div class="panel-preview">
-      <PackResults />
-    </div>
-    <PanelSplitter onResize={onInspectorResize} />
-    <div class="panel-inspector" style="width: {inspectorWidth}px">
+    </section>
+    <Splitter
+      label="Resize Sprites pane"
+      side="left"
+      value={assetsShown || assetsWidth}
+      onchange={(size) => (assetsWidth = size)}
+      min={ASSETS.min}
+      max={ASSETS.max}
+      initial={ASSETS.initial}
+      rest={PREVIEW_MIN + INSPECTOR.min}
+      storageKey={ASSETS.key}
+    />
+    <PackResults />
+    <Splitter
+      label="Resize Inspector pane"
+      side="right"
+      value={inspectorShown || inspectorWidth}
+      onchange={(size) => (inspectorWidth = size)}
+      min={INSPECTOR.min}
+      max={INSPECTOR.max}
+      initial={INSPECTOR.initial}
+      rest={PREVIEW_MIN + ASSETS.min}
+      storageKey={INSPECTOR.key}
+    />
+    <section class="k-pane u-pane-inspector" aria-label="Inspector" style:width="{inspectorWidth}px" bind:offsetWidth={inspectorShown}>
       <PackProperties />
-    </div>
-  </div>
+    </section>
+  </main>
   <StatusBar />
 </div>
 
@@ -114,86 +124,8 @@
 {#if sheetSplitter}
   <SheetSplitter />
 {/if}
+<!-- After the other dialogs, so that it opens on top of them. -->
+<MessageBox message={messageDesc} closeCallback={messages.close} />
 {#if shader}
   <ProcessingShader />
 {/if}
-{#if messageDesc}
-  <MessageBox
-    content={messageDesc.content}
-    buttons={messageDesc.buttons}
-    closeCallback={messages.close}
-  />
-{/if}
-
-<style>
-  .app-shell {
-    display: flex;
-    flex-direction: column;
-    width: 100%;
-    height: 100%;
-    overflow: hidden;
-    background: var(--window-bg);
-  }
-
-  .app-body {
-    display: flex;
-    flex: 1;
-    overflow: hidden;
-    min-height: 0;
-  }
-
-  .panel-assets {
-    flex-shrink: 0;
-    overflow: hidden;
-    display: flex;
-    flex-direction: column;
-    min-width: 200px;
-    max-width: 500px;
-  }
-
-  .panel-preview {
-    flex: 1;
-    overflow: hidden;
-    display: flex;
-    flex-direction: column;
-    min-width: 0;
-    background: var(--pane-bg);
-  }
-
-  .panel-inspector {
-    flex-shrink: 0;
-    overflow: hidden;
-    display: flex;
-    flex-direction: column;
-    min-width: 280px;
-    max-width: 450px;
-  }
-
-  /* Responsive: stack vertically below 768px */
-  @media (max-width: 768px) {
-    .app-body {
-      flex-direction: column;
-    }
-
-    .panel-assets {
-      width: 100% !important;
-      max-width: none;
-      max-height: 200px;
-    }
-
-    .panel-inspector {
-      width: 100% !important;
-      max-width: none;
-      max-height: 300px;
-    }
-
-    .panel-preview {
-      min-height: 200px;
-    }
-
-    /* Hide splitters on mobile */
-    .app-body :global(.panel-splitter) {
-      display: none;
-    }
-  }
-</style>

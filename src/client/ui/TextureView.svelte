@@ -178,27 +178,11 @@
 <style>
   .texture-view {
     display: inline-block;
-    border: var(--border-hairline) solid var(--window-border);
+    border: 1px solid var(--divider-strong);
   }
 
   .texture-view canvas {
-    image-rendering: pixelated;
     display: block;
-  }
-
-  .grid-back {
-    background-image: url("static/images/grid.png");
-  }
-
-  .white-back {
-    background: #ffffff;
-  }
-
-  .pink-back {
-    background: #ff00ff;
-  }
-
-  .black-back {
-    background: #000000;
+    image-rendering: pixelated;
   }
 </style>

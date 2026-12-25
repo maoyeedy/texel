@@ -10,23 +10,6 @@ export interface IImageItem extends HTMLImageElement {
 
 export type IImagesMap = Record<string, IImageItem>;
 
-/** Image entry as rendered by a tree leaf item. */
-export interface IImagesTreeImage {
-  src: string;
-  selected?: boolean;
-  current?: boolean;
-}
-
-/** A node of the images tree: either a folder (with items) or a file leaf (with img). */
-export interface IImagesTreeItem {
-  isFolder?: boolean;
-  selected?: boolean;
-  name: string;
-  path: string;
-  items?: IImagesTreeItem[];
-  img?: IImagesTreeImage;
-}
-
 /** A single message box button descriptor. */
 export interface IMessageBoxButton {
   caption: string;
@@ -37,6 +20,7 @@ export interface IMessageBoxDescriptor {
   content: unknown;
   buttons: Record<string, IMessageBoxButton> | null;
   packError?: boolean;
+  title?: string;
 }
 
 /** A packed sheet as delivered to the view components: rects + rendered canvas. */

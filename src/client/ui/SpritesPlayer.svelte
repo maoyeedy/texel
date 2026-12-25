@@ -31,7 +31,6 @@
 
   let selectedImages: string[] = [];
 
-  let playerContainerRef: HTMLDivElement;
   let viewRef: HTMLCanvasElement;
   let bufferRef: HTMLCanvasElement;
   let speedRef: HTMLInputElement;
@@ -47,8 +46,6 @@
   }
 
   function setup(): void {
-    playerContainerRef.className = "player-view-container " + textureBack;
-
     textures = [];
 
     if (!data) return;
@@ -80,15 +77,8 @@
     updateCurrentTextures();
   }
 
-  // Note: shadows React.Component.forceUpdate, kept from the original code.
-  // Never wired to an element in the current source; preserved as-is.
-  function forceUpdate(e?: KeyboardEvent): void {
-    const key = e?.keyCode || e?.which;
-    if (key === 13) updateCurrentTextures();
-  }
-
   function onSpeedChange(e: Event): void {
-    fpsRef.innerHTML = (e.target as HTMLInputElement).value + " fps";
+    fpsRef.textContent = (e.target as HTMLInputElement).value + " fps";
   }
 
   function updateCurrentTextures(): void {
@@ -196,7 +186,7 @@
   }
 
   // Mirrors componentDidMount + componentDidUpdate: setup() while started,
-  // stop() otherwise. Re-runs when start, data or textureBack change.
+  // stop() otherwise. Re-runs when start or data change.
   $effect(() => {
     if (start) setup();
     else stop();
@@ -210,86 +200,52 @@
   });
 </script>
 
-<div class="player-container">
-  <div class="player-window">
-    <div class="player-back {textureBack}">
-      <div bind:this={playerContainerRef}>
-        <canvas bind:this={viewRef} class="player-canvas">{" "}</canvas>
-        <canvas bind:this={bufferRef} class="player-buffer">{" "}</canvas>
-      </div>
-    </div>
-    <div class="player-controls">
-      <label class="player-label" for="player-speed">Animation speed:</label>
-      <input type="range" bind:this={speedRef} id="player-speed" class="player-speed unity-slider" max="60" min="1" value="10" oninput={onSpeedChange} />
-      <div bind:this={fpsRef} class="player-fps">10 fps</div>
-    </div>
+<div class="u-player">
+  <div class={["u-frame", textureBack]}>
+    <canvas bind:this={viewRef} class="u-canvas">{" "}</canvas>
+    <canvas bind:this={bufferRef} class="u-buffer">{" "}</canvas>
+  </div>
+  <div class="u-controls">
+    <label class="k-note" for="player-speed">Preview Speed</label>
+    <input type="range" bind:this={speedRef} id="player-speed" class="u-range" max="60" min="1" value="10" oninput={onSpeedChange} />
+    <div bind:this={fpsRef} class="k-note k-num u-fps">10 fps</div>
   </div>
 </div>
 
 <style>
-  .player-container {
-    width: 100%;
-    padding: var(--space-4);
+  .u-player {
     display: flex;
     flex-direction: column;
     align-items: center;
+    gap: var(--space-md);
+    padding: var(--space-xl);
   }
 
-  .player-window {
-    background: var(--pane-bg);
-    border: var(--border-hairline) solid var(--window-border);
-    border-radius: var(--radius-small);
-    padding: var(--space-3);
+  .u-frame {
+    border: 1px solid var(--divider-strong);
+    line-height: 0;
   }
 
-  .player-canvas {
-    image-rendering: pixelated;
+  .u-canvas {
     display: block;
-    border: var(--border-hairline) solid var(--window-border);
+    image-rendering: pixelated;
   }
 
-  .player-buffer {
+  .u-buffer {
+    position: absolute;
     width: 1px;
     height: 1px;
     opacity: 0;
   }
 
-  .player-controls {
-    margin-top: var(--space-2);
+  .u-controls {
     display: flex;
     align-items: center;
-    gap: var(--space-2);
+    gap: var(--space-md);
   }
 
-  .player-label {
-    color: var(--text-label);
-    font-size: var(--font-size-body);
-  }
-
-  .player-speed {
-    width: 120px;
-  }
-
-  .player-fps {
-    color: var(--text-muted);
-    font-size: var(--font-size-small);
-    min-width: 40px;
+  .u-fps {
+    min-width: 42px;
     text-align: right;
-  }
-
-  .grid-back {
-    background-image: url("static/images/grid.png");
-  }
-
-  .white-back {
-    background: #ffffff;
-  }
-
-  .pink-back {
-    background: #ff00ff;
-  }
-
-  .black-back {
-    background: #000000;
   }
 </style>

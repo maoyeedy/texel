@@ -1,18 +1,14 @@
 <script lang="ts">
   import { onDestroy, onMount } from "svelte";
   import { Observer, GLOBAL_EVENT } from "../Observer.ts";
-  import TabStrip from "./TabStrip.svelte";
+  import Tabs from "./kit/Tabs.svelte";
+  import { panelProps } from "./kit/tabs.ts";
+  import { textureBacks } from "./textureBacks.ts";
+  import Swatches from "./Swatches.svelte";
   import TextureView from "./TextureView.svelte";
   import SpritesPlayer from "./SpritesPlayer.svelte";
   import type { IPackedSheetData } from "./types.ts";
 
-  const textureBackColors: string[] = ["grid-back", "white-back", "pink-back", "black-back"];
-  const textureBackLabels: Record<string, string> = {
-    "grid-back": "Grid",
-    "white-back": "White",
-    "pink-back": "Pink",
-    "black-back": "Black",
-  };
   const step = 0.1;
 
   const previewTabs = [
@@ -21,11 +17,12 @@
   ];
 
   let packResult = $state<IPackedSheetData[] | null>(null);
-  let textureBack = $state(textureBackColors[0]);
+  let textureBack = $state(textureBacks[0].id);
   let displayOutline = $state(false);
   let selectedImages = $state<string[]>([]);
   let playerVisible = $state(false);
   let scale = $state(1);
+  let tab = $derived(playerVisible ? "animations" : "preview");
 
   let rangeRef: HTMLInputElement;
   let wheelRef: HTMLDivElement;
@@ -36,16 +33,6 @@
 
   function updatePackResult(data: IPackedSheetData[]): void {
     packResult = data;
-  }
-
-  function setBack(e: MouseEvent): void {
-    const classNames = (e.target as HTMLElement).className.split(" ");
-    for (const name of classNames) {
-      if (textureBackColors.indexOf(name) >= 0) {
-        textureBack = name;
-        return;
-      }
-    }
   }
 
   function clearSelection(): void {
@@ -94,10 +81,6 @@
     scale = Number((e.target as HTMLInputElement).value);
   }
 
-  function toggleSpritesPlayer(): void {
-    playerVisible = !playerVisible;
-  }
-
   function onTabChange(id: string): void {
     playerVisible = id === "animations";
   }
@@ -116,133 +99,66 @@
   });
 </script>
 
-<div class="results-view">
-  <TabStrip tabs={previewTabs} activeId={playerVisible ? "animations" : "preview"} onTabChange={onTabChange} />
+<section class="k-pane u-pane-preview" aria-label="Atlas preview">
+  <div class="k-panebar">
+    <Tabs name="preview" label="Preview mode" tabs={previewTabs} selected={tab} onselect={onTabChange} />
+  </div>
 
-  <div
-    bind:this={wheelRef}
-    class="results-view-container"
-    role="tabpanel"
-    aria-label="Packed result preview"
-    tabindex="0"
-    onclick={clearSelection}
-    onkeydown={onContainerKeydown}
-  >
-    {#if !playerVisible}
-      {#if packResult && packResult.length}
-        {#each packResult as item, ix (ix)}
-          <TextureView data={item} {scale} {textureBack} {selectedImages} {displayOutline} />
-        {/each}
-      {:else}
-        <div class="empty-state">Add images to see the packed result</div>
+  <!-- svelte-ignore a11y_click_events_have_key_events, a11y_no_noninteractive_tabindex, a11y_no_static_element_interactions -->
+  <div bind:this={wheelRef} class="k-scroll u-stage" {...panelProps("preview", "preview", tab)} tabindex="0" onclick={clearSelection} onkeydown={onContainerKeydown}>
+    {#if packResult && packResult.length}
+      {#if !playerVisible}
+        <div class="u-sheets">
+          {#each packResult as item, ix (ix)}
+            <TextureView data={item} {scale} {textureBack} {selectedImages} {displayOutline} />
+          {/each}
+        </div>
       {/if}
     {:else}
+      <div class="k-empty"><p class="k-note">Add sprites to see the packed atlas</p></div>
+    {/if}
+  </div>
+  <div class="k-scroll u-stage" {...panelProps("preview", "animations", tab)}>
+    {#if playerVisible}
       <SpritesPlayer data={packResult} start={playerVisible} {textureBack} />
     {/if}
   </div>
 
-  <div class="results-view-footer">
-    {#each textureBackColors as name (name)}
-      <button
-        type="button"
-        class={"swatch " + name + (textureBack === name ? " selected" : "")}
-        aria-label={"Background " + textureBackLabels[name]}
-        onclick={setBack}
-      ></button>
-    {/each}
-    <label class="footer-label" for="result-view-outline">Outlines</label>
-    <input type="checkbox" id="result-view-outline" class="unity-checkbox" onchange={changeOutlines} />
-    <label class="footer-label" for="result-view-scale">Scale</label>
-    <input bind:this={rangeRef} type="range" id="result-view-scale" class="unity-slider footer-range" min="0.1" max="2" step="0.1" value="1" oninput={changeScale} />
-    <div class="footer-spacer"></div>
-    <button type="button" class="unity-btn unity-btn--mini" onclick={toggleSpritesPlayer}>Animations</button>
+  <div class="k-toolbar is-bottom u-display" role="toolbar" aria-label="Preview display">
+    <Swatches value={textureBack} onchange={(value) => (textureBack = value)} />
+    <span class="k-sep" aria-hidden="true"></span>
+    <label class="k-option"><input type="checkbox" class="k-check" onchange={changeOutlines} />Outlines</label>
+    <span class="k-spacer"></span>
+    <label class="k-note u-scale" for="result-view-scale">Scale</label>
+    <input bind:this={rangeRef} type="range" id="result-view-scale" class="u-range" aria-label="Scale" min="0.1" max="2" step="0.1" value="1" oninput={changeScale} />
   </div>
-</div>
+</section>
 
 <style>
-  .results-view {
-    display: flex;
-    flex-direction: column;
-    flex: 1;
-    min-height: 0;
-    width: 100%;
-    height: 100%;
-    overflow: hidden;
-    background: var(--pane-bg);
+  .u-display {
+    container-type: inline-size;
   }
 
-  .results-view-container {
-    flex: 1;
-    min-height: 0;
-    overflow: auto;
-    background: var(--pane-bg);
-    padding: var(--space-2);
+  /* The pane is at its narrowest in a small window: the slider names itself by its place. */
+  @container (max-width: 340px) {
+    .u-scale {
+      display: none;
+    }
+
+    .u-display input[type="range"] {
+      width: 56px;
+    }
+  }
+
+  .u-stage {
+    background: var(--surface-sunken);
+  }
+
+  .u-sheets {
     display: flex;
     flex-wrap: wrap;
-    gap: var(--space-2);
     align-content: flex-start;
-  }
-
-  .empty-state {
-    width: 100%;
-    padding: var(--space-4) var(--space-2);
-    text-align: center;
-    color: var(--text-muted);
-  }
-
-  .results-view-footer {
-    display: flex;
-    align-items: center;
-    gap: var(--space-2);
-    flex-shrink: 0;
-    height: var(--toolbar-height);
-    padding: 0 var(--space-2);
-    background: var(--toolbar-bg);
-    border-top: var(--border-hairline) solid var(--toolbar-border);
-  }
-
-  .swatch {
-    width: 20px;
-    height: 20px;
-    flex-shrink: 0;
-    padding: 0;
-    border: var(--border-hairline) solid var(--window-border);
-    border-radius: var(--radius-small);
-    cursor: pointer;
-  }
-
-  .swatch.selected {
-    border: 2px solid var(--input-focus-border);
-  }
-
-  .grid-back {
-    background-image: url("static/images/grid.png");
-  }
-
-  .white-back {
-    background: #ffffff;
-  }
-
-  .pink-back {
-    background: #ff00ff;
-  }
-
-  .black-back {
-    background: #000000;
-  }
-
-  .footer-label {
-    color: var(--text-label);
-    font-size: var(--font-size-body);
-    white-space: nowrap;
-  }
-
-  .footer-range {
-    width: 80px;
-    flex-shrink: 0;
-  }
-
-  .footer-spacer {
-    flex: 1;
+    gap: var(--space-md);
+    padding: var(--space-md);
   }
 </style>

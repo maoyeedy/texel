@@ -9,12 +9,9 @@
 
   import Storage from "../utils/Storage.ts";
 
-  import exporters from "../exporters/index.ts";
-  import { getExporterByType } from "../exporters/index.ts";
-  import packers from "../packers/index.ts";
-  import { getPackerByType } from "../packers/index.ts";
+  import exporters, { getExporterByType } from "../exporters/index.ts";
+  import packers, { getPackerByType } from "../packers/index.ts";
   import filters from "../filters/index.ts";
-  import { getFilterByType } from "../filters/index.ts";
 
   import { Observer, GLOBAL_EVENT } from "../Observer.ts";
 
@@ -25,58 +22,21 @@
   import InspectorSection from "./InspectorSection.svelte";
   import InspectorField from "./InspectorField.svelte";
   import { shownChoice, storedChoice } from "./exporterChoices.ts";
+  import { applyOptionsDefaults, type IPackOptionsForm, type IPackOptionsFull } from "./packOptions.ts";
+  import Icon from "./Icon.svelte";
+  import Select from "./kit/Select.svelte";
 
   const STORAGE_OPTIONS_KEY = "pack-options";
   const STORAGE_CUSTOM_EXPORTER_KEY = "custom-exporter";
 
-  /**
-   * Pack options as edited in the properties form.
-   * exporter/packer/filter hold type names here; getPackOptions() resolves
-   * exporter and packer to their definitions before emitting changes.
-   */
-  interface IPackOptionsForm {
-    textureName?: string;
-    textureFormat?: string;
-    removeFileExtension?: boolean;
-    prependFolderName?: boolean;
-    base64Export?: boolean;
-    tinify?: boolean;
-    tinifyKey?: string;
-    scale?: number;
-    filter?: string;
-    exporter?: string;
-    fileName?: string;
-    savePath?: string;
-    width?: number;
-    height?: number;
-    fixedSize?: boolean;
-    powerOfTwo?: boolean;
-    padding?: number;
-    extrude?: number;
-    allowRotation?: boolean;
-    allowTrim?: boolean;
-    trimMode?: string;
-    alphaThreshold?: number | string;
-    detectIdentical?: boolean;
-    packer?: string;
-    packerMethod?: string;
-  }
-
-  /** Form options after applyOptionsDefaults has filled in every field. */
-  type IPackOptionsFull = Required<IPackOptionsForm>;
-
   // DOM refs (React createRef -> bind:this). Assigned at mount, read in handlers.
   let textureNameRef: HTMLInputElement;
-  let textureFormatRef: HTMLSelectElement;
   let removeFileExtensionRef: HTMLInputElement;
   let prependFolderNameRef: HTMLInputElement;
   let base64ExportRef: HTMLInputElement;
   let tinifyRef: HTMLInputElement;
   let tinifyKeyRef: HTMLInputElement;
   let scaleRef: HTMLInputElement;
-  let filterRef: HTMLSelectElement;
-  let exporterRef: HTMLSelectElement;
-  let editCustomFormatRef: HTMLDivElement;
   let fileNameRef: HTMLInputElement;
   let savePathRef: HTMLInputElement;
   let widthRef: HTMLInputElement;
@@ -87,11 +47,8 @@
   let extrudeRef: HTMLInputElement;
   let allowRotationRef: HTMLInputElement;
   let allowTrimRef: HTMLInputElement;
-  let trimModeRef: HTMLSelectElement;
   let alphaThresholdRef: HTMLInputElement;
   let detectIdenticalRef: HTMLInputElement;
-  let packerRef: HTMLSelectElement;
-  let methodSelect: HTMLSelectElement;
 
   // Constructor equivalents: load persisted options, then the custom exporter
   // definition (which mutates the shared "custom" exporter entry).
@@ -111,14 +68,16 @@
   const initialAllowRotation = shownChoice(initialOptions.allowRotation, initialExporter.allowRotation);
   const initialAllowTrim = shownChoice(initialOptions.allowTrim, initialExporter.allowTrim);
 
-  // React state.packer: the only setState in the original component.
+  // The dropdowns, which hold their own value; the other fields are read through their refs.
+  let textureFormat = $state(packOptions.textureFormat);
+  let filter = $state(packOptions.filter);
+  let exporterType = $state(packOptions.exporter);
+  let trimMode = $state(packOptions.trimMode);
   let packer = $state(packOptions.packer);
+  let packerMethod = $state(packOptions.packerMethod);
 
-  // React re-renders PackProperties when the packer select changes (setState)
-  // and whenever MainLayout re-renders, which the pack cycle drives through
-  // SHOW_SHADER/HIDE_SHADER (subscribed in onMount below). These render-time
-  // values re-evaluate at exactly those moments and always read the current
-  // packOptions, exactly like React's render().
+  // These render-time values re-evaluate when the dropdowns change and when the pack
+  // cycle runs (SHOW_SHADER/HIDE_SHADER), always reading the current packOptions.
   let renderTick = $state(0);
   let view = $derived.by(() => computeView(packer, renderTick));
 
@@ -137,49 +96,6 @@
     return applyOptionsDefaults(Storage.load(STORAGE_OPTIONS_KEY) as IPackOptionsForm | null);
   }
 
-  function applyOptionsDefaults(data: IPackOptionsForm | null): IPackOptionsFull {
-    if (!data) data = {};
-
-    data.textureName = data.textureName || "texture";
-    data.textureFormat = data.textureFormat || "png";
-    data.removeFileExtension = data.removeFileExtension === undefined ? false : data.removeFileExtension;
-    data.prependFolderName = data.prependFolderName === undefined ? true : data.prependFolderName;
-    data.scale = data.scale || 1;
-    data.filter = getFilterByType(data.filter!) ? data.filter : filters[0].type;
-    data.exporter = getExporterByType(data.exporter!) ? data.exporter : exporters[0].type;
-    data.base64Export = data.base64Export === undefined ? false : data.base64Export;
-    data.tinify = data.tinify === undefined ? false : data.tinify;
-    data.tinifyKey = data.tinifyKey === undefined ? "" : data.tinifyKey;
-    data.fileName = data.fileName || "pack-result";
-    data.savePath = data.savePath || "";
-    data.width = data.width === undefined ? 2048 : data.width;
-    data.height = data.height === undefined ? 2048 : data.height;
-    data.fixedSize = data.fixedSize === undefined ? false : data.fixedSize;
-    data.powerOfTwo = data.powerOfTwo === undefined ? false : data.powerOfTwo;
-    data.padding = data.padding === undefined ? 0 : data.padding;
-    data.extrude = data.extrude === undefined ? 0 : data.extrude;
-    data.allowRotation = data.allowRotation === undefined ? true : data.allowRotation;
-    data.allowTrim = data.allowTrim === undefined ? true : data.allowTrim;
-    data.trimMode = data.trimMode === undefined ? "trim" : data.trimMode;
-    data.alphaThreshold = data.alphaThreshold || 0;
-    data.detectIdentical = data.detectIdentical === undefined ? true : data.detectIdentical;
-    data.packer = getPackerByType(data.packer!) ? data.packer : packers[0].type;
-
-    let methodValid = false;
-    const packerDef = getPackerByType(data.packer!)!;
-    const packerMethods = Object.keys(packerDef.methods);
-    for (const method of packerMethods) {
-      if (method == data.packerMethod) {
-        methodValid = true;
-        break;
-      }
-    }
-
-    if (!methodValid) data.packerMethod = packerMethods[0];
-
-    return data as IPackOptionsFull;
-  }
-
   function saveOptions(force: boolean = false): void {
     if (PLATFORM === "web" || force) {
       Storage.save(STORAGE_OPTIONS_KEY, packOptions);
@@ -190,15 +106,15 @@
     const data: IPackOptionsForm = {};
 
     data.textureName = textureNameRef.value;
-    data.textureFormat = textureFormatRef.value;
+    data.textureFormat = textureFormat;
     data.removeFileExtension = removeFileExtensionRef.checked;
     data.prependFolderName = prependFolderNameRef.checked;
     data.base64Export = base64ExportRef.checked;
     data.tinify = tinifyRef.checked;
     data.tinifyKey = tinifyKeyRef.value;
     data.scale = Number(scaleRef.value);
-    data.filter = filterRef.value;
-    data.exporter = exporterRef.value;
+    data.filter = filter;
+    data.exporter = exporterType;
     data.fileName = fileNameRef.value;
     data.savePath = savePathRef.value;
     data.width = Number(widthRef.value) || 0;
@@ -207,31 +123,33 @@
     data.powerOfTwo = powerOfTwoRef.checked;
     data.padding = Number(paddingRef.value) || 0;
     data.extrude = Number(extrudeRef.value) || 0;
-    const exporter = getExporterByType(exporterRef.value)!;
+    const exporter = getExporterByType(exporterType)!;
     data.allowRotation = storedChoice(allowRotationRef.checked, packOptions.allowRotation, exporter.allowRotation);
     data.allowTrim = storedChoice(allowTrimRef.checked, packOptions.allowTrim, exporter.allowTrim);
-    data.trimMode = trimModeRef.value;
+    data.trimMode = trimMode;
     data.alphaThreshold = alphaThresholdRef.value;
     data.detectIdentical = detectIdenticalRef.checked;
-    data.packer = packerRef.value;
-    data.packerMethod = methodSelect.value;
+    data.packer = packer;
+    data.packerMethod = packerMethod;
 
     packOptions = applyOptionsDefaults(data);
+    // A packer without the chosen method gets its first one.
+    packerMethod = packOptions.packerMethod;
     // The disabled state of the boxes follows the exporter, with or without a repack.
     renderTick++;
   }
 
   function refreshPackOptions(): void {
     textureNameRef.value = packOptions.textureName;
-    textureFormatRef.value = packOptions.textureFormat;
+    textureFormat = packOptions.textureFormat;
     removeFileExtensionRef.checked = packOptions.removeFileExtension;
     prependFolderNameRef.checked = packOptions.prependFolderName;
     base64ExportRef.checked = packOptions.base64Export;
     tinifyRef.checked = packOptions.tinify;
     tinifyKeyRef.value = packOptions.tinifyKey;
     scaleRef.value = String(Number(packOptions.scale));
-    filterRef.value = packOptions.filter;
-    exporterRef.value = packOptions.exporter;
+    filter = packOptions.filter;
+    exporterType = packOptions.exporter;
     fileNameRef.value = packOptions.fileName;
     savePathRef.value = packOptions.savePath;
     widthRef.value = String(Number(packOptions.width) || 0);
@@ -241,16 +159,16 @@
     paddingRef.value = String(Number(packOptions.padding) || 0);
     extrudeRef.value = String(Number(packOptions.extrude) || 0);
     showChoices();
-    trimModeRef.value = packOptions.trimMode;
+    trimMode = packOptions.trimMode;
     alphaThresholdRef.value = String(packOptions.alphaThreshold || 0);
     detectIdenticalRef.checked = packOptions.detectIdentical;
-    packerRef.value = packOptions.packer;
-    methodSelect.value = packOptions.packerMethod;
+    packer = packOptions.packer;
+    packerMethod = packOptions.packerMethod;
   }
 
   /** Ticks the trim and rotation boxes for the selected exporter; true if that changed one. */
   function showChoices(): boolean {
-    const exporter = getExporterByType(exporterRef.value)!;
+    const exporter = getExporterByType(exporterType)!;
     const trim = shownChoice(packOptions.allowTrim, exporter.allowTrim);
     const rotation = shownChoice(packOptions.allowRotation, exporter.allowRotation);
     const changed = allowTrimRef.checked !== trim || allowRotationRef.checked !== rotation;
@@ -272,11 +190,6 @@
     Observer.emit(GLOBAL_EVENT.PACK_OPTIONS_CHANGED, getPackOptions());
   }
 
-  function onPackerChange(e: Event): void {
-    packer = (e.target as HTMLSelectElement).value;
-    onPropChanged();
-  }
-
   function onPropChanged(): void {
     updatePackOptions();
     saveOptions();
@@ -287,8 +200,6 @@
   function onExporterChanged(): void {
     const doRefresh = showChoices();
 
-    updateEditCustomTemplateButton();
-
     onExporterPropChanged();
     if (doRefresh) onPropChanged();
   }
@@ -297,11 +208,6 @@
   function onCustomExporterSaved(): void {
     showChoices();
     onPropChanged();
-  }
-
-  function updateEditCustomTemplateButton(): void {
-    const exporter = getExporterByType(exporterRef.value)!;
-    editCustomFormatRef.style.visibility = exporter.type === "custom" ? "visible" : "hidden";
   }
 
   function onExporterPropChanged(): void {
@@ -334,7 +240,29 @@
     }
   }
 
-  // PackerMethods.render equivalent: method names of the given packer.
+  // Labels only: the stored type names stay.
+  const FORMAT_LABELS: Record<string, string> = {
+    Unity3D: "Unity",
+    UnrealEngine: "Unreal Engine",
+    "pixi.js": "PixiJS",
+    "css (modern)": "CSS",
+    "css (old)": "CSS (legacy)",
+    custom: "Custom",
+  };
+  const FILTER_LABELS: Record<string, string> = { mask: "mask (silhouette)", grayscale: "grayscale (Rec.709)" };
+  const formatOptions = exporters.map((node) => ({ value: node.type, label: FORMAT_LABELS[node.type] ?? node.type, meta: node.fileExt ? `.${node.fileExt}` : undefined }));
+  const imageOptions = [
+    { value: "png", label: "PNG (RGBA)" },
+    { value: "jpg", label: "JPG (RGB)" },
+  ];
+  const trimOptions = [
+    { value: "trim", label: "trim (keep offset)" },
+    { value: "crop", label: "crop (discard offset)" },
+  ];
+  const filterOptions = filters.map((node) => ({ value: node.type, label: FILTER_LABELS[node.type] ?? node.type }));
+  const packerOptions = packers.map((node) => ({ value: node.type, label: node.type }));
+
+  // Method names of the given packer.
   function getMethods(packerType: string): string[] {
     const packerDef = getPackerByType(packerType);
     if (!packerDef) {
@@ -355,9 +283,6 @@
   }
 
   onMount(() => {
-    // React re-renders PackProperties whenever MainLayout re-renders; the pack
-    // cycle drives that through SHOW_SHADER/HIDE_SHADER. Bump the render tick on
-    // those events so the render-time values update at the same points.
     const bumpRenderTick = (): void => {
       renderTick++;
     };
@@ -365,23 +290,6 @@
     Observer.on(GLOBAL_EVENT.HIDE_SHADER, bumpRenderTick);
     Observer.on(GLOBAL_EVENT.CUSTOM_EXPORTER_SAVED, onCustomExporterSaved);
 
-    // React applies defaultValue on the method select once at mount
-    // (PackerMethods postMountWrapper -> updateOptions with setDefaultSelected)
-    // and leaves later option changes to the browser fallback. Mirror that with
-    // a one-time imperative set; no value attribute is rendered on the select.
-    const initialMethod = initialOptions.packerMethod;
-    const options = methodSelect.options;
-    for (let i = 0; i < options.length; i++) {
-      const option = options[i];
-      if (option.value === initialMethod) {
-        option.selected = true;
-        option.defaultSelected = true;
-        break;
-      }
-    }
-
-    // componentDidMount equivalents, in the original order.
-    updateEditCustomTemplateButton();
     emitChanges();
 
     return () => {
@@ -400,184 +308,184 @@
   }
 </script>
 
-<div class="props-list">
-  <InspectorSection title="Export">
-    <InspectorField label="Texture Name" title="Texture name for export">
-      <input bind:this={textureNameRef} type="text" class="unity-input" defaultValue={initialOptions.textureName} onblur={onExporterPropChanged} />
-    </InspectorField>
-    <InspectorField label="Texture Format" title="Texture format for export">
-      <select bind:this={textureFormatRef} class="unity-select" defaultValue={initialOptions.textureFormat} onchange={onExporterChanged}>
-        <option value="png">png</option>
-        <option value="jpg">jpg</option>
-      </select>
-    </InspectorField>
-    <div class={PLATFORM !== "web" ? "hidden" : ""}>
-      <InspectorField label="File Name" title="Result file name">
-        <input bind:this={fileNameRef} type="text" class="unity-input" defaultValue={initialOptions.fileName} onblur={onExporterPropChanged} />
-      </InspectorField>
-    </div>
-    <InspectorField label="Exporter" title="Export format">
-      <select bind:this={exporterRef} class="unity-select" onchange={onExporterChanged} defaultValue={initialOptions.exporter}>
-        {#each exporters as node (node.type)}
-          <option>{node.type}</option>
-        {/each}
-      </select>
-      <!-- svelte-ignore a11y_click_events_have_key_events, a11y_no_static_element_interactions -->
-      <div bind:this={editCustomFormatRef} class="edit-button" onclick={editCustomExporter}></div>
-    </InspectorField>
-    <div class={PLATFORM === "web" ? "hidden" : ""}>
-      <InspectorField label="Save Path" title="Path to save pack results">
-        <input bind:this={savePathRef} type="text" class="unity-input" defaultValue={initialOptions.savePath} onblur={onExporterPropChanged} />
-        <!-- svelte-ignore a11y_click_events_have_key_events, a11y_no_static_element_interactions -->
-        <div class="folder-button" onclick={selectSavePath}></div>
-      </InspectorField>
-    </div>
-    <div class={PLATFORM === "web" ? "hidden" : ""}>
-      <InspectorField label="Tinify" title="Tinify using https://tinypng.com">
-        <input bind:this={tinifyRef} type="checkbox" class="unity-checkbox" defaultChecked={initialOptions.tinify} onchange={onExporterPropChanged} />
-      </InspectorField>
-    </div>
-    <div class={PLATFORM === "web" ? "hidden" : ""}>
-      <InspectorField label="TinyPNG Key" title="TinyPNG key https://tinypng.com/developers ">
-        <input bind:this={tinifyKeyRef} type="text" class="unity-input" defaultValue={initialOptions.tinifyKey} onblur={onExporterPropChanged} />
-      </InspectorField>
-    </div>
-    <button class="export-button unity-btn unity-btn--primary" onclick={startExport}>Export</button>
-  </InspectorSection>
+<div class="k-panebar">
+  <h2 class="k-title">Inspector</h2>
+</div>
 
-  <InspectorSection title="Size">
-    <InspectorField label="Width" title="Max texture width">
-      <input bind:this={widthRef} type="number" class="unity-input" min="0" defaultValue={String(initialOptions.width)} onblur={onPropChanged} onkeydown={handleEnterKey} />
-    </InspectorField>
-    <InspectorField label="Height" title="Max texture height">
-      <input bind:this={heightRef} type="number" class="unity-input" min="0" defaultValue={String(initialOptions.height)} onblur={onPropChanged} onkeydown={handleEnterKey} />
-    </InspectorField>
-    <InspectorField label="Fixed Size" title="Fixed texture size">
-      <input bind:this={fixedSizeRef} type="checkbox" class="unity-checkbox" onchange={onPropChanged} defaultChecked={initialOptions.fixedSize} />
-    </InspectorField>
-    <InspectorField label="Power of Two" title="Power of two texture size ">
-      <input bind:this={powerOfTwoRef} type="checkbox" class="unity-checkbox" onchange={onPropChanged} defaultChecked={initialOptions.powerOfTwo} />
-    </InspectorField>
-  </InspectorSection>
+<div class="k-scroll">
+  <div class="k-stack">
+    <InspectorSection title="Export">
+      <InspectorField label="Texture Name" title="Texture name for export" id="opt-textureName">
+        <input id="opt-textureName" bind:this={textureNameRef} type="text" class="k-input" defaultValue={initialOptions.textureName} onblur={onExporterPropChanged} />
+      </InspectorField>
+      <InspectorField label="Image Format" title="Texture format for export">
+        <Select
+          label="Image Format"
+          title="Texture format for export"
+          options={imageOptions}
+          value={textureFormat}
+          onchange={(picked) => {
+            textureFormat = picked;
+            onExporterChanged();
+          }}
+        />
+      </InspectorField>
+      <div class="u-rows" hidden={PLATFORM !== "web"}>
+      <InspectorField label="ZIP Filename" title="Result file name" id="opt-fileName">
+        <input id="opt-fileName" bind:this={fileNameRef} type="text" class="k-input" defaultValue={initialOptions.fileName} onblur={onExporterPropChanged} />
+      </InspectorField>
+      </div>
+      <InspectorField label="Data Format" title="Export format">
+        <Select
+          label="Data Format"
+          options={formatOptions}
+          value={exporterType}
+          filter="Filter formats"
+          onchange={(picked) => {
+            exporterType = picked;
+            onExporterChanged();
+          }}
+        />
+        <button
+          type="button"
+          class="k-btn is-icon"
+          style:visibility={exporterType === "custom" ? "visible" : "hidden"}
+          title="Edit Custom Exporter"
+          aria-label="Edit Custom Exporter"
+          onclick={editCustomExporter}><Icon name="pencil-simple" /></button
+        >
+      </InspectorField>
+      <!-- Desktop-only settings, kept for the form they are read through. -->
+      <div class="u-rows" hidden={PLATFORM === "web"}>
+      <InspectorField label="Save Path" title="Path to save pack results" id="opt-savePath">
+        <input id="opt-savePath" bind:this={savePathRef} type="text" class="k-input" defaultValue={initialOptions.savePath} onblur={onExporterPropChanged} />
+        <button type="button" class="k-btn is-icon" aria-label="Select Folder" onclick={selectSavePath}><Icon name="folder-fill" /></button>
+      </InspectorField>
+      <InspectorField label="Tinify" title="Tinify using https://tinypng.com" id="opt-tinify">
+        <input id="opt-tinify" bind:this={tinifyRef} type="checkbox" class="k-check" defaultChecked={initialOptions.tinify} onchange={onExporterPropChanged} />
+      </InspectorField>
+      <InspectorField label="TinyPNG Key" title="TinyPNG key https://tinypng.com/developers" id="opt-tinifyKey">
+        <input id="opt-tinifyKey" bind:this={tinifyKeyRef} type="text" class="k-input" defaultValue={initialOptions.tinifyKey} onblur={onExporterPropChanged} />
+      </InspectorField>
+      </div>
+    </InspectorSection>
 
-  <InspectorSection title="Sprites">
-    <InspectorField label="Padding" title="Sprites padding">
-      <input bind:this={paddingRef} type="number" class="unity-input" defaultValue={String(initialOptions.padding)} min="0" oninput={onPropChanged} onkeydown={handleEnterKey} />
-    </InspectorField>
-    <InspectorField label="Extrude" title="Sprites border pixels extrude size">
-      <input bind:this={extrudeRef} type="number" class="unity-input" defaultValue={String(initialOptions.extrude)} min="0" oninput={onPropChanged} onkeydown={handleEnterKey} />
-    </InspectorField>
-    <InspectorField label="Allow Rotation" title="Allow sprites rotation">
-      <input bind:this={allowRotationRef} type="checkbox" class="unity-checkbox" onchange={onPropChanged} defaultChecked={initialAllowRotation} disabled={view.exporterRotationDisabled} />
-    </InspectorField>
-    <InspectorField label="Allow Trim" title="Allow sprites trim">
-      <input bind:this={allowTrimRef} type="checkbox" class="unity-checkbox" onchange={onPropChanged} defaultChecked={initialAllowTrim} disabled={view.exporterTrimDisabled} />
-    </InspectorField>
-    <InspectorField label="Trim Mode" title="Trim mode variants">
-      <select bind:this={trimModeRef} class="unity-select" onchange={onPropChanged} defaultValue={initialOptions.trimMode} disabled={view.trimModeDisabled}>
-        <option value="trim">trim</option>
-        <option value="crop">crop</option>
-      </select>
-    </InspectorField>
-    <InspectorField label="Alpha Threshold" title="Alpha threshold value">
-      <input
-        bind:this={alphaThresholdRef}
-        type="number"
-        class="unity-input"
-        defaultValue={String(initialOptions.alphaThreshold)}
-        min="0"
-        max="255"
-        onblur={onPropChanged}
-        onkeydown={handleEnterKey}
-      />
-    </InspectorField>
-    <InspectorField label="Detect Identical" title="Detect identical sprites">
-      <input bind:this={detectIdenticalRef} type="checkbox" class="unity-checkbox" onchange={onPropChanged} defaultChecked={initialOptions.detectIdentical} />
-    </InspectorField>
-  </InspectorSection>
+    <InspectorSection title="Size">
+      <InspectorField label="Max Width" title="Max texture width" id="opt-width">
+        <input id="opt-width" bind:this={widthRef} type="number" class="k-input u-number" defaultValue={String(initialOptions.width)} min="0" onblur={onPropChanged} onkeydown={handleEnterKey} />
+      </InspectorField>
+      <InspectorField label="Max Height" title="Max texture height" id="opt-height">
+        <input id="opt-height" bind:this={heightRef} type="number" class="k-input u-number" defaultValue={String(initialOptions.height)} min="0" onblur={onPropChanged} onkeydown={handleEnterKey} />
+      </InspectorField>
+      <InspectorField label="Fixed Size" title="Fixed texture size" id="opt-fixedSize">
+        <input id="opt-fixedSize" bind:this={fixedSizeRef} type="checkbox" class="k-check" defaultChecked={initialOptions.fixedSize} onchange={onPropChanged} />
+      </InspectorField>
+      <InspectorField label="Power of Two" title="Power of two texture size" id="opt-powerOfTwo">
+        <input id="opt-powerOfTwo" bind:this={powerOfTwoRef} type="checkbox" class="k-check" defaultChecked={initialOptions.powerOfTwo} onchange={onPropChanged} />
+      </InspectorField>
+    </InspectorSection>
 
-  <InspectorSection title="Processing">
-    <InspectorField label="Scale" title="Base texture scale">
-      <input bind:this={scaleRef} type="number" class="unity-input" min="0" defaultValue={String(initialOptions.scale)} onblur={onPropChanged} />
-    </InspectorField>
-    <InspectorField label="Filter" title="Filter for result texture">
-      <select bind:this={filterRef} class="unity-select" onchange={onExporterChanged} defaultValue={initialOptions.filter}>
-        {#each filters as node (node.type)}
-          <option>{node.type}</option>
-        {/each}
-      </select>
-    </InspectorField>
-    <InspectorField label="Packer" title="Packer">
-      <select bind:this={packerRef} class="unity-select" onchange={onPackerChange} defaultValue={initialOptions.packer}>
-        {#each packers as node (node.type)}
-          <option>{node.type}</option>
-        {/each}
-      </select>
-    </InspectorField>
-    <InspectorField label="Method" title="Packer method">
-      <select bind:this={methodSelect} class="unity-select" onchange={onPropChanged}>
-        {#each getMethods(packer) as item (item)}
-          <option value={item}>{item}</option>
-        {/each}
-      </select>
-    </InspectorField>
-  </InspectorSection>
+    <InspectorSection title="Sprites">
+      <InspectorField label="Padding" title="Sprites padding" id="opt-padding">
+        <input id="opt-padding" bind:this={paddingRef} type="number" class="k-input u-number" defaultValue={String(initialOptions.padding)} min="0" oninput={onPropChanged} onkeydown={handleEnterKey} />
+      </InspectorField>
+      <InspectorField label="Extrude" title="Sprites border pixels extrude size" id="opt-extrude">
+        <input id="opt-extrude" bind:this={extrudeRef} type="number" class="k-input u-number" defaultValue={String(initialOptions.extrude)} min="0" oninput={onPropChanged} onkeydown={handleEnterKey} />
+      </InspectorField>
+      <InspectorField label="Allow Rotation" title="Allow sprites rotation" id="opt-allowRotation">
+        <input id="opt-allowRotation" bind:this={allowRotationRef} type="checkbox" class="k-check" defaultChecked={initialAllowRotation} onchange={onPropChanged} disabled={view.exporterRotationDisabled} />
+      </InspectorField>
+      <InspectorField label="Allow Trim" title="Allow sprites trim" id="opt-allowTrim">
+        <input id="opt-allowTrim" bind:this={allowTrimRef} type="checkbox" class="k-check" defaultChecked={initialAllowTrim} onchange={onPropChanged} disabled={view.exporterTrimDisabled} />
+      </InspectorField>
+      <InspectorField label="Trim Mode" title="Trim mode variants">
+        <Select
+          label="Trim Mode"
+          title="Trim mode variants"
+          options={trimOptions}
+          value={trimMode}
+          disabled={view.trimModeDisabled}
+          onchange={(picked) => {
+            trimMode = picked;
+            onPropChanged();
+          }}
+        />
+      </InspectorField>
+      <InspectorField label="Alpha Threshold" title="Alpha threshold value" id="opt-alphaThreshold">
+        <input id="opt-alphaThreshold" bind:this={alphaThresholdRef} type="number" class="k-input u-number" defaultValue={String(initialOptions.alphaThreshold)} min="0" max="255" onblur={onPropChanged} onkeydown={handleEnterKey} />
+      </InspectorField>
+      <InspectorField label="Detect Identical" title="Detect identical sprites" id="opt-detectIdentical">
+        <input id="opt-detectIdentical" bind:this={detectIdenticalRef} type="checkbox" class="k-check" defaultChecked={initialOptions.detectIdentical} onchange={onPropChanged} />
+      </InspectorField>
+    </InspectorSection>
 
-  <InspectorSection title="Naming">
-    <InspectorField label="Remove File Extension" title="Remove file ext in sprites name">
-      <input bind:this={removeFileExtensionRef} type="checkbox" class="unity-checkbox" defaultChecked={initialOptions.removeFileExtension} onchange={onExporterPropChanged} />
-    </InspectorField>
-    <InspectorField label="Prepend Folder Name" title="Prepend folder name to file name">
-      <input bind:this={prependFolderNameRef} type="checkbox" class="unity-checkbox" defaultChecked={initialOptions.prependFolderName} onchange={onExporterPropChanged} />
-    </InspectorField>
-    <InspectorField label="Export to Base64" title="Export to base64 format (if possible)">
-      <input bind:this={base64ExportRef} type="checkbox" class="unity-checkbox" defaultChecked={initialOptions.base64Export} onchange={onExporterPropChanged} />
-    </InspectorField>
-  </InspectorSection>
+    <InspectorSection title="Processing">
+      <InspectorField label="Export Scale" title="Base texture scale" id="opt-scale">
+        <input id="opt-scale" bind:this={scaleRef} type="number" class="k-input u-number" defaultValue={String(initialOptions.scale)} min="0" onblur={onPropChanged} />
+      </InspectorField>
+      <InspectorField label="Filter" title="Filter for result texture">
+        <Select
+          label="Filter"
+          title="Filter for result texture"
+          options={filterOptions}
+          value={filter}
+          onchange={(picked) => {
+            filter = picked;
+            onExporterChanged();
+          }}
+        />
+      </InspectorField>
+      <InspectorField label="Packer" title="Packer">
+        <Select
+          label="Packer"
+          title="Packer"
+          options={packerOptions}
+          value={packer}
+          onchange={(picked) => {
+            packer = picked;
+            onPropChanged();
+          }}
+        />
+      </InspectorField>
+      <InspectorField label="Method" title="Packer method">
+        <Select
+          label="Method"
+          options={getMethods(packer).map((item) => ({ value: item, label: item }))}
+          value={packerMethod}
+          onchange={(picked) => {
+            packerMethod = picked;
+            onPropChanged();
+          }}
+        />
+      </InspectorField>
+    </InspectorSection>
+
+    <InspectorSection title="Naming">
+      <InspectorField label="Remove File Ext" title="Remove file ext in sprites name" id="opt-removeFileExtension">
+        <input id="opt-removeFileExtension" bind:this={removeFileExtensionRef} type="checkbox" class="k-check" defaultChecked={initialOptions.removeFileExtension} onchange={onExporterPropChanged} />
+      </InspectorField>
+      <InspectorField label="Prepend Folder" title="Prepend folder name to file name" id="opt-prependFolderName">
+        <input id="opt-prependFolderName" bind:this={prependFolderNameRef} type="checkbox" class="k-check" defaultChecked={initialOptions.prependFolderName} onchange={onExporterPropChanged} />
+      </InspectorField>
+      <InspectorField label="Export Base64" title="Export to base64 format (if possible)" id="opt-base64Export">
+        <input id="opt-base64Export" bind:this={base64ExportRef} type="checkbox" class="k-check" defaultChecked={initialOptions.base64Export} onchange={onExporterPropChanged} />
+      </InspectorField>
+    </InspectorSection>
+  </div>
+</div>
+
+<div class="k-actionbar is-stacked">
+  <button type="button" class="k-btn is-primary" onclick={startExport}><Icon name="download-simple" />Export ZIP</button>
 </div>
 
 <style>
-  .props-list {
-    display: block;
-    background: var(--pane-bg);
-    color: var(--text-default);
-    font-size: var(--font-size-body);
-    font-family: var(--font-family);
+  .u-rows {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-xs);
   }
 
-  .hidden {
-    display: none;
-  }
-
-  input[type="number"] {
-    width: 60px;
-  }
-
-  .export-button {
-    display: block;
-    width: 100%;
-    margin-top: var(--space-1);
-  }
-
-  .edit-button {
-    width: var(--space-4);
-    height: var(--space-4);
-    background-image: url("/static/images/edit_icon.png");
-    background-size: contain;
-    background-repeat: no-repeat;
-    background-position: center;
-    cursor: pointer;
-    flex-shrink: 0;
-  }
-
-  .folder-button {
-    width: var(--space-4);
-    height: var(--space-4);
-    background-image: url("/static/images/folder_icon.png");
-    background-size: contain;
-    background-repeat: no-repeat;
-    background-position: center;
-    cursor: pointer;
-    flex-shrink: 0;
+  .u-number {
+    width: 72px;
   }
 </style>
