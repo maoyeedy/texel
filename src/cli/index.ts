@@ -13,7 +13,7 @@ import { extname, join, resolve as resolvePath } from "node:path";
 import PackProcessor from "../client/PackProcessor.ts";
 import type { IPackError } from "../client/PackProcessor.ts";
 import TextureRenderer from "../client/utils/TextureRenderer.ts";
-import { sizeLimit } from "../client/maxSize.ts";
+import { MAX_SIDE, sizeLimit } from "../client/maxSize.ts";
 import { getPackerByType } from "../client/packers/index.ts";
 import type { IImageMap, IPackOptions, IPackResult } from "../client/types.ts";
 
@@ -55,8 +55,8 @@ function printUsage(): void {
   console.log("Packs PNG/JPEG images from <input-dir> into sprite sheet(s) in <output-dir>.");
   console.log("");
   console.log("Options:");
-  console.log("  -w, --width <px>          Max sheet width (default: 2048; 0 = no limit)");
-  console.log("  -h, --height <px>         Max sheet height (default: 2048; 0 = no limit)");
+  console.log("  -w, --width <px>          Max sheet width (default: 2048; 0 = no limit; up to 16384)");
+  console.log("  -h, --height <px>         Max sheet height (default: 2048; 0 = no limit; up to 16384)");
   console.log("  -p, --padding <px>        Padding between sprites (default: 0)");
   console.log("  -e, --extrude <px>        Extrude pixels (default: 0)");
   console.log('  -x, --exporter <type>     Exporter type (default: "JSON (hash)")');
@@ -298,6 +298,11 @@ async function main(): Promise<void> {
       console.log(`${exporter.type} (${exporter.fileExt})`);
     }
     process.exit(0);
+  }
+
+  if ([opts.width, opts.height].some((side) => side < 0 || side > MAX_SIDE)) {
+    console.error(`--width and --height take 0 to ${MAX_SIDE}.`);
+    process.exit(1);
   }
 
   if (opts.format !== "png") {

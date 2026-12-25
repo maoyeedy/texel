@@ -1,7 +1,8 @@
 import { addKeepingBoth } from "./mergeImages.ts";
 import { reportBrokenImages } from "./reportBrokenImages.ts";
 
-type LocalFile = File & { path?: string };
+/** `relativePath` names a sprite from a dropped or picked folder. */
+type LocalFile = File & { path?: string; relativePath?: string };
 
 type LoadedImage = HTMLImageElement & {
   _base64?: string;
@@ -79,7 +80,7 @@ class LocalImagesLoader {
         img.src = target.result as string;
         img._base64 = target.result as string;
 
-        addKeepingBoth(this.loaded, item.name, img);
+        addKeepingBoth(this.loaded, item.relativePath || item.name, img);
         this.loadedCnt++;
 
         if (this.onProgress) {

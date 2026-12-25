@@ -8,11 +8,14 @@
 
   import LocalImagesLoader from "../utils/LocalImagesLoader.ts";
   import ZipLoader from "../utils/ZipLoader.ts";
-  import { findNameClashes, mergeImages } from "../utils/mergeImages.ts";
+  import { addKeepingBoth, findNameClashes, mergeImages, removeSelected } from "../utils/mergeImages.ts";
+  import { droppedFiles, sortSources, type ISource } from "../utils/addSources.ts";
+  import { isDeleteKey } from "./deleteKey.ts";
 
   import { Observer, GLOBAL_EVENT } from "../Observer.ts";
   import Icon from "./Icon.svelte";
   import List from "./kit/List.svelte";
+  import Menu from "./kit/Menu.svelte";
   import { cutText } from "./kit/cutText.ts";
 
   import { smartSortImages } from "../utils/common.ts";
@@ -52,6 +55,23 @@
   let input = { keyboard: false, ctrlKey: false, shiftKey: false };
   let addImagesInput: HTMLInputElement;
   let addZipInput: HTMLInputElement;
+  let addFolderInput: HTMLInputElement;
+  /** The Add button whose menu is open: the toolbar's or the empty list's. */
+  let addMenu = $state.raw<HTMLElement | null>(null);
+
+  const ADD_ITEMS = [
+    { value: "images", label: "Images..." },
+    { value: "folder", label: "Folder..." },
+    { value: "zip", label: "ZIP..." },
+  ];
+
+  function toggleAddMenu(e: MouseEvent): void {
+    addMenu = addMenu ? null : (e.currentTarget as HTMLElement);
+  }
+
+  function onAddPicked(value: string): void {
+    (value === "folder" ? addFolderInput : value === "zip" ? addZipInput : addImagesInput).click();
+  }
 
   function rerender(): void {
     version++;
@@ -89,6 +109,14 @@
     if (e.ctrlKey && e.key.toLowerCase() === "a" && !(e.target as Element).closest?.(OWN_KEYS)) {
       e.preventDefault();
       selectAllImages();
+      return;
+    }
+
+    const target = e.target as Element;
+    const onSprites = target === document.body || target.matches("[data-delete-keys], [data-delete-keys] .k-list");
+    if (isDeleteKey(e, onSprites, !!document.querySelector("dialog[open], .k-scrim"))) {
+      e.preventDefault();
+      deleteSelectedImages();
     }
   };
 
@@ -160,48 +188,41 @@
     e.preventDefault();
     dragOver = false;
 
-    const dataTransfer = e.dataTransfer;
-    if (dataTransfer && dataTransfer.files.length) {
-      const loader = new LocalImagesLoader();
-      loader.load(dataTransfer.files, null, (data) => loadImagesComplete(data));
-    }
+    if (e.dataTransfer) void droppedFiles(e.dataTransfer.items).then(addSources);
 
     return false;
   }
 
-  function addImages(e: Event): void {
-    const input = e.target as HTMLInputElement;
-    const files = input.files;
-
-    if (files && files.length) {
-      Observer.emit(GLOBAL_EVENT.SHOW_SHADER);
-
-      const loader = new LocalImagesLoader();
-      loader.load(files, null, (data) => loadImagesComplete(data));
-    }
+  function addPicked(e: Event): void {
+    const picker = e.target as HTMLInputElement;
+    const sources = [...(picker.files ?? [])].map((file) => ({ file, path: file.webkitRelativePath || file.name }));
+    // Picking the same files again has to fire again.
+    picker.value = "";
+    void addSources(sources);
   }
 
-  function addZip(e: Event): void {
-    const input = e.target as HTMLInputElement;
-    const files = input.files;
-    const file = files ? files[0] : undefined;
-
-    if (file) {
-      Observer.emit(GLOBAL_EVENT.SHOW_SHADER);
-
-      const loader = new ZipLoader();
-      loader.load(file, null, (data) => loadImagesComplete(data));
+  async function addSources(sources: ISource[]): Promise<void> {
+    const { images: picked, zips, skipped } = sortSources(sources);
+    if (skipped.length) {
+      Observer.emit(GLOBAL_EVENT.SHOW_STATUS, { text: `Skipped, not an image or ZIP: ${skipped.join(", ")}`, kind: "warn" });
     }
-  }
+    if (!picked.length && !zips.length) return;
 
-  function loadImagesComplete(data: Record<string, IImageItem> = {}): void {
+    Observer.emit(GLOBAL_EVENT.SHOW_SHADER);
+
+    const files = picked.map(({ file, path }) => Object.assign(file, { relativePath: path }));
+    const data = await new Promise<Record<string, IImageItem>>((resolve) => new LocalImagesLoader().load(files, null, resolve));
+    for (const zip of zips) {
+      const unpacked = await new Promise<Record<string, IImageItem>>((resolve) => new ZipLoader().load(zip, null, resolve));
+      for (const [name, image] of Object.entries(unpacked)) addKeepingBoth(data, name, image, unpacked);
+    }
+
     Observer.emit(GLOBAL_EVENT.HIDE_SHADER);
+    addAsking(data);
+  }
 
-    if (PLATFORM === "web") {
-      addImagesInput.value = "";
-      addZipInput.value = "";
-    }
-
+  /** Adds, or asks first when a name is taken by a different image. */
+  function addAsking(data: IImagesMap): void {
     if (!Object.keys(data).length) return;
 
     const clashes = findNameClashes(images, data);
@@ -217,11 +238,22 @@
     ask(`Already in the list with different content: ${clashes.join(", ")}`, buttons, "Add Sprites");
   }
 
-  function addLoadedImages(data: Record<string, IImageItem>, keepBoth: boolean): void {
+  function addLoadedImages(data: IImagesMap, keepBoth: boolean): void {
     images = sortImages(mergeImages(images, data, keepBoth));
 
     rerender();
     Observer.emit(GLOBAL_EVENT.IMAGES_LIST_CHANGED, images);
+    emitSelectedChanges();
+  }
+
+  /** The one Undo of every way to remove sprites. */
+  function offerUndo(removed: IImagesMap): void {
+    const count = Object.keys(removed).length;
+    const undo = (): void => {
+      addAsking(removed);
+      void focusList();
+    };
+    Observer.emit(GLOBAL_EVENT.SHOW_STATUS, { text: `Removed ${count} ${count === 1 ? "sprite" : "sprites"}`, undo });
   }
 
   function sortImages(source: IImagesMap): IImagesMap {
@@ -251,8 +283,10 @@
   function doClear(): void {
     Observer.emit(GLOBAL_EVENT.IMAGES_LIST_CHANGED, {});
     Observer.emit(GLOBAL_EVENT.IMAGES_LIST_SELECTED_CHANGED, []);
+    const removed = images;
     images = {};
     rerender();
+    offerUndo(removed);
     // The dialog gives its focus back to Remove All, which is now disabled.
     setTimeout(() => void focusList());
   }
@@ -480,24 +514,16 @@
   }
 
   function deleteSelectedImages(): void {
-    let deletedCount = 0;
+    const { kept, removed } = removeSelected(images);
+    if (!Object.keys(removed).length) return;
 
-    const keys = Object.keys(images);
-    for (const key of keys) {
-      if (images[key].selected) {
-        deletedCount++;
-        delete images[key];
-      }
-    }
+    images = sortImages(kept);
 
-    if (deletedCount > 0) {
-      images = sortImages(images);
-
-      rerender();
-      Observer.emit(GLOBAL_EVENT.IMAGES_LIST_CHANGED, images);
-      emitSelectedChanges();
-      void focusList();
-    }
+    rerender();
+    Observer.emit(GLOBAL_EVENT.IMAGES_LIST_CHANGED, images);
+    emitSelectedChanges();
+    offerUndo(removed);
+    void focusList();
   }
 </script>
 
@@ -507,25 +533,25 @@
 </div>
 
 <div class="k-toolbar u-commands" role="toolbar" aria-label="Sprite list actions">
-  <button type="button" class="k-btn is-ghost" title="Add PNG, JPG or GIF sprites" aria-label="Add..." onclick={() => addImagesInput.click()}><Icon name="plus" /><span class="u-add">Add...</span></button>
-  <button type="button" class="k-btn is-ghost" title="Add every image inside a ZIP" aria-label="Import ZIP..." onclick={() => addZipInput.click()}
-    ><Icon name="file-zip" /><span class="u-zip">Import ZIP...</span></button
+  <button type="button" class="k-btn is-ghost" title="Add images, a folder or a ZIP" aria-label="Add" aria-haspopup="menu" aria-expanded={!!addMenu} onclick={toggleAddMenu}
+    ><Icon name="plus" /><span class="u-add">Add</span><span class="k-caret" aria-hidden="true"></span></button
   >
-  <input type="file" hidden bind:this={addImagesInput} multiple accept="image/png,image/jpg,image/jpeg,image/gif" onchange={addImages} />
-  <input type="file" hidden bind:this={addZipInput} accept=".zip,application/octet-stream,application/zip,application/x-zip,application/x-zip-compressed" onchange={addZip} />
+  <input type="file" hidden bind:this={addImagesInput} multiple accept="image/png,image/jpg,image/jpeg,image/gif" onchange={addPicked} />
+  <input type="file" hidden bind:this={addFolderInput} webkitdirectory onchange={addPicked} />
+  <input type="file" hidden bind:this={addZipInput} accept=".zip,application/zip,application/x-zip-compressed" onchange={addPicked} />
   <span class="k-spacer"></span>
   <button type="button" class="k-btn is-ghost is-icon" title="Remove selected sprites" aria-label="Remove selected sprites" disabled={!hasSelection} onclick={deleteSelectedImages}><Icon name="trash" /></button>
   <button type="button" class="k-btn is-ghost is-icon" title="Remove All" aria-label="Remove All" disabled={isEmpty} onclick={clear}><Icon name="eraser" /></button>
 </div>
 
 <!-- svelte-ignore a11y_no_static_element_interactions -->
-<div bind:this={imagesTreeEl} class={["k-scroll", dragOver && "u-dragover"]} onclickcapture={noteInput} onkeydowncapture={noteInput}>
+<div bind:this={imagesTreeEl} data-delete-keys class={["k-scroll", dragOver && "u-dragover"]} onclickcapture={noteInput} onkeydowncapture={noteInput}>
   {#if isEmpty}
     <div class="k-empty">
       <Icon name="images" />
       <h3 class="k-title">No sprites loaded</h3>
-      <p class="k-note">Drop PNG, JPG or GIF files here</p>
-      <button type="button" class="k-btn is-primary" onclick={() => addImagesInput.click()}>Add...</button>
+      <p class="k-note">Drop images, a folder or a ZIP here</p>
+      <button type="button" class="k-btn is-primary" aria-haspopup="menu" aria-expanded={!!addMenu} onclick={toggleAddMenu}>Add</button>
     </div>
   {:else}
     <List label="Sprites" nodes={tree} tree multi selected={selection} onselect={onListSelect} {closed} ontoggle={toggleFolder}>
@@ -541,33 +567,22 @@
   {/if}
 </div>
 
+<Menu open={!!addMenu} anchor={addMenu} label="Add" items={ADD_ITEMS} onpick={onAddPicked} onclose={() => (addMenu = null)} />
+
 <style>
   /* Room for three digits, so that a new count moves nothing. */
   .k-count {
     min-width: 32px;
   }
 
-  /* The pane can be dragged narrow: the words go, the buttons stay. */
+  /* The pane can be dragged narrow: the word goes, the buttons stay. */
   .u-commands {
     container-type: inline-size;
   }
 
-  @container (max-width: 250px) {
-    .u-zip {
-      display: none;
-    }
-  }
-
-  @container (max-width: 190px) {
+  @container (max-width: 170px) {
     .u-add {
       display: none;
-    }
-  }
-
-  /* kit-allow: at its narrowest the pane holds the four buttons only without the space around them */
-  @container (max-width: 150px) {
-    .u-commands > :global(*) {
-      margin-inline: calc(-1 * var(--space-2xs));
     }
   }
 

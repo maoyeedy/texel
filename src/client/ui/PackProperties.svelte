@@ -23,12 +23,12 @@
   import InspectorSection from "./InspectorSection.svelte";
   import InspectorField from "./InspectorField.svelte";
   import { shownChoice, storedChoice } from "./exporterChoices.ts";
-  import { applyOptionsDefaults, type IPackOptionsForm, type IPackOptionsFull } from "./packOptions.ts";
+  import { applyOptionsDefaults, isDefaultOptions, resetOptions, type IPackOptionsForm, type IPackOptionsFull } from "./packOptions.ts";
   import Icon from "./Icon.svelte";
   import Select from "./kit/Select.svelte";
   import { cutText } from "./kit/cutText.ts";
   import { exportFileNames } from "../exporters/fileNames.ts";
-  import { sizeLimit } from "../maxSize.ts";
+  import { MAX_SIDE, sizeLimit } from "../maxSize.ts";
   import type { IPackFailure } from "../APP.ts";
   import type { IPackedSheetData } from "./types.ts";
 
@@ -139,6 +139,9 @@
     data.packerMethod = packerMethod;
 
     packOptions = applyOptionsDefaults(data);
+    // A size beyond the limit shows as what it became.
+    if (Number(widthRef.value) !== packOptions.width) widthRef.value = String(packOptions.width);
+    if (Number(heightRef.value) !== packOptions.height) heightRef.value = String(packOptions.height);
     // A packer without the chosen method gets its first one.
     packerMethod = packOptions.packerMethod;
     // The disabled state of the boxes follows the exporter, with or without a repack.
@@ -351,17 +354,30 @@
     };
   });
 
-  // Imperative API of the original class component (no current callers).
-  export function setOptions(data: IPackOptionsForm | null): void {
-    packOptions = applyOptionsDefaults(data);
+  function setOptions(data: IPackOptionsForm): void {
+    packOptions = applyOptionsDefaults({ ...data });
     saveOptions();
     refreshPackOptions();
+    renderTick++;
     emitChanges();
+  }
+
+  let atDefaults = $derived.by(() => {
+    void renderTick;
+    return isDefaultOptions(packOptions);
+  });
+
+  function reset(): void {
+    const before = packOptions;
+    setOptions(resetOptions(before));
+    Observer.emit(GLOBAL_EVENT.SHOW_STATUS, { text: "Settings reset", undo: () => setOptions(before) });
   }
 </script>
 
 <div class="k-panebar">
   <h2 class="k-title">Inspector</h2>
+  <span class="k-spacer"></span>
+  <button type="button" class="k-btn is-ghost" title="Set every setting back to its default" disabled={atDefaults} onclick={reset}>Reset</button>
 </div>
 
 <div class="k-scroll">
@@ -419,10 +435,10 @@
 
     <InspectorSection title="Size">
       <InspectorField label="Max Width" title="Max texture width" id="opt-width">
-        <input id="opt-width" bind:this={widthRef} type="number" class="k-input u-number" aria-invalid={failure?.size?.wide || undefined} aria-describedby="size-note" defaultValue={String(initialOptions.width)} min="0" onblur={onPropChanged} onkeydown={handleEnterKey} />
+        <input id="opt-width" bind:this={widthRef} type="number" class="k-input u-number" aria-invalid={failure?.size?.wide || undefined} aria-describedby="size-note" defaultValue={String(initialOptions.width)} min="0" max={MAX_SIDE} onblur={onPropChanged} onkeydown={handleEnterKey} />
       </InspectorField>
       <InspectorField label="Max Height" title="Max texture height" id="opt-height">
-        <input id="opt-height" bind:this={heightRef} type="number" class="k-input u-number" aria-invalid={failure?.size?.high || undefined} aria-describedby="size-note" defaultValue={String(initialOptions.height)} min="0" onblur={onPropChanged} onkeydown={handleEnterKey} />
+        <input id="opt-height" bind:this={heightRef} type="number" class="k-input u-number" aria-invalid={failure?.size?.high || undefined} aria-describedby="size-note" defaultValue={String(initialOptions.height)} min="0" max={MAX_SIDE} onblur={onPropChanged} onkeydown={handleEnterKey} />
       </InspectorField>
       <p id="size-note" class={["k-note k-num u-size-note", failure?.size && "is-err"]} title="Limit for one sheet. Sprites that do not fit go to another sheet. 0 = no limit.">{sizeNote}</p>
       <InspectorField label="Fixed Size" title="Fixed texture size" id="opt-fixedSize">

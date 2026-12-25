@@ -27,6 +27,8 @@ export interface IPackFailure {
   size: (ISizeFix & { files: string[]; sheets: number; powerOfTwoOff: boolean }) | null;
 }
 
+const TOO_LARGE = "This sheet is too large for the browser. Lower Max Size.";
+
 /** Debounce delay in ms for pack operations triggered by option changes. */
 const PACK_DEBOUNCE_MS = 150;
 
@@ -190,9 +192,20 @@ class APP {
       const imageFile = names.images[ix];
       const fName = imageFile.slice(0, imageFile.lastIndexOf("."));
 
-      const buffer = item.renderer.scale(this.packOptions.scale as number);
-
-      let imageData: string = filter.apply(buffer).toDataURL(this.packOptions.textureFormat === "png" ? "image/png" : "image/jpeg");
+      // A canvas too large for the browser throws, or gives the empty "data:,".
+      let buffer: HTMLCanvasElement | undefined;
+      let imageData = "data:,";
+      try {
+        buffer = item.renderer.scale(this.packOptions.scale as number);
+        imageData = filter.apply(buffer).toDataURL(this.packOptions.textureFormat === "png" ? "image/png" : "image/jpeg");
+      } catch {
+        // Said below.
+      }
+      if (!buffer || imageData === "data:,") {
+        Observer.emit(GLOBAL_EVENT.HIDE_SHADER);
+        Observer.emit(GLOBAL_EVENT.SHOW_MESSAGE, TOO_LARGE);
+        return;
+      }
       // Strip the data-URL prefix up to the first comma. Equivalent to
       // split(",")/shift()/join(",") (empty string when no comma is present)
       // without the intermediate array and full-string copies.

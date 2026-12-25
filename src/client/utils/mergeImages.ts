@@ -38,3 +38,11 @@ export function mergeImages<T extends ILoadedImage>(current: Record<string, T>, 
   }
   return merged;
 }
+
+/** Splits off the selected images, to be given back by mergeImages() on Undo. */
+export function removeSelected<T extends { selected?: boolean }>(images: Record<string, T>): { kept: Record<string, T>; removed: Record<string, T> } {
+  const kept: Record<string, T> = {};
+  const removed: Record<string, T> = {};
+  for (const [name, image] of Object.entries(images)) (image.selected ? removed : kept)[name] = image;
+  return { kept, removed };
+}

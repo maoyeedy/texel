@@ -3,6 +3,7 @@
 import exporters, { getExporterByType } from "../exporters/index.ts";
 import filters, { getFilterByType } from "../filters/index.ts";
 import packers, { getPackerByType } from "../packers/index.ts";
+import { clampSide } from "../maxSize.ts";
 
 /**
  * Pack options as edited in the properties form.
@@ -54,8 +55,9 @@ export function applyOptionsDefaults(data: IPackOptionsForm | null): IPackOption
   data.tinifyKey = data.tinifyKey === undefined ? "" : data.tinifyKey;
   data.fileName = data.fileName || "pack-result";
   data.savePath = data.savePath || "";
-  data.width = data.width === undefined ? 2048 : data.width;
-  data.height = data.height === undefined ? 2048 : data.height;
+  // Clamped here too, so that a stored size beyond the limit heals itself.
+  data.width = data.width === undefined ? 2048 : clampSide(data.width);
+  data.height = data.height === undefined ? 2048 : clampSide(data.height);
   data.fixedSize = data.fixedSize === undefined ? false : data.fixedSize;
   data.powerOfTwo = data.powerOfTwo === undefined ? false : data.powerOfTwo;
   data.padding = data.padding === undefined ? 0 : data.padding;
@@ -71,4 +73,15 @@ export function applyOptionsDefaults(data: IPackOptionsForm | null): IPackOption
   if (!methods.includes(data.packerMethod!)) data.packerMethod = methods[0];
 
   return data as IPackOptionsFull;
+}
+
+/** Every setting the Inspector shows back at its default; the hidden ones stay. */
+export function resetOptions(options: IPackOptionsFull): IPackOptionsFull {
+  const { tinify, tinifyKey, savePath } = options;
+  return { ...applyOptionsDefaults(null), tinify, tinifyKey, savePath };
+}
+
+export function isDefaultOptions(options: IPackOptionsFull): boolean {
+  // As text: the form stores Alpha Threshold as the typed string.
+  return Object.entries(resetOptions(options)).every(([key, value]) => String(options[key as keyof IPackOptionsFull]) === String(value));
 }

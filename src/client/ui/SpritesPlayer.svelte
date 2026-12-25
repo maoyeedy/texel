@@ -17,8 +17,8 @@
     /** Room for the frame at Fit. */
     box: { width: number; height: number };
     zoom: { fit: boolean; value: number; shown: number };
-    /** The frame's zoom, and whether that is the one Fit would choose. */
-    onshown: (value: number, fitted: boolean) => void;
+    /** The frame's zoom as drawn. */
+    onshown: (value: number) => void;
   }
 
   /** A sprite config paired with the sheet canvas it is drawn from. */
@@ -87,8 +87,8 @@
       const above = noteRef.offsetHeight + parseFloat(getComputedStyle(noteRef.parentElement!).rowGap);
       best = fitZoom([size], { width: box.width, height: box.height - above }, { gap: 0, caption: 0, max: 16 });
     }
-    if (!zoom.fit) onshown(zoom.value, zoom.value === best);
-    else if (best !== null) onshown(best, true);
+    if (!zoom.fit) onshown(zoom.value);
+    else if (best !== null) onshown(best);
   });
 
   $effect(() => {

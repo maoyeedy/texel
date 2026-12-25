@@ -86,29 +86,18 @@ test.each([
   expect(zoomStep(from, direction)).toBe(to);
 });
 
+// Fit is on unless a zoom is picked: it follows the sheets up and down and keeps their arrangement.
 // Sheets are 100x100 unless said otherwise, in a 500x500 box with a gap of 8.
 test.each([
   { name: "the first pack fits", last: null, sheets: [100], to: { zoom: 4, columns: 1 } },
-  { name: "smaller sheets don't zoom in", last: { zoom: 2, columns: 1, count: 1 }, sheets: [50], to: { zoom: 2, columns: 1 } },
-  { name: "the zoom stays while they fit", last: { zoom: 2, columns: 1, count: 1 }, sheets: [200], to: { zoom: 2, columns: 1 } },
+  { name: "smaller sheets zoom in", last: { zoom: 2, columns: 1, count: 1 }, sheets: [50], to: { zoom: 8, columns: 1 } },
+  { name: "a fitting zoom stays", last: { zoom: 2, columns: 1, count: 1 }, sheets: [200], to: { zoom: 2, columns: 1 } },
   { name: "it zooms out when they don't", last: { zoom: 4, columns: 1, count: 1 }, sheets: [200], to: { zoom: 2, columns: 1 } },
-  { name: "side by side stays", last: { zoom: 1, columns: 2, count: 2 }, sheets: [100, 100, 100], to: { zoom: 1, columns: 3 } },
-  { name: "stacked stays", last: { zoom: 1, columns: 1, count: 2 }, sheets: [100, 100], to: { zoom: 1, columns: 1 } },
+  { name: "side by side stays", last: { zoom: 1, columns: 2, count: 2 }, sheets: [100, 100], to: { zoom: 2, columns: 2 } },
+  { name: "stacked stays", last: { zoom: 1, columns: 1, count: 2 }, sheets: [100, 100], to: { zoom: 2, columns: 1 } },
   { name: "stacked turns before it zooms out", last: { zoom: 2, columns: 1, count: 2 }, sheets: [100, 100, 100], to: { zoom: 2, columns: 2 } },
   { name: "a picked zoom stays", last: { zoom: 1, columns: 2, count: 2 }, sheets: [400, 400], picked: 2, to: { zoom: 2, columns: 1 } },
 ])("after a repack: $name", ({ last, sheets, picked, to }) => {
   const sizes = sheets.map((side) => ({ width: side, height: side }));
   expect(nextView(last, sizes, { width: 500, height: 500 }, { gap: 8, caption: 0 }, picked ?? null)).toMatchObject(to);
-});
-
-// Fit is pressed only while the sheets are at the size a click on it would give.
-test.each([
-  { name: "the first pack", last: null, side: 100, fitted: true },
-  { name: "after a zoom out that left room", last: { zoom: 1, columns: 1, count: 1 }, side: 100, fitted: false },
-  { name: "a kept zoom that still is the fit", last: { zoom: 2, columns: 1, count: 1 }, side: 200, fitted: true },
-  { name: "another picked zoom", last: null, side: 100, picked: 1, fitted: false },
-  { name: "the fitted zoom picked", last: null, side: 100, picked: 4, fitted: true },
-])("Fit after $name is pressed: $fitted", ({ last, side, picked, fitted }) => {
-  const sheets = [{ width: side, height: side }];
-  expect(nextView(last, sheets, { width: 500, height: 500 }, { gap: 8, caption: 0 }, picked ?? null).fitted).toBe(fitted);
 });

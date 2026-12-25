@@ -4,11 +4,9 @@
   import { Observer, GLOBAL_EVENT } from "../Observer.ts";
   import StatusMessage, { type Status } from "./kit/StatusMessage.svelte";
 
+  import { createStatusSlot } from "./statusSlot.ts";
   import { duplicateCount } from "./summary.ts";
-  import type { IMessageBoxButton, IPackedSheetData, IImagesMap } from "./types.ts";
-
-  /** Auto-clear delay for transient status bar messages. */
-  const MESSAGE_CLEAR_MS = 4000;
+  import type { IPackedSheetData, IImagesMap } from "./types.ts";
 
   let imageCount = $state(0);
   let sheetCount = $state(0);
@@ -40,41 +38,26 @@
       .join(", "),
   );
 
-  function onShowShader(): void {
-    message = { text: "Packing...", timeout: 0 };
-  }
-
-  function onHideShader(): void {
-    message = null;
-  }
-
-  // A question is answered in its dialog; only statements are repeated here.
-  function onShowMessage(content: unknown, buttons: Record<string, IMessageBoxButton> | null = null): void {
-    if (!buttons) message = { text: String(content), kind: "err", timeout: MESSAGE_CLEAR_MS };
-  }
+  // Set up at init, like the other subscriptions below.
+  const slot = createStatusSlot((shown) => (message = shown));
 
   // Subscribe at component init so the bar hears events emitted while
   // sibling components mount, matching the layout subscription timing.
   Observer.on(GLOBAL_EVENT.IMAGES_LIST_CHANGED, onImagesListChanged);
   Observer.on(GLOBAL_EVENT.PACK_COMPLETE, onPackComplete);
   Observer.on(GLOBAL_EVENT.PACK_FAILED, onPackFailed);
-  Observer.on(GLOBAL_EVENT.SHOW_SHADER, onShowShader);
-  Observer.on(GLOBAL_EVENT.HIDE_SHADER, onHideShader);
-  Observer.on(GLOBAL_EVENT.SHOW_MESSAGE, onShowMessage);
 
   onDestroy(() => {
     Observer.off(GLOBAL_EVENT.IMAGES_LIST_CHANGED, onImagesListChanged);
     Observer.off(GLOBAL_EVENT.PACK_COMPLETE, onPackComplete);
     Observer.off(GLOBAL_EVENT.PACK_FAILED, onPackFailed);
-    Observer.off(GLOBAL_EVENT.SHOW_SHADER, onShowShader);
-    Observer.off(GLOBAL_EVENT.HIDE_SHADER, onHideShader);
-    Observer.off(GLOBAL_EVENT.SHOW_MESSAGE, onShowMessage);
+    slot.dispose();
   });
 </script>
 
 <footer class="k-statusbar">
   <span class="k-num u-counts">{imageCount > 0 ? counts : "No sprites"}</span>
-  <StatusMessage {message} onclear={() => (message = null)} />
+  <StatusMessage {message} onclear={slot.clear} />
 </footer>
 
 <style>

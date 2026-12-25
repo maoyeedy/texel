@@ -1,6 +1,14 @@
 // Max Size is a hard ceiling. With Power of Two a typed size rounds down (1500 -> 1024);
 // 0 means no limit and the sheet rounds up around its content.
 
+/** The largest sheet side: the largest square a browser canvas draws, and Unity's largest texture. */
+export const MAX_SIDE = 16384;
+
+/** A typed size as a whole number from 0 (no limit) to MAX_SIDE. */
+export function clampSide(typed: number): number {
+  return typed > 0 ? Math.min(Math.floor(typed), MAX_SIDE) : 0;
+}
+
 export function powerOfTwoBelow(value: number): number {
   let result = 1;
   while (result * 2 <= value) result *= 2;
@@ -15,8 +23,9 @@ export function powerOfTwoAbove(value: number): number {
 
 /** What a typed size allows for one sheet; 0 is no limit. */
 export function sizeLimit(typed: number | undefined, powerOfTwo: boolean | undefined): number {
-  if (!typed || typed <= 0) return 0;
-  return powerOfTwo ? powerOfTwoBelow(typed) : typed;
+  const side = clampSide(typed || 0);
+  if (!side) return 0;
+  return powerOfTwo ? powerOfTwoBelow(side) : side;
 }
 
 /** A sprite that no sheet of the allowed size can hold; w and h include padding and extrude. */
@@ -54,9 +63,12 @@ export function sizeFix(blocked: IBlockedSprite[], settings: ISizeSettings): ISi
   const { powerOfTwo } = settings;
   const width = settings.width || 0;
   const height = settings.height || 0;
-  const limitWidth = sizeLimit(width, powerOfTwo);
-  const limitHeight = sizeLimit(height, powerOfTwo);
-  const need = (size: number): number => (powerOfTwo ? powerOfTwoAbove(size) : size);
+  const typedWidth = sizeLimit(width, powerOfTwo);
+  const typedHeight = sizeLimit(height, powerOfTwo);
+  // No limit still ends at MAX_SIDE.
+  const limitWidth = typedWidth || (blocked.some((sprite) => sprite.w > MAX_SIDE) ? MAX_SIDE : 0);
+  const limitHeight = typedHeight || (blocked.some((sprite) => sprite.h > MAX_SIDE) ? MAX_SIDE : 0);
+  const need = (size: number): number => clampSide(powerOfTwo ? powerOfTwoAbove(size) : size);
 
   let worst = blocked[0];
   let useWidth = width;
@@ -74,7 +86,7 @@ export function sizeFix(blocked: IBlockedSprite[], settings: ISizeSettings): ISi
     limitHeight,
     wide: limitWidth > 0 && blocked.some((sprite) => sprite.w > limitWidth),
     high: limitHeight > 0 && blocked.some((sprite) => sprite.h > limitHeight),
-    rounded: limitWidth !== width || limitHeight !== height,
+    rounded: typedWidth !== width || typedHeight !== height,
     useWidth,
     useHeight,
   };

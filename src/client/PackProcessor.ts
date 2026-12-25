@@ -4,7 +4,8 @@ import allPackers from "./packers/index.ts";
 import type { IPackerClass } from "./packers/Packer.ts";
 import Trimmer from "./utils/Trimmer.ts";
 import TextureRenderer from "./utils/TextureRenderer.ts";
-import { powerOfTwoAbove, sizeLimit, type IBlockedSprite } from "./maxSize.ts";
+import { MAX_SIDE, powerOfTwoAbove, sizeLimit, type IBlockedSprite } from "./maxSize.ts";
+import { searchSmallerSheet } from "./sizeSearch.ts";
 import type { IImageMap, IPackOptions, IPackedRect, IPackResult } from "./types.ts";
 
 /** Error object passed to the onError callback of pack(). */
@@ -22,7 +23,7 @@ interface IPackerCombo {
 }
 
 function unlimited(size: number, powerOfTwo: boolean | undefined): number {
-  return powerOfTwo ? powerOfTwoAbove(size) : size;
+  return Math.min(powerOfTwo ? powerOfTwoAbove(size) : size, MAX_SIDE);
 }
 
 class PackProcessor {
@@ -269,12 +270,25 @@ class PackProcessor {
 
       while (_rects.length) {
         const packer = new combo.packerClass(width, height, combo.allowRotation);
+        // The packer may take what it places out of the list.
+        const input = _rects.slice();
         let result: IPackedRect[] = packer.pack(_rects, combo.packerMethod);
 
         // Another sheet would not help: it starts just as empty as this one.
         if (result.length === 0) {
           if (onError) onError({ description: `Cannot place ${_rects[0].file} on a ${width}x${height} sheet` });
           return;
+        }
+
+        // The sheet that takes all that is left may be far emptier than it needs to be. OptimalPacker
+        // compares whole packs of its own, and Fixed Size asks for this very sheet.
+        if (result.length === input.length && !options.fixedSize && packerCombos.length === 1) {
+          result = searchSmallerSheet(result, input, {
+            bin: { width, height },
+            powerOfTwo: !!options.powerOfTwo,
+            allowRotation: !!combo.allowRotation,
+            pack: (copies, size) => new combo.packerClass(size.width, size.height, combo.allowRotation).pack(copies, combo.packerMethod),
+          });
         }
 
         for (const item of result) {

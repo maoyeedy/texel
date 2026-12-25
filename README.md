@@ -6,7 +6,7 @@ Packs sprites into atlases for Unity and other engines.
 
 ## Start
 
-Open <https://maoyeedy.github.io/texel/>, drop your sprites on the list, choose a **Data Format** and press **Export ZIP**.
+Open <https://maoyeedy.github.io/texel/>, drop your sprites, folders or ZIPs on the list, choose a **Data Format** and press **Export ZIP**.
 
 To pack a folder from a script, build the `texel` command (needs [Bun](https://bun.sh) 1.5):
 
@@ -20,7 +20,11 @@ bun run build:cli
 
 ## What it does
 
-- Packs PNG, JPG and GIF files, or the images in a ZIP, into one or more sheets, with rotation, trim, padding and extrude.
+- Packs PNG, JPG and GIF files, folders of them, or the images in a ZIP, into one or more sheets, with rotation, trim,
+  padding and extrude.
+- Makes a sheet that would be mostly empty, or long and thin, smaller and squarer (not with **Fixed Size** or
+  `OptimalPacker`).
+- Removes the selected sprites with `Delete`. A removal and **Reset** of the settings can be undone.
 - Writes data for Unity, Godot, Phaser, PixiJS, cocos2d, Spine, Unreal Engine, Starling, CSS, plain JSON and XML, or your own
   [Mustache template](docs/custom-format.md).
 - Shows the sheets before you export, and plays selected sprites as an animation.
@@ -33,8 +37,8 @@ bun run build:cli
 
 | Option                      | Meaning                                                      | Default       |
 | --------------------------- | ------------------------------------------------------------ | ------------- |
-| `-w`, `--width <px>`        | max sheet width, 0 = no limit                                | 2048          |
-| `-h`, `--height <px>`       | max sheet height, 0 = no limit                               | 2048          |
+| `-w`, `--width <px>`        | max sheet width, 0 = no limit, up to 16384                   | 2048          |
+| `-h`, `--height <px>`       | max sheet height, 0 = no limit, up to 16384                  | 2048          |
 | `-p`, `--padding <px>`      | space between sprites                                        | 0             |
 | `-e`, `--extrude <px>`      | repeat the edge pixels                                       | 0             |
 | `-x`, `--exporter <type>`   | data format                                                  | `JSON (hash)` |
@@ -56,6 +60,7 @@ bun run build:cli
 
 ## Good to know
 
+- A sheet is at most 16384 px on a side, also with no limit.
 - Your images stay on your PC: the page packs them in the browser. It remembers your settings, not your sprites.
 - The **Unity** format is a `.tpsheet` file for CodeAndWeb's TexturePacker Importer package.
 - The command reads the PNG and JPEG files directly in the input folder, not in subfolders. It exits with 1 when it fails.

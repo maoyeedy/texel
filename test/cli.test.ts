@@ -1,5 +1,5 @@
 import { afterAll, beforeAll, expect, test } from "bun:test";
-import { mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { pngBytes, sprite } from "./helpers.ts";
@@ -34,6 +34,16 @@ test("an unknown packer method is refused with the valid ones", () => {
   expect(exitCode).toBe(1);
   expect(stderr).toContain('"BestShortSide"');
   expect(stderr).toContain("BestShortSideFit, BestLongSideFit, BestAreaFit, BottomLeftRule, ContactPointRule");
+});
+
+test.each([
+  ["--width", "40000"],
+  ["--height", "-1"],
+])("%s %s is refused and writes nothing", (option, value) => {
+  const { exitCode, stderr } = run("../art", "refused", option, value, "--fixed-size");
+  expect(exitCode).toBe(1);
+  expect(stderr).toContain("0 to 16384");
+  expect(existsSync(join(root, "work/refused"))).toBe(false);
 });
 
 test("every packer that --help lists is accepted", () => {

@@ -34,8 +34,6 @@ export interface IView {
   columns: number;
   /** Sheets this view was made for. */
   count: number;
-  /** The zoom is the one Fit would choose now. */
-  fitted?: boolean;
 }
 
 /** Whether a grid of `columns` columns is inside the box, by width alone or whole. */
@@ -68,17 +66,12 @@ const zoomsFrom = (max: number): number[] => {
 };
 
 /**
- * The view after `last`. Without one (first pack, Fit pressed, another box) it is the largest whole step
- * that shows every sheet, or below the smallest step the largest whole percent. After one, the zoom and
- * the arrangement stay while the sheets fit, and the zoom only goes down. `picked` is a zoom the user
- * chose instead of Fit.
+ * The view after `last`: the largest zoom that shows every sheet, or below the smallest step the largest
+ * whole percent. The arrangement stays while it fits at that zoom. Without a `last` (first pack, Fit
+ * pressed, another box) the sheets stand side by side where they can. `picked` is a zoom the user chose
+ * instead of Fit.
  */
 export function nextView(last: IView | null, sheets: ISize[], box: ISize, layout: IFitLayout, picked: number | null = null): IView {
-  const view = chooseView(last, sheets, box, layout, picked);
-  return { ...view, fitted: view.zoom === chooseView(null, sheets, box, layout, null).zoom };
-}
-
-function chooseView(last: IView | null, sheets: ISize[], box: ISize, layout: IFitLayout, picked: number | null): IView {
   const count = sheets.length;
   const order = arrangements(count, last);
   const view = (zoom: number, columns: number): IView => ({ zoom, columns, count });
@@ -87,8 +80,7 @@ function chooseView(last: IView | null, sheets: ISize[], box: ISize, layout: IFi
     const wide = order.find((columns) => fits(sheets, { width: box.width, height: Infinity }, layout, picked, columns));
     return view(picked, wide ?? 1);
   }
-  const max = layout.max ?? ZOOM_MAX;
-  for (const zoom of zoomsFrom(Math.min(max, last?.zoom ?? 16))) {
+  for (const zoom of zoomsFrom(layout.max ?? ZOOM_MAX)) {
     const columns = order.find((columns) => fits(sheets, box, layout, zoom, columns));
     if (columns) return view(zoom, columns);
   }

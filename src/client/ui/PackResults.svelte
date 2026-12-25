@@ -48,12 +48,10 @@
   let sheetBox = $state.raw({ width: 0, height: 0 });
   let gap = $state(0);
   let columns = $state(1);
-  let fitted = $state(false);
-  let animFitted = $state(false);
   /** Counts the clicks on Fit: each one chooses the view again. */
   let fits = $state(0);
   let fitsDone = 0;
-  /** The atlas view to keep over repacks; null lets the next one choose again. */
+  /** The last atlas view, whose arrangement is kept; null lets the next one choose again. */
   let view: IView | null = null;
 
   function onImagesSelected(data: string[]): void {
@@ -146,7 +144,6 @@
     view = nextView(view, sheets, sheetBox, { gap, caption: CAPTION, minWidth: sheets.length > 1 ? CAPTIONED_WIDTH : 0 }, picked);
     sheetZoom.shown = view.zoom;
     columns = view.columns;
-    fitted = view.fitted === true;
   });
 
   Observer.on(GLOBAL_EVENT.PACK_COMPLETE, onPackComplete);
@@ -188,7 +185,7 @@
   {/if}
 
   <!-- svelte-ignore a11y_click_events_have_key_events, a11y_no_noninteractive_tabindex, a11y_no_static_element_interactions -->
-  <div bind:this={stageRef} class="k-scroll u-stage" {...panelProps("preview", "preview", tab)} tabindex="0" onclick={clearSelection} onkeydown={onStageKeydown}>
+  <div bind:this={stageRef} class="k-scroll u-stage" data-delete-keys {...panelProps("preview", "preview", tab)} tabindex="0" onclick={clearSelection} onkeydown={onStageKeydown}>
     {#if packResult?.length}
       <div class={["u-sheets", failure && "is-stale"]} style:grid-template-columns="repeat({columns}, max-content)">
         {#each packResult as item, ix (ix)}
@@ -205,10 +202,7 @@
     {/if}
   </div>
   <!-- Stays built between tabs, so that play, speed and zoom are kept. -->
-  <SpritesPlayer bind:stage={animRef} {tab} data={packResult} stale={!!failure} selected={selectedImages} {textureBack} {box} zoom={animZoom} onshown={(value, isFit) => {
-    animZoom.shown = value;
-    animFitted = isFit;
-  }} />
+  <SpritesPlayer bind:stage={animRef} {tab} data={packResult} stale={!!failure} selected={selectedImages} {textureBack} {box} zoom={animZoom} onshown={(value) => (animZoom.shown = value)} />
 
   <div class="k-toolbar is-bottom u-display" role="toolbar" aria-label="Preview display">
     <Swatches value={textureBack} onchange={(value) => (textureBack = value)} />
@@ -230,7 +224,7 @@
     <button type="button" class="k-btn is-ghost k-num u-percent" title="Switch between 100% and 200% zoom" disabled={empty} onclick={() => setZoom(zoom.shown === 1 ? 2 : 1)}
       >{Math.round(zoom.shown * 100)}%</button
     >
-    <button type="button" class="k-btn is-ghost" title="Fit everything in view" aria-pressed={!empty && (tab === "preview" ? fitted : animFitted)} disabled={empty} onclick={fit}>Fit</button>
+    <button type="button" class="k-btn is-ghost" title="Fit everything in view" aria-pressed={!empty && zoom.fit} disabled={empty} onclick={fit}>Fit</button>
   </div>
 </section>
 
