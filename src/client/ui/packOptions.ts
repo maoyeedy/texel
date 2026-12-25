@@ -1,9 +1,10 @@
 // The stored pack settings: what they look like and what a missing or unknown value becomes.
 
-import exporters, { getExporterByType } from "../exporters/index.ts";
+import { getExporterByType } from "../exporters/index.ts";
 import filters, { getFilterByType } from "../filters/index.ts";
 import packers, { getPackerByType } from "../packers/index.ts";
 import { clampSide } from "../maxSize.ts";
+import { FILTER_MODES, UNITY } from "../exporters/unity.ts";
 
 /**
  * Pack options as edited in the properties form.
@@ -13,6 +14,12 @@ export interface IPackOptionsForm {
   textureName?: string;
   textureFormat?: string;
   removeFileExtension?: boolean;
+  /** Remove File Ext as the Unity format has it: extensions are part of its sprite ids. */
+  unityRemoveFileExtension?: boolean;
+  /** Prepend Folder as the Unity format has it: off, so that the page and the command name sprites alike. */
+  unityPrependFolderName?: boolean;
+  pixelsPerUnit?: number;
+  filterMode?: string;
   prependFolderName?: boolean;
   base64Export?: boolean;
   tinify?: boolean;
@@ -47,9 +54,13 @@ export function applyOptionsDefaults(data: IPackOptionsForm | null): IPackOption
   data.textureFormat = data.textureFormat || "png";
   data.removeFileExtension = data.removeFileExtension === undefined ? false : data.removeFileExtension;
   data.prependFolderName = data.prependFolderName === undefined ? true : data.prependFolderName;
+  data.unityRemoveFileExtension = data.unityRemoveFileExtension === undefined ? true : data.unityRemoveFileExtension;
+  data.unityPrependFolderName = data.unityPrependFolderName === undefined ? false : data.unityPrependFolderName;
+  data.pixelsPerUnit = data.pixelsPerUnit! > 0 && Number.isFinite(data.pixelsPerUnit) ? data.pixelsPerUnit : 100;
+  data.filterMode = FILTER_MODES.some((mode) => mode === data.filterMode) ? data.filterMode : FILTER_MODES[0];
   data.scale = data.scale || 1;
   data.filter = getFilterByType(data.filter!) ? data.filter : filters[0].type;
-  data.exporter = getExporterByType(data.exporter!) ? data.exporter : exporters[0].type;
+  data.exporter = getExporterByType(data.exporter!) ? data.exporter : "JSON (hash)";
   data.base64Export = data.base64Export === undefined ? false : data.base64Export;
   data.tinify = data.tinify === undefined ? false : data.tinify;
   data.tinifyKey = data.tinifyKey === undefined ? "" : data.tinifyKey;
@@ -73,6 +84,16 @@ export function applyOptionsDefaults(data: IPackOptionsForm | null): IPackOption
   if (!methods.includes(data.packerMethod!)) data.packerMethod = methods[0];
 
   return data as IPackOptionsFull;
+}
+
+/** Whether sprite names lose their file extension with this format. */
+export function removesExtension(options: IPackOptionsFull, exporter: string): boolean {
+  return exporter === UNITY ? options.unityRemoveFileExtension : options.removeFileExtension;
+}
+
+/** Whether sprite names keep their folders with this format. */
+export function prependsFolder(options: IPackOptionsFull, exporter: string): boolean {
+  return exporter === UNITY ? options.unityPrependFolderName : options.prependFolderName;
 }
 
 /** Every setting the Inspector shows back at its default; the hidden ones stay. */

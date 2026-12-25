@@ -5,9 +5,11 @@ import TextureRenderer from "./utils/TextureRenderer.ts";
 import { getFilterByType } from "./filters/index.ts";
 import { startExporter } from "./exporters/index.ts";
 import { exportFileNames } from "./exporters/fileNames.ts";
+import { UNITY, nameClash } from "./exporters/unity.ts";
 import { sizeFix, type ISizeFix } from "./maxSize.ts";
 import Tinifyer from "./platform/web/Tinifyer.ts";
 import Downloader from "./platform/web/Downloader.ts";
+import type { IMessageBoxButton } from "./ui/types.ts";
 import type { IExportFile, IImageMap, IPackOptions, IPackedRect, IPackResult } from "./types.ts";
 
 /** A single packed sheet together with its rendered canvas. */
@@ -187,6 +189,33 @@ class APP {
     const files: IExportFile[] = [];
 
     const packResult = this.packResult!;
+
+    // Before anything is rendered: two sprites of one name would share one id in Unity.
+    const clash =
+      exporter.type === UNITY
+        ? nameClash(
+            packResult.flatMap((item) => item.data),
+            this.packOptions,
+          )
+        : null;
+    if (clash) {
+      // Either button renames every sprite, and with the names their ids.
+      const breaks = "The button renames every sprite, so references made in Unity before will break.";
+      const fix = (changes: IPackOptions) => () => void Observer.emit(GLOBAL_EVENT.SET_PACK_OPTIONS, changes);
+      let advice = "Rename the files.";
+      let buttons: Record<string, IMessageBoxButton> | null = null;
+      if (clash.folders) {
+        advice = `Add folder names, or rename the files. ${breaks}`;
+        buttons = { addFolders: { caption: "Add Folder Names", callback: fix({ prependFolderName: true }) } };
+      } else if (clash.extensions) {
+        advice = `Turn Remove File Ext off, or rename the files. ${breaks}`;
+        buttons = { keepExtensions: { caption: "Keep File Extensions", callback: fix({ removeFileExtension: false }) } };
+      }
+      Observer.emit(GLOBAL_EVENT.HIDE_SHADER);
+      Observer.emit(GLOBAL_EVENT.SHOW_MESSAGE, `${clash.message} ${advice}`, buttons);
+      return;
+    }
+
     const names = exportFileNames(textureName, this.packOptions.textureFormat as string, exporter.fileExt, packResult.length);
     for (const [ix, item] of packResult.entries()) {
       const imageFile = names.images[ix];
@@ -242,6 +271,8 @@ class APP {
         base64Export: this.packOptions.base64Export,
         scale: this.packOptions.scale,
         trimMode: this.packOptions.trimMode,
+        pixelsPerUnit: this.packOptions.pixelsPerUnit,
+        filterMode: this.packOptions.filterMode,
       };
 
       try {

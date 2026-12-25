@@ -1,5 +1,13 @@
 [
   {
+    "type": "Unity",
+    "description": "Unity sprite sheet, a .meta beside the image",
+    "allowTrim": true,
+    "allowRotation": false,
+    "template": "",
+    "fileExt": "meta"
+  },
+  {
     "type": "JSON (hash)",
     "description": "Json hash",
     "allowTrim": true,
@@ -129,21 +137,21 @@
     "predefined": true
   },
   {
-    "type": "Unity3D",
-    "description": "Unity3D sprite sheet",
-    "allowTrim": true,
-    "allowRotation": false,
-    "template": "Unity3D.mst",
-    "fileExt": "tpsheet",
-    "predefined": true
-  },
-  {
     "type": "Egret2D",
     "description": "Egret2D sprite sheet",
     "allowTrim": false,
     "allowRotation": false,
     "template": "Egret2D.mst",
     "fileExt": "json",
+    "predefined": true
+  },
+  {
+    "type": "Unity3D",
+    "description": "Sprite sheet for TexturePacker Importer",
+    "allowTrim": true,
+    "allowRotation": false,
+    "template": "Unity3D.mst",
+    "fileExt": "tpsheet",
     "predefined": true
   },
   {

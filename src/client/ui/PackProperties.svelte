@@ -23,12 +23,13 @@
   import InspectorSection from "./InspectorSection.svelte";
   import InspectorField from "./InspectorField.svelte";
   import { shownChoice, storedChoice } from "./exporterChoices.ts";
-  import { applyOptionsDefaults, isDefaultOptions, resetOptions, type IPackOptionsForm, type IPackOptionsFull } from "./packOptions.ts";
+  import { applyOptionsDefaults, isDefaultOptions, prependsFolder, removesExtension, resetOptions, type IPackOptionsForm, type IPackOptionsFull } from "./packOptions.ts";
   import { offerResetUndo } from "./resetUndo.ts";
   import Icon from "./Icon.svelte";
   import Select from "./kit/Select.svelte";
   import { cutText } from "./kit/cutText.ts";
-  import { exportFileNames } from "../exporters/fileNames.ts";
+  import { exportFileNames, fileLine } from "../exporters/fileNames.ts";
+  import { FILTER_MODES, UNITY } from "../exporters/unity.ts";
   import { MAX_SIDE, sizeLimit } from "../maxSize.ts";
   import type { IPackFailure } from "../APP.ts";
   import type { IPackedSheetData } from "./types.ts";
@@ -56,6 +57,7 @@
   let allowTrimRef: HTMLInputElement;
   let alphaThresholdRef: HTMLInputElement;
   let detectIdenticalRef: HTMLInputElement;
+  let pixelsPerUnitRef: HTMLInputElement;
 
   // Constructor equivalents: load persisted options, then the custom exporter
   // definition (which mutates the shared "custom" exporter entry).
@@ -82,6 +84,7 @@
   let trimMode = $state(packOptions.trimMode);
   let packer = $state(packOptions.packer);
   let packerMethod = $state(packOptions.packerMethod);
+  let filterMode = $state(packOptions.filterMode);
 
   // These render-time values re-evaluate when the dropdowns change and when the pack
   // cycle runs (SHOW_SHADER/HIDE_SHADER), always reading the current packOptions.
@@ -114,8 +117,15 @@
 
     data.textureName = textureNameRef.value;
     data.textureFormat = textureFormat;
-    data.removeFileExtension = removeFileExtensionRef.checked;
-    data.prependFolderName = prependFolderNameRef.checked;
+    // The two naming boxes show the Unity format's own choices while that format is picked.
+    const unity = exporterType === UNITY;
+    data.removeFileExtension = unity ? packOptions.removeFileExtension : removeFileExtensionRef.checked;
+    data.unityRemoveFileExtension = unity ? removeFileExtensionRef.checked : packOptions.unityRemoveFileExtension;
+    const pixelsPerUnit = Number(pixelsPerUnitRef.value);
+    data.pixelsPerUnit = pixelsPerUnit > 0 && Number.isFinite(pixelsPerUnit) ? pixelsPerUnit : packOptions.pixelsPerUnit;
+    data.filterMode = filterMode;
+    data.prependFolderName = unity ? packOptions.prependFolderName : prependFolderNameRef.checked;
+    data.unityPrependFolderName = unity ? prependFolderNameRef.checked : packOptions.unityPrependFolderName;
     data.base64Export = base64ExportRef.checked;
     data.tinify = tinifyRef.checked;
     data.tinifyKey = tinifyKeyRef.value;
@@ -143,6 +153,7 @@
     // A size beyond the limit shows as what it became.
     if (Number(widthRef.value) !== packOptions.width) widthRef.value = String(packOptions.width);
     if (Number(heightRef.value) !== packOptions.height) heightRef.value = String(packOptions.height);
+    if (Number(pixelsPerUnitRef.value) !== packOptions.pixelsPerUnit) pixelsPerUnitRef.value = String(packOptions.pixelsPerUnit);
     // A packer without the chosen method gets its first one.
     packerMethod = packOptions.packerMethod;
     // The disabled state of the boxes follows the exporter, with or without a repack.
@@ -153,8 +164,6 @@
   function refreshPackOptions(): void {
     textureNameRef.value = packOptions.textureName;
     textureFormat = packOptions.textureFormat;
-    removeFileExtensionRef.checked = packOptions.removeFileExtension;
-    prependFolderNameRef.checked = packOptions.prependFolderName;
     base64ExportRef.checked = packOptions.base64Export;
     tinifyRef.checked = packOptions.tinify;
     tinifyKeyRef.value = packOptions.tinifyKey;
@@ -175,6 +184,8 @@
     detectIdenticalRef.checked = packOptions.detectIdentical;
     packer = packOptions.packer;
     packerMethod = packOptions.packerMethod;
+    pixelsPerUnitRef.value = String(packOptions.pixelsPerUnit);
+    filterMode = packOptions.filterMode;
   }
 
   /** Ticks the trim and rotation boxes for the selected exporter; true if that changed one. */
@@ -186,6 +197,8 @@
 
     allowTrimRef.checked = trim;
     allowRotationRef.checked = rotation;
+    removeFileExtensionRef.checked = removesExtension(packOptions, exporterType);
+    prependFolderNameRef.checked = prependsFolder(packOptions, exporterType);
 
     return changed;
   }
@@ -194,6 +207,8 @@
     const data = Object.assign({}, packOptions) as unknown as IPackOptions;
     data.exporter = getExporterByType(packOptions.exporter)!;
     data.packer = getPackerByType(packOptions.packer)!;
+    data.removeFileExtension = removesExtension(packOptions, packOptions.exporter);
+    data.prependFolderName = prependsFolder(packOptions, packOptions.exporter);
     return data;
   }
 
@@ -288,12 +303,6 @@
 
   let exportBlocked = $derived(failure ? "A sprite does not fit, see the preview" : sheets ? "" : "Add sprites first");
 
-  function fileLine(names: string[]): string {
-    if (names.length === 1) return names[0]!;
-    const [first, extension] = [names[0]!, names[0]!.slice(names[0]!.lastIndexOf("."))];
-    return `${first.slice(0, -(extension.length + 2))}-0..${names.length - 1}${extension}`;
-  }
-
   function onPackComplete(result: IPackedSheetData[]): void {
     sheets = result.length;
     failure = null;
@@ -304,7 +313,9 @@
   }
 
   // A fix from the preview's notice goes through the fields, as if typed.
-  function onSetOptions(options: { width?: number; height?: number; powerOfTwo?: boolean }): void {
+  function onSetOptions(options: { width?: number; height?: number; powerOfTwo?: boolean; prependFolderName?: boolean; removeFileExtension?: boolean }): void {
+    if (options.removeFileExtension !== undefined) removeFileExtensionRef.checked = options.removeFileExtension;
+    if (options.prependFolderName !== undefined) prependFolderNameRef.checked = options.prependFolderName;
     if (options.width !== undefined) widthRef.value = String(options.width);
     if (options.height !== undefined) heightRef.value = String(options.height);
     if (options.powerOfTwo !== undefined) powerOfTwoRef.checked = options.powerOfTwo;
@@ -387,7 +398,11 @@
     const before = packOptions;
     focusSetting();
     setOptions(resetOptions(before));
-    settingsChanged = offerResetUndo(packOptions, () => setOptions(before));
+    settingsChanged = offerResetUndo(packOptions, () => {
+      setOptions(before);
+      // The Undo button is gone with its message, and Delete from the page would remove sprites.
+      focusSetting();
+    });
   }
 </script>
 
@@ -446,6 +461,24 @@
       </InspectorField>
       <InspectorField label="TinyPNG Key" title="TinyPNG key https://tinypng.com/developers" id="opt-tinifyKey">
         <input id="opt-tinifyKey" bind:this={tinifyKeyRef} type="text" class="k-input" defaultValue={initialOptions.tinifyKey} onblur={onExporterPropChanged} />
+      </InspectorField>
+      </div>
+      <!-- Unity only, and last in the section: picking the format moves nothing above. -->
+      <div class="u-rows" hidden={exporterType !== UNITY}>
+      <InspectorField label="Pixels Per Unit" title="Sprite pixels in one Unity unit, at Export Scale 1" id="opt-pixelsPerUnit">
+        <input id="opt-pixelsPerUnit" bind:this={pixelsPerUnitRef} type="number" class="k-input u-number" defaultValue={String(initialOptions.pixelsPerUnit)} min="0" onblur={onExporterPropChanged} onkeydown={handleEnterKey} />
+      </InspectorField>
+      <InspectorField label="Filter Mode" title="How Unity samples the texture">
+        <Select
+          label="Filter Mode"
+          title="How Unity samples the texture"
+          options={FILTER_MODES.map((mode) => ({ value: mode, label: mode }))}
+          value={filterMode}
+          onchange={(picked) => {
+            filterMode = picked;
+            onExporterPropChanged();
+          }}
+        />
       </InspectorField>
       </div>
     </InspectorSection>
@@ -543,10 +576,10 @@
 
     <InspectorSection title="Naming">
       <InspectorField label="Remove File Ext" title="Remove file ext in sprites name" id="opt-removeFileExtension">
-        <input id="opt-removeFileExtension" bind:this={removeFileExtensionRef} type="checkbox" class="k-check" defaultChecked={initialOptions.removeFileExtension} onchange={onExporterPropChanged} />
+        <input id="opt-removeFileExtension" bind:this={removeFileExtensionRef} type="checkbox" class="k-check" defaultChecked={removesExtension(initialOptions, initialOptions.exporter)} onchange={onExporterPropChanged} />
       </InspectorField>
       <InspectorField label="Prepend Folder" title="Prepend folder name to file name" id="opt-prependFolderName">
-        <input id="opt-prependFolderName" bind:this={prependFolderNameRef} type="checkbox" class="k-check" defaultChecked={initialOptions.prependFolderName} onchange={onExporterPropChanged} />
+        <input id="opt-prependFolderName" bind:this={prependFolderNameRef} type="checkbox" class="k-check" defaultChecked={prependsFolder(initialOptions, initialOptions.exporter)} onchange={onExporterPropChanged} />
       </InspectorField>
       <InspectorField label="Export Base64" title="Export to base64 format (if possible)" id="opt-base64Export">
         <input id="opt-base64Export" bind:this={base64ExportRef} type="checkbox" class="k-check" defaultChecked={initialOptions.base64Export} onchange={onExporterPropChanged} />

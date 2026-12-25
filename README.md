@@ -25,8 +25,8 @@ bun run build:cli
 - Makes a sheet that would be mostly empty, or long and thin, smaller and squarer (not with **Fixed Size** or
   `OptimalPacker`).
 - Removes the selected sprites with `Delete`. A removal can be undone, and so can **Reset** of the settings until you change one.
-- Writes data for Unity, Godot, Phaser, PixiJS, cocos2d, Spine, Unreal Engine, Starling, CSS, plain JSON and XML, or your own
-  [Mustache template](docs/custom-format.md).
+- Writes a sliced Unity sprite sheet (a PNG and its `.meta`, no package needed), data for Godot, Phaser, PixiJS, cocos2d,
+  Spine, Unreal Engine, Starling, CSS, plain JSON and XML, or your own [Mustache template](docs/custom-format.md).
 - Shows the sheets before you export, and plays selected sprites as an animation.
 - Says which sprite does not fit, and offers a size that works.
 - Cuts an existing sheet back into separate images with **Split Sheet**.
@@ -54,7 +54,10 @@ bun run build:cli
 | `--fixed-size`              | keep the max size as the sheet size                          | off           |
 | `--no-identical`            | pack identical sprites separately                            |               |
 | `--base64`                  | put the sheet inside the data file                           | off           |
-| `--strip-extensions`        | remove file extensions from sprite names                     | off           |
+| `--strip-extensions`        | remove file extensions from sprite names                     | on for Unity  |
+| `--keep-extensions`         | keep file extensions in sprite names                         |               |
+| `--pixels-per-unit <n>`     | Unity: sprite pixels in one unit, at scale 1                 | 100           |
+| `--filter-mode <mode>`      | Unity: `Bilinear` or `Point`                                 | `Bilinear`    |
 | `--list-exporters`          | list the data formats                                        |               |
 | `--help`                    | show the help                                                |               |
 
@@ -62,7 +65,10 @@ bun run build:cli
 
 - A sheet is at most 16384 px on a side, also with no limit.
 - Your images stay on your PC: the page packs them in the browser. It remembers your settings, not your sprites.
-- The **Unity** format is a `.tpsheet` file for CodeAndWeb's TexturePacker Importer package.
+- **Unity**: put the PNG and its `.png.meta` into `Assets/`. Padding or extrude keeps neighbor sprites from bleeding in with
+  Bilinear filtering.
+- Exporting again keeps references to the sprites. The command keeps the import settings you changed in Unity; the page's
+  ZIP resets them.
 - The command reads the PNG and JPEG files directly in the input folder, not in subfolders. It exits with 1 when it fails.
 
 ## Development

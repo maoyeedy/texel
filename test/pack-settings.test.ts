@@ -31,5 +31,5 @@ const STORED = {
 };
 
 test("settings stored before the redesign load unchanged", () => {
-  expect(applyOptionsDefaults({ ...STORED })).toEqual(STORED);
+  expect(applyOptionsDefaults({ ...STORED })).toEqual({ ...STORED, pixelsPerUnit: 100, filterMode: "Bilinear", unityRemoveFileExtension: true, unityPrependFolderName: false });
 });
