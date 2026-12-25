@@ -28,7 +28,7 @@ Sprite sheet file created for UIKit using {{appInfo.displayName}} v{{appInfo.ver
         <key>meta</key>
         <dict>
             <key>image</key>
-            <string>{{config.imageName}}</string>
+            <string>{{{config.imageName | xmlEscape}}}</string>
             <key>width</key>
             <integer>{{config.imageWidth}}</integer>
             <key>height</key>

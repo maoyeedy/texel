@@ -191,16 +191,19 @@ class PackProcessor {
       minHeight = Math.max(minHeight, item.frame.h);
     }
 
-    if (width < minWidth || height < minHeight) {
+    // Stored options can still ask for rotation after the exporter lost it.
+    const allowRotation = options.allowRotation && options.exporter?.allowRotation !== false;
+
+    // Some sprite only goes on the sheet turned by 90 degrees.
+    const mustRotate = rects.some(({ frame }) => frame.w > width || frame.h > height);
+
+    if (mustRotate && (!allowRotation || rects.some(({ frame }) => (frame.w > width || frame.h > height) && (frame.h > width || frame.w > height)))) {
       if (onError)
         onError({
           description: `Invalid size. Min: ${minWidth}x${minHeight}`,
         });
       return;
     }
-
-    // Stored options can still ask for rotation after the exporter lost it.
-    const allowRotation = options.allowRotation && options.exporter?.allowRotation !== false;
 
     let identical: IPackedRect[] = [];
 
@@ -216,7 +219,7 @@ class PackProcessor {
       for (const packerClass of allPackers) {
         if (packerClass !== OptimalPacker) {
           for (const method in packerClass.methods) {
-            methods.push({ packerClass, packerMethod: packerClass.methods[method], allowRotation: false });
+            if (!mustRotate) methods.push({ packerClass, packerMethod: packerClass.methods[method], allowRotation: false });
             if (allowRotation) {
               methods.push({ packerClass, packerMethod: packerClass.methods[method], allowRotation: true });
             }

@@ -18,11 +18,12 @@ interface IEngineInputRect {
   width: number;
   height: number;
   data: IPackedRect;
+  turned: boolean;
 }
 
 /** Rect shape after the engine packed it: our data reference plus the engine-written rot flag.
  *  IRectangle's index signature types extra props as any, so the data/rot props are narrowed here. */
-type IEngineOutputRect = IRectangle & { data: IPackedRect; rot: boolean };
+type IEngineOutputRect = IRectangle & { data: IPackedRect; turned: boolean; rot: boolean };
 
 class MaxRectsPacker extends Packer {
   binWidth: number;
@@ -51,7 +52,10 @@ class MaxRectsPacker extends Packer {
     const input: IEngineInputRect[] = [];
 
     for (const item of data) {
-      input.push({ width: item.frame.w, height: item.frame.h, data: item });
+      const { w, h } = item.frame;
+      // The engine gives a rect larger than the bin its own oversized bin without trying to rotate it, so turn it here.
+      const turned = this.allowRotate && (w > this.binWidth || h > this.binHeight) && h <= this.binWidth && w <= this.binHeight;
+      input.push({ width: turned ? h : w, height: turned ? w : h, data: item, turned });
     }
 
     // The engine treats the input objects as IRectangle and mutates them in place.
@@ -65,7 +69,7 @@ class MaxRectsPacker extends Packer {
     for (const item of rects) {
       item.data.frame.x = item.x;
       item.data.frame.y = item.y;
-      if (item.rot) {
+      if (item.turned !== !!item.rot) {
         item.data.rotated = true;
       }
       res.push(item.data);

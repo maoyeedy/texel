@@ -62,7 +62,7 @@ function printUsage(): void {
   console.log("  -f, --format <fmt>        Texture format: png (default: png)");
   console.log("  -n, --name <name>         Texture base name (default: texture)");
   console.log("      --scale <factor>      Scale the output sheets (default: 1)");
-  console.log("      --packer <type>       Packer: MaxRectsBin, MaxRectsPacker, Optimal (default: MaxRectsBin)");
+  console.log("      --packer <type>       Packer: MaxRectsBin, MaxRectsPacker, OptimalPacker (default: MaxRectsBin)");
   console.log("      --packer-method <id>  Packer method (default: first of the packer)");
   console.log("      --trim / --no-trim    Trim transparent borders (default: on)");
   console.log("      --rotate / --no-rotate  Allow 90-degree rotation (default: on)");
@@ -316,7 +316,7 @@ async function main(): Promise<void> {
 
   const packerClass = getPackerByType(opts.packer);
   if (!packerClass) {
-    console.error(`Unknown packer "${opts.packer}". Available: MaxRectsBin, MaxRectsPacker, Optimal`);
+    console.error(`Unknown packer "${opts.packer}". Available: MaxRectsBin, MaxRectsPacker, OptimalPacker`);
     process.exit(1);
   }
   const packerMethods = Object.keys(packerClass.methods);
@@ -393,6 +393,9 @@ async function main(): Promise<void> {
 
   const sheets = result.length;
 
+  // Everything renders before anything is written, so a failed run leaves no files behind.
+  const files: { name: string; content: Uint8Array | string; note: string }[] = [];
+
   for (let ix = 0; ix < sheets; ix++) {
     const sheet = result[ix];
     const fName = opts.textureName + (sheets > 1 ? `-${ix}` : "");
@@ -402,9 +405,6 @@ async function main(): Promise<void> {
 
     const png = encodePng(buffer.width, buffer.height, buffer.data);
     const imageFile = `${fName}.png`;
-    await writeFile(join(outputDir, imageFile), png);
-    console.log(`Wrote ${imageFile} (${buffer.width}x${buffer.height})`);
-
     const exportOptions: IPackOptions = {
       ...packOptions,
       imageName: fName,
@@ -424,9 +424,13 @@ async function main(): Promise<void> {
       process.exit(1);
     }
 
-    const dataFile = `${fName}.${exporter.fileExt}`;
-    await writeFile(join(outputDir, dataFile), content);
-    console.log(`Wrote ${dataFile}`);
+    files.push({ name: imageFile, content: png, note: ` (${buffer.width}x${buffer.height})` });
+    files.push({ name: `${fName}.${exporter.fileExt}`, content, note: "" });
+  }
+
+  for (const file of files) {
+    await writeFile(join(outputDir, file.name), file.content);
+    console.log(`Wrote ${file.name}${file.note}`);
   }
 
   console.log(`Done: ${sheets} sheet(s) from ${Object.keys(images).length} image(s) -> ${opts.output}`);

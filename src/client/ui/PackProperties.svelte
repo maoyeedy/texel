@@ -24,6 +24,7 @@
 
   import InspectorSection from "./InspectorSection.svelte";
   import InspectorField from "./InspectorField.svelte";
+  import { shownChoice, storedChoice } from "./exporterChoices.ts";
 
   const STORAGE_OPTIONS_KEY = "pack-options";
   const STORAGE_CUSTOM_EXPORTER_KEY = "custom-exporter";
@@ -107,8 +108,8 @@
   // attribute effects re-run as exact no-ops.
   const initialOptions = packOptions;
   const initialExporter = getExporterByType(initialOptions.exporter)!;
-  const initialAllowRotation = initialOptions.allowRotation && initialExporter.allowRotation;
-  const initialAllowTrim = initialOptions.allowTrim && initialExporter.allowTrim;
+  const initialAllowRotation = shownChoice(initialOptions.allowRotation, initialExporter.allowRotation);
+  const initialAllowTrim = shownChoice(initialOptions.allowTrim, initialExporter.allowTrim);
 
   // React state.packer: the only setState in the original component.
   let packer = $state(packOptions.packer);
@@ -206,8 +207,9 @@
     data.powerOfTwo = powerOfTwoRef.checked;
     data.padding = Number(paddingRef.value) || 0;
     data.extrude = Number(extrudeRef.value) || 0;
-    data.allowRotation = allowRotationRef.checked;
-    data.allowTrim = allowTrimRef.checked;
+    const exporter = getExporterByType(exporterRef.value)!;
+    data.allowRotation = storedChoice(allowRotationRef.checked, packOptions.allowRotation, exporter.allowRotation);
+    data.allowTrim = storedChoice(allowTrimRef.checked, packOptions.allowTrim, exporter.allowTrim);
     data.trimMode = trimModeRef.value;
     data.alphaThreshold = alphaThresholdRef.value;
     data.detectIdentical = detectIdenticalRef.checked;
@@ -215,6 +217,8 @@
     data.packerMethod = methodSelect.value;
 
     packOptions = applyOptionsDefaults(data);
+    // The disabled state of the boxes follows the exporter, with or without a repack.
+    renderTick++;
   }
 
   function refreshPackOptions(): void {
@@ -236,13 +240,25 @@
     powerOfTwoRef.checked = packOptions.powerOfTwo;
     paddingRef.value = String(Number(packOptions.padding) || 0);
     extrudeRef.value = String(Number(packOptions.extrude) || 0);
-    allowRotationRef.checked = packOptions.allowRotation;
-    allowTrimRef.checked = packOptions.allowTrim;
+    showChoices();
     trimModeRef.value = packOptions.trimMode;
     alphaThresholdRef.value = String(packOptions.alphaThreshold || 0);
     detectIdenticalRef.checked = packOptions.detectIdentical;
     packerRef.value = packOptions.packer;
     methodSelect.value = packOptions.packerMethod;
+  }
+
+  /** Ticks the trim and rotation boxes for the selected exporter; true if that changed one. */
+  function showChoices(): boolean {
+    const exporter = getExporterByType(exporterRef.value)!;
+    const trim = shownChoice(packOptions.allowTrim, exporter.allowTrim);
+    const rotation = shownChoice(packOptions.allowRotation, exporter.allowRotation);
+    const changed = allowTrimRef.checked !== trim || allowRotationRef.checked !== rotation;
+
+    allowTrimRef.checked = trim;
+    allowRotationRef.checked = rotation;
+
+    return changed;
   }
 
   function getPackOptions(): IPackOptions {
@@ -269,19 +285,18 @@
   }
 
   function onExporterChanged(): void {
-    const exporter = getExporterByType(exporterRef.value)!;
-    const allowTrimInput = allowTrimRef;
-    const allowRotationInput = allowRotationRef;
-
-    const doRefresh = allowTrimInput.checked !== exporter.allowTrim || allowRotationInput.checked !== exporter.allowRotation;
-
-    allowTrimInput.checked = exporter.allowTrim;
-    allowRotationInput.checked = exporter.allowRotation;
+    const doRefresh = showChoices();
 
     updateEditCustomTemplateButton();
 
     onExporterPropChanged();
     if (doRefresh) onPropChanged();
+  }
+
+  // Saving can change the template and what it supports, so the sheet may no longer match.
+  function onCustomExporterSaved(): void {
+    showChoices();
+    onPropChanged();
   }
 
   function updateEditCustomTemplateButton(): void {
@@ -348,6 +363,7 @@
     };
     Observer.on(GLOBAL_EVENT.SHOW_SHADER, bumpRenderTick);
     Observer.on(GLOBAL_EVENT.HIDE_SHADER, bumpRenderTick);
+    Observer.on(GLOBAL_EVENT.CUSTOM_EXPORTER_SAVED, onCustomExporterSaved);
 
     // React applies defaultValue on the method select once at mount
     // (PackerMethods postMountWrapper -> updateOptions with setDefaultSelected)
@@ -371,6 +387,7 @@
     return () => {
       Observer.off(GLOBAL_EVENT.SHOW_SHADER, bumpRenderTick);
       Observer.off(GLOBAL_EVENT.HIDE_SHADER, bumpRenderTick);
+      Observer.off(GLOBAL_EVENT.CUSTOM_EXPORTER_SAVED, onCustomExporterSaved);
     };
   });
 

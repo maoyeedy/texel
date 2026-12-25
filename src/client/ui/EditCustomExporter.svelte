@@ -53,6 +53,7 @@
       exporter.fileExt = fileExt;
 
       Storage.save(STORAGE_CUSTOM_EXPORTER_KEY, exporter);
+      Observer.emit(GLOBAL_EVENT.CUSTOM_EXPORTER_SAVED);
 
       Observer.emit(GLOBAL_EVENT.HIDE_EDIT_CUSTOM_EXPORTER);
     } catch (e) {

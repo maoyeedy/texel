@@ -1,5 +1,6 @@
 import { beforeAll, describe, expect, test } from "bun:test";
 import { CliCanvas, installDomShim } from "../src/cli/canvas.ts";
+import { getExporterByType } from "../src/cli/exporter.ts";
 import PackProcessor from "../src/client/PackProcessor.ts";
 import MaxRectsBin from "../src/client/packers/MaxRectsBin.ts";
 import packers from "../src/client/packers/index.ts";
@@ -114,4 +115,35 @@ test.each([
     }
   }
   expect(wrong).toEqual([]);
+});
+
+describe("a sprite that fits only when turned is packed turned, inside the sheet", () => {
+  const combos = packers.flatMap((packer) => Object.keys(packer.methods).map((method) => ({ type: packer.type, packer, method })));
+
+  test.each(combos)("$type $method", ({ packer, method }) => {
+    // 20x10 plus padding 2 and extrude 1 on each side is 26x16.
+    const { result, error } = pack(imageMap({ "a.png": sprite(20, 10) }), { width: 16, height: 26, padding: 2, extrude: 1, allowRotation: true, packer, packerMethod: method });
+    expect(error).toBeNull();
+    expect(result!.map((sheet) => sheet.map((rect) => ({ rotated: rect.rotated, frame: rect.frame })))).toEqual([[{ rotated: true, frame: { x: 3, y: 3, w: 20, h: 10 } }]]);
+  });
+
+  test.each(combos)("$type $method, beside a sprite that fits upright", ({ packer, method }) => {
+    const images = imageMap({ "a.png": sprite(20, 10), "b.png": sprite(10, 20, {}, 1) });
+    const { result, error } = pack(images, { width: 10, height: 20, allowRotation: true, packer, packerMethod: method });
+    expect(error).toBeNull();
+    const placed = result!.map((sheet) => sheet.map((rect) => [rect.file, rect.rotated, rect.frame.x, rect.frame.y]));
+    expect(placed.sort()).toEqual([[["a.png", true, 0, 0]], [["b.png", false, 0, 0]]]);
+  });
+
+  test.each([
+    { name: "rotation is off", options: { allowRotation: false }, min: "20x10" },
+    { name: "the exporter cannot rotate", options: { allowRotation: true, exporter: getExporterByType("Spine")! }, min: "20x10" },
+    { name: "padding leaves it too large", options: { allowRotation: true, padding: 1 }, min: "22x12" },
+    { name: "extrude leaves it too large", options: { allowRotation: true, extrude: 1 }, min: "22x12" },
+  ])("it stays an error when $name", ({ options, min }) => {
+    for (const { packer, method } of combos) {
+      const { result, error } = pack(imageMap({ "a.png": sprite(20, 10) }), { width: 10, height: 20, ...options, packer, packerMethod: method });
+      expect({ result, error }).toEqual({ result: null, error: `Invalid size. Min: ${min}` });
+    }
+  });
 });

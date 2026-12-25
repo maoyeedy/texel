@@ -114,11 +114,22 @@ class APP {
   }
 
   onPackError(err: IPackError): void {
+    // The sheet of an earlier pack no longer matches the settings, so it cannot be exported.
+    this.packResult = null;
     Observer.emit(GLOBAL_EVENT.HIDE_SHADER);
     Observer.emit(GLOBAL_EVENT.SHOW_MESSAGE, err.description, null, PACK_ERROR);
   }
 
   startExport(): void {
+    // A pack still waiting for its debounce has to run first, or the old sheet goes out.
+    if (this.packTimer !== null) {
+      clearTimeout(this.packTimer);
+      this.packTimer = null;
+      this.doPack();
+      // It failed and has said why.
+      if (!this.packResult) return;
+    }
+
     if (!this.packResult || !this.packResult.length) {
       Observer.emit(GLOBAL_EVENT.SHOW_MESSAGE, "Please, add images first");
       return;

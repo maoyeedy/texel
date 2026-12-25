@@ -1,4 +1,4 @@
-import { afterAll, beforeAll, expect, test } from "bun:test";
+import { afterAll, beforeAll, expect, spyOn, test } from "bun:test";
 import { installDomShim } from "../src/cli/canvas.ts";
 import APP from "../src/client/APP.ts";
 import { Observer, GLOBAL_EVENT } from "../src/client/Observer.ts";
@@ -45,4 +45,26 @@ test.each(cases)("only the current packing error is shown: $name", ({ steps, dia
   }
   queue.dispose();
   expect(seen).toEqual(dialogs);
+});
+
+// The sheet of an earlier pack no longer matches the settings, so there is nothing to export.
+test.each([
+  { name: "after the pack failed", change: () => pack(10) },
+  {
+    name: "while the pack that will fail is still waiting",
+    change: () => app.onPackOptionsChanged({ ...app.packOptions, width: 10, height: 10 }),
+  },
+])("export writes no sheet $name", ({ change }) => {
+  pack(64);
+  change();
+  let exporting = 0;
+  const count = (): void => void exporting++;
+  Observer.on(GLOBAL_EVENT.SHOW_SHADER, count);
+  // A real export would go on to draw with a browser canvas; stop it at its first step.
+  const doExport = spyOn(app, "doExport").mockImplementation(async () => {});
+  app.startExport();
+  doExport.mockRestore();
+  Observer.off(GLOBAL_EVENT.SHOW_SHADER, count);
+  expect(exporting).toBe(0);
+  expect(Object.keys(app.images)).toEqual(["a.png"]);
 });

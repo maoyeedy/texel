@@ -67,7 +67,7 @@
     "type": "Phaser (hash)",
     "description": "Phaser (json hash)",
     "allowTrim": true,
-    "allowRotation": true,
+    "allowRotation": false,
     "template": "JsonHash.mst",
     "fileExt": "json"
   },
@@ -75,7 +75,7 @@
     "type": "Phaser (array)",
     "description": "Phaser (json array)",
     "allowTrim": true,
-    "allowRotation": true,
+    "allowRotation": false,
     "template": "JsonArray.mst",
     "fileExt": "json"
   },
@@ -83,7 +83,7 @@
     "type": "Phaser 3",
     "description": "Phaser 3",
     "allowTrim": true,
-    "allowRotation": true,
+    "allowRotation": false,
     "template": "Phaser3.mst",
     "fileExt": "json"
   },

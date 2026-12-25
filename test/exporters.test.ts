@@ -99,7 +99,9 @@ const variants = (layout: typeof rotating): Record<string, IExporterTemplateData
 });
 
 for (const exporter of list.filter((e) => e.template)) {
-  for (const [variant, data] of Object.entries(variants(exporter.allowRotation ? rotating : upright))) {
+  // Exporters that share a template share its snapshot, so the layout follows the template.
+  const rotates = list.some((other) => other.template === exporter.template && other.allowRotation);
+  for (const [variant, data] of Object.entries(variants(rotates ? rotating : upright))) {
     test(`exporter ${exporter.type} (${exporter.template}) / ${variant}`, () => {
       const template = readFileSync(join(templatesDir, exporter.template), "utf8");
       const actual = mustache.render(template, data);

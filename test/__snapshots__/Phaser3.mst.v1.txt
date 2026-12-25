@@ -4,7 +4,7 @@
 			"image": "texture.png",
 			"format": "RGBA8888",
 			"size": {
-				"w": 64,
+				"w": 128,
 				"h": 128
 			},
 			"scale": 1,
@@ -31,29 +31,8 @@
 					}
 				},
 				{
-					"filename": "a.png",
-					"rotated": true,
-					"trimmed": false,
-					"sourceSize": {
-						"w": 40,
-						"h": 20
-					},
-					"spriteSourceSize": {
-						"x": 0,
-						"y": 0,
-						"w": 40,
-						"h": 20
-					},
-					"frame": {
-						"x": 33,
-						"y": 3,
-						"w": 40,
-						"h": 20
-					}
-				},
-				{
 					"filename": "dir/b & c.png",
-					"rotated": true,
+					"rotated": false,
 					"trimmed": true,
 					"sourceSize": {
 						"w": 48,
@@ -67,14 +46,35 @@
 					},
 					"frame": {
 						"x": 33,
-						"y": 49,
+						"y": 3,
 						"w": 36,
 						"h": 24
 					}
 				},
 				{
+					"filename": "a.png",
+					"rotated": false,
+					"trimmed": false,
+					"sourceSize": {
+						"w": 40,
+						"h": 20
+					},
+					"spriteSourceSize": {
+						"x": 0,
+						"y": 0,
+						"w": 40,
+						"h": 20
+					},
+					"frame": {
+						"x": 33,
+						"y": 33,
+						"w": 40,
+						"h": 20
+					}
+				},
+				{
 					"filename": "it's:50%#1;x.png",
-					"rotated": true,
+					"rotated": false,
 					"trimmed": true,
 					"sourceSize": {
 						"w": 40,
@@ -87,8 +87,8 @@
 						"h": 18
 					},
 					"frame": {
-						"x": 33,
-						"y": 91,
+						"x": 75,
+						"y": 3,
 						"w": 32,
 						"h": 18
 					}

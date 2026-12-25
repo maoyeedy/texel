@@ -8,7 +8,7 @@
 # {{{appInfo.url}}}
 #
 :format=40300
-:texture={{config.imageFile}}
+:texture={{{config.imageFile}}}
 :size={{config.imageWidth}}x{{config.imageHeight}}
 :pivotpoints=enabled
 :borders=disabled
