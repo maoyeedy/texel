@@ -2,7 +2,7 @@ import type JSZip from "jszip";
 
 import { Observer, GLOBAL_EVENT } from "../Observer.ts";
 import type { IImageMap } from "../types.ts";
-import { reportBrokenImages } from "./reportBrokenImages.ts";
+import { reportBrokenImages, showBrokenImages } from "./reportBrokenImages.ts";
 
 type ZipInput = Parameters<JSZip["loadAsync"]>[0];
 type ProgressCallback = (progress: number) => void;
@@ -16,6 +16,8 @@ class ZipLoader {
   loaded: IImageMap;
   loadedCnt: number;
   unreadable: string[];
+  /** Is given the names of the skipped files. */
+  report: (names: string[]) => void;
 
   constructor() {
     this.onProgress = null;
@@ -25,6 +27,7 @@ class ZipLoader {
     this.loaded = {};
     this.loadedCnt = 0;
     this.unreadable = [];
+    this.report = showBrokenImages;
 
     this.waitImages = this.waitImages.bind(this);
   }
@@ -121,7 +124,7 @@ class ZipLoader {
     }
 
     if (ready) {
-      reportBrokenImages(this.loaded, this.unreadable);
+      reportBrokenImages(this.loaded, this.unreadable, this.report);
       if (this.onEnd) this.onEnd(this.loaded);
     } else {
       setTimeout(() => this.waitImages(), 50);

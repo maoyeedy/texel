@@ -4,6 +4,7 @@ import { installDomShim } from "../src/cli/canvas.ts";
 import APP from "../src/client/APP.ts";
 import { GLOBAL_EVENT, Observer } from "../src/client/Observer.ts";
 import type { IImageMap } from "../src/client/types.ts";
+import { loadSources, type ISource } from "../src/client/utils/addSources.ts";
 import LocalImagesLoader from "../src/client/utils/LocalImagesLoader.ts";
 import ZipLoader from "../src/client/utils/ZipLoader.ts";
 import { findNameClashes, mergeImages } from "../src/client/utils/mergeImages.ts";
@@ -90,6 +91,14 @@ describe("an image that cannot be read is skipped and named, the rest is loaded"
     expect(messages[0]).toContain("bad.png");
     expect(messages[0]).toContain("damaged.png");
   });
+});
+
+test("one notice names the skipped files and the broken images of a drop", async () => {
+  messages = [];
+  const source = (name: string, content: string): ISource => ({ file: { name, type: "image/png", content } as unknown as File, path: name });
+  const loaded = await loadSources([source("old.rar", "x"), source("bad.png", "text"), source("ok.png", "good")], ["locked.png"]);
+  expect(Object.keys(loaded)).toEqual(["ok.png"]);
+  expect(messages).toEqual(["Skipped, not an image or ZIP: old.rar. Skipped, could not be read: locked.png. Skipped, not a readable image: bad.png."]);
 });
 
 test("a failure while packing hides the processing overlay and is reported", () => {

@@ -24,7 +24,7 @@ bun run build:cli
   padding and extrude.
 - Makes a sheet that would be mostly empty, or long and thin, smaller and squarer (not with **Fixed Size** or
   `OptimalPacker`).
-- Removes the selected sprites with `Delete`. A removal and **Reset** of the settings can be undone.
+- Removes the selected sprites with `Delete`. A removal can be undone, and so can **Reset** of the settings until you change one.
 - Writes data for Unity, Godot, Phaser, PixiJS, cocos2d, Spine, Unreal Engine, Starling, CSS, plain JSON and XML, or your own
   [Mustache template](docs/custom-format.md).
 - Shows the sheets before you export, and plays selected sprites as an animation.

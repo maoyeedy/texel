@@ -73,6 +73,22 @@ function candidates(area: number, maxArea: number, least: ISize, { bin, powerOfT
 }
 
 /**
+ * Bins of other shapes for a strip that no square can hold, such as 7x6 for 40 equal tiles: whole
+ * multiples of the widest sprite as widths, the one that wastes least and is squarest first.
+ */
+function shapes(area: number, maxArea: number, least: ISize, { bin }: ISearch): ISize[] {
+  const found: { size: ISize; estimate: number; aspect: number }[] = [];
+  for (let width = least.width; width <= bin.width && width * least.height <= maxArea; width += least.width) {
+    const height = Math.min(bin.height, MAX_ASPECT * width, Math.floor(maxArea / width));
+    if (height < least.height || width > MAX_ASPECT * height || width * height < area) continue;
+    // Exact for equal tiles: the rows they need in this width.
+    const needed = Math.ceil(area / width / least.height) * least.height;
+    found.push({ size: { width, height }, estimate: width * needed, aspect: Math.max(width / needed, needed / width) });
+  }
+  return found.sort((a, b) => a.estimate - b.estimate || a.aspect - b.aspect || a.size.width - b.size.width).map(({ size }) => size);
+}
+
+/**
  * `placed` took every rect of `input`. Returns it, or the same rects placed on a smaller sheet: positions
  * go back onto the objects of `input`, which duplicates point at.
  */
@@ -93,7 +109,13 @@ export function searchSmallerSheet(placed: IPackedRect[], input: IPackedRect[], 
   // A strip may grow a little to become a sheet that can be used.
   const maxArea = strip ? sheetArea / MIN_FILL : sheetArea - 1;
 
-  for (const size of candidates(area, maxArea, least, search).slice(0, tryBudget(input.length))) {
+  const sizes = candidates(area, maxArea, least, search);
+  // Power of Two already tries every shape.
+  if (strip && !search.powerOfTwo) sizes.push(...shapes(area, maxArea, least, search));
+
+  // For a strip that no try turns into a usable sheet: the first that is at least smaller.
+  let smallest: (() => IPackedRect[]) | undefined;
+  for (const size of sizes.slice(0, tryBudget(input.length))) {
     const originals = new Map<IPackedRect, IPackedRect>();
     const copies = input.map((rect) => {
       const copy: IPackedRect = { ...rect, rotated: false, frame: { x: 0, y: 0, w: rect.frame.w, h: rect.frame.h } };
@@ -108,13 +130,16 @@ export function searchSmallerSheet(placed: IPackedRect[], input: IPackedRect[], 
     const usable = strip && !isStrip(next) && next.width * next.height <= maxArea;
     if (!smaller && !usable) continue;
 
-    return trial.map((copy) => {
-      const rect = originals.get(copy)!;
-      rect.frame.x = copy.frame.x;
-      rect.frame.y = copy.frame.y;
-      rect.rotated = copy.rotated;
-      return rect;
-    });
+    const apply = (): IPackedRect[] =>
+      trial.map((copy) => {
+        const rect = originals.get(copy)!;
+        rect.frame.x = copy.frame.x;
+        rect.frame.y = copy.frame.y;
+        rect.rotated = copy.rotated;
+        return rect;
+      });
+    if (!strip || usable) return apply();
+    smallest ??= apply;
   }
-  return placed;
+  return smallest ? smallest() : placed;
 }

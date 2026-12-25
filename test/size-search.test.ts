@@ -91,6 +91,45 @@ test("the last sheet of several is made smaller, the full ones stay", () => {
   expect((76 * 16 * 16) / (last.width * last.height)).toBeGreaterThan(0.85);
 });
 
+/** Some grid of n equal cells, at most 4:1, is at least 85% full. */
+function hasGrid(count: number): boolean {
+  for (let columns = 1; columns <= count; columns++) {
+    const rows = Math.ceil(count / columns);
+    if (Math.max(columns, rows) <= 4 * Math.min(columns, rows) && columns * rows * 0.85 <= count) return true;
+  }
+  return false;
+}
+
+/** Equal 16px tiles, each with its own pixels. */
+const distinct = (count: number): ReturnType<typeof sprites> => Object.fromEntries(Array.from({ length: count }, (_, ix) => [`${String(ix).padStart(4, "0")}.png`, sprite(16, 16, {}, ix)]));
+
+test("equal tiles give a sheet of at most 4:1 wherever one that is 85% full exists", () => {
+  const bad: string[] = [];
+  for (const count of [...Array.from({ length: 63 }, (_, ix) => ix + 2), 100, 200]) {
+    if (!hasGrid(count)) continue;
+    const sheet = pack(distinct(count), base)[0];
+    const size = TextureRenderer.getSize(sheet, base);
+    const wide = Math.max(size.width / size.height, size.height / size.width) > 4;
+    const large = size.width * size.height > (count * 256) / 0.85;
+    if (wide || large || sheet.length !== count || overlaps(sheet, base) !== 0) bad.push(`${count}: ${size.width}x${size.height}, ${sheet.length} sprites`);
+  }
+  expect(bad).toEqual([]);
+}, 60_000);
+
+// 40 tiles of 16px are a 16x640 column on the default sheet.
+test.each([
+  { name: "a max width below the square", options: { width: 64 }, size: { width: 64, height: 160 } },
+  { name: "a max width that only holds a strip", options: { width: 32 }, size: { width: 32, height: 320 } },
+  { name: "a max height that only holds a strip", options: { height: 48 }, size: { width: 224, height: 48 } },
+  { name: "Power of Two", options: { powerOfTwo: true }, size: { width: 128, height: 128 } },
+  { name: "Fixed Size", options: { fixedSize: true }, size: { width: 2048, height: 2048 } },
+])("a strip keeps the limits: $name", ({ options, size }) => {
+  const all = { ...base, ...options };
+  const result = pack(distinct(40), all);
+  expect(result.flat()).toHaveLength(40);
+  expect(TextureRenderer.getSize(result[0], all)).toEqual(size);
+});
+
 test("Fixed Size keeps its sheet and places", () => {
   const sheet = pack(sprites(300, tiles, tiles), { ...base, fixedSize: true })[0];
   expect(TextureRenderer.getSize(sheet, { ...base, fixedSize: true })).toEqual({ width: 2048, height: 2048 });

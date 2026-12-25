@@ -16,6 +16,20 @@ test("a drop or folder keeps images and ZIPs apart and names what it skips", () 
   expect(sources.skipped).toEqual(["old.rar", "art/notes.txt"]);
 });
 
+test("a file or folder that cannot be read is named, the rest of the drop is loaded", async () => {
+  const leaf = (name: string, readable: boolean = true): unknown => ({
+    isFile: true,
+    name,
+    file: (done: (f: File) => void, fail: (e: Error) => void) => (readable ? done(file(name)) : fail(new Error("NotReadableError"))),
+  });
+  const locked = { isFile: false, name: "locked", createReader: () => ({ readEntries: (_: unknown, fail: (e: Error) => void) => fail(new Error("NotReadableError")) }) };
+  const item = (entry: unknown): DataTransferItem => ({ webkitGetAsEntry: () => entry }) as unknown as DataTransferItem;
+  const unreadable: string[] = [];
+  const found = await droppedFiles([item(leaf("a.png")), item(leaf("gone.png", false)), item(locked), item(leaf("desktop.ini", false)), item(leaf("b.png"))], unreadable);
+  expect(found.map((source) => source.path)).toEqual(["a.png", "b.png"]);
+  expect(unreadable).toEqual(["gone.png", "locked"]);
+});
+
 test("a dropped folder gives every file under it, with its path", async () => {
   const leaf = (name: string): unknown => ({ isFile: true, isDirectory: false, name, file: (done: (f: File) => void) => done(file(name)) });
   // A directory reader hands out its entries in batches and ends with an empty one.

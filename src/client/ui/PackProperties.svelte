@@ -24,6 +24,7 @@
   import InspectorField from "./InspectorField.svelte";
   import { shownChoice, storedChoice } from "./exporterChoices.ts";
   import { applyOptionsDefaults, isDefaultOptions, resetOptions, type IPackOptionsForm, type IPackOptionsFull } from "./packOptions.ts";
+  import { offerResetUndo } from "./resetUndo.ts";
   import Icon from "./Icon.svelte";
   import Select from "./kit/Select.svelte";
   import { cutText } from "./kit/cutText.ts";
@@ -146,6 +147,7 @@
     packerMethod = packOptions.packerMethod;
     // The disabled state of the boxes follows the exporter, with or without a repack.
     renderTick++;
+    settingsChanged?.(packOptions);
   }
 
   function refreshPackOptions(): void {
@@ -367,10 +369,25 @@
     return isDefaultOptions(packOptions);
   });
 
+  let settingsEl: HTMLDivElement;
+  /** Told of every edit, so that the Undo of a Reset ends with the first change. */
+  let settingsChanged: ((current: IPackOptionsFull) => void) | undefined;
+
+  /**
+   * Reset disables itself, and the focus would fall to the page. It goes to the first section head in view:
+   * a button, so that no key typed next changes a setting.
+   */
+  function focusSetting(): void {
+    const { top } = settingsEl.getBoundingClientRect();
+    const heads = [...settingsEl.querySelectorAll<HTMLElement>(".k-section-toggle")];
+    (heads.find((head) => head.getBoundingClientRect().top >= top) ?? heads[0])?.focus({ preventScroll: true });
+  }
+
   function reset(): void {
     const before = packOptions;
+    focusSetting();
     setOptions(resetOptions(before));
-    Observer.emit(GLOBAL_EVENT.SHOW_STATUS, { text: "Settings reset", undo: () => setOptions(before) });
+    settingsChanged = offerResetUndo(packOptions, () => setOptions(before));
   }
 </script>
 
@@ -380,7 +397,7 @@
   <button type="button" class="k-btn is-ghost" title="Set every setting back to its default" disabled={atDefaults} onclick={reset}>Reset</button>
 </div>
 
-<div class="k-scroll">
+<div class="k-scroll" bind:this={settingsEl}>
   <div class="k-stack">
     <InspectorSection title="Export">
       <InspectorField label="Texture Name" title="Texture name for export" id="opt-textureName">

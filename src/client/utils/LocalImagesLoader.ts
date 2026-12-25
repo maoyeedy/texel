@@ -1,5 +1,5 @@
 import { addKeepingBoth } from "./mergeImages.ts";
-import { reportBrokenImages } from "./reportBrokenImages.ts";
+import { reportBrokenImages, showBrokenImages } from "./reportBrokenImages.ts";
 
 /** `relativePath` names a sprite from a dropped or picked folder. */
 type LocalFile = File & { path?: string; relativePath?: string };
@@ -17,6 +17,8 @@ class LocalImagesLoader {
   loaded: Record<string, LoadedImage>;
   loadedCnt: number;
   unreadable: string[];
+  /** Is given the names of the skipped files. */
+  report: (names: string[]) => void;
   onProgress: ProgressCallback | null;
   onEnd: EndCallback | null;
 
@@ -25,6 +27,7 @@ class LocalImagesLoader {
     this.loaded = {};
     this.loadedCnt = 0;
     this.unreadable = [];
+    this.report = showBrokenImages;
 
     this.onProgress = null;
     this.onEnd = null;
@@ -112,7 +115,7 @@ class LocalImagesLoader {
     }
 
     if (ready) {
-      reportBrokenImages(this.loaded, this.unreadable);
+      reportBrokenImages(this.loaded, this.unreadable, this.report);
       if (this.onEnd) this.onEnd(this.loaded);
     } else {
       setTimeout(() => this.waitImages(), 50);

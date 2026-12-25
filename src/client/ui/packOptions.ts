@@ -81,7 +81,11 @@ export function resetOptions(options: IPackOptionsFull): IPackOptionsFull {
   return { ...applyOptionsDefaults(null), tinify, tinifyKey, savePath };
 }
 
-export function isDefaultOptions(options: IPackOptionsFull): boolean {
+export function sameOptions(a: IPackOptionsFull, b: IPackOptionsFull): boolean {
   // As text: the form stores Alpha Threshold as the typed string.
-  return Object.entries(resetOptions(options)).every(([key, value]) => String(options[key as keyof IPackOptionsFull]) === String(value));
+  return Object.entries(a).every(([key, value]) => String(b[key as keyof IPackOptionsFull]) === String(value));
+}
+
+export function isDefaultOptions(options: IPackOptionsFull): boolean {
+  return sameOptions(resetOptions(options), options);
 }

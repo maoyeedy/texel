@@ -6,10 +6,8 @@
 <script lang="ts">
   import { onDestroy, onMount, tick } from "svelte";
 
-  import LocalImagesLoader from "../utils/LocalImagesLoader.ts";
-  import ZipLoader from "../utils/ZipLoader.ts";
-  import { addKeepingBoth, findNameClashes, mergeImages, removeSelected } from "../utils/mergeImages.ts";
-  import { droppedFiles, sortSources, type ISource } from "../utils/addSources.ts";
+  import { findNameClashes, mergeImages, removeSelected } from "../utils/mergeImages.ts";
+  import { droppedFiles, loadSources, type ISource } from "../utils/addSources.ts";
   import { isDeleteKey } from "./deleteKey.ts";
 
   import { Observer, GLOBAL_EVENT } from "../Observer.ts";
@@ -188,7 +186,10 @@
     e.preventDefault();
     dragOver = false;
 
-    if (e.dataTransfer) void droppedFiles(e.dataTransfer.items).then(addSources);
+    if (e.dataTransfer) {
+      const unreadable: string[] = [];
+      void droppedFiles(e.dataTransfer.items, unreadable).then((sources) => addSources(sources, unreadable));
+    }
 
     return false;
   }
@@ -201,24 +202,8 @@
     void addSources(sources);
   }
 
-  async function addSources(sources: ISource[]): Promise<void> {
-    const { images: picked, zips, skipped } = sortSources(sources);
-    if (skipped.length) {
-      Observer.emit(GLOBAL_EVENT.SHOW_STATUS, { text: `Skipped, not an image or ZIP: ${skipped.join(", ")}`, kind: "warn" });
-    }
-    if (!picked.length && !zips.length) return;
-
-    Observer.emit(GLOBAL_EVENT.SHOW_SHADER);
-
-    const files = picked.map(({ file, path }) => Object.assign(file, { relativePath: path }));
-    const data = await new Promise<Record<string, IImageItem>>((resolve) => new LocalImagesLoader().load(files, null, resolve));
-    for (const zip of zips) {
-      const unpacked = await new Promise<Record<string, IImageItem>>((resolve) => new ZipLoader().load(zip, null, resolve));
-      for (const [name, image] of Object.entries(unpacked)) addKeepingBoth(data, name, image, unpacked);
-    }
-
-    Observer.emit(GLOBAL_EVENT.HIDE_SHADER);
-    addAsking(data);
+  async function addSources(sources: ISource[], unreadable: string[] = []): Promise<void> {
+    addAsking((await loadSources(sources, unreadable)) as unknown as IImagesMap);
   }
 
   /** Adds, or asks first when a name is taken by a different image. */
