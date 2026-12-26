@@ -4,17 +4,31 @@
 </script>
 
 <script lang="ts">
-  import { onDestroy, onMount } from "svelte";
+  import { onDestroy, onMount, tick } from "svelte";
 
-  import LocalImagesLoader from "../utils/LocalImagesLoader.ts";
-  import ZipLoader from "../utils/ZipLoader.ts";
+  import { findNameClashes, mergeImages, removeSelected, selectOnly } from "../utils/mergeImages.ts";
+  import { droppedFiles, loadSources, type ISource } from "../utils/addSources.ts";
+  import { isDeleteKey } from "./deleteKey.ts";
+  import { offerRemovalUndo } from "./undoStack.ts";
 
   import { Observer, GLOBAL_EVENT } from "../Observer.ts";
-  import ImagesTree from "./ImagesTree.svelte";
+  import Icon from "./Icon.svelte";
+  import List from "./kit/List.svelte";
+  import Menu from "./kit/Menu.svelte";
+  import { cutText } from "./kit/cutText.ts";
 
   import { smartSortImages } from "../utils/common.ts";
 
-  import type { IImageItem, IImagesMap, IImagesTreeItem } from "./types.ts";
+  import type { IImageItem, IImagesMap, IMessageBoxButton } from "./types.ts";
+
+  /** A row of the tree. Ids are prefixed, so a folder and a file never share one. */
+  interface ITreeNode {
+    id: string;
+    name: string;
+    path: string;
+    src?: string;
+    children?: ITreeNode[];
+  }
 
   /** Payload of the IMAGE_ITEM_SELECTED event. */
   interface IImageItemSelectedEvent {
@@ -32,11 +46,31 @@
   let version = $state(0);
 
   let imagesTreeEl: HTMLDivElement;
-  // The drop help element sits inside an {#if} block, so its bind:this
-  // binding can update; $state is required (DOM elements are not proxied).
-  let dropHelpEl = $state<HTMLDivElement | undefined>(undefined);
+  let dragOver = $state(false);
+  let closed = $state.raw(new Set<string>());
+  /** The folder selected last, highlighted even when it holds only folders. */
+  let pickedFolder = "";
+  // How the list's next selection was made: its callback does not say.
+  let input = { keyboard: false, ctrlKey: false, shiftKey: false };
   let addImagesInput: HTMLInputElement;
   let addZipInput: HTMLInputElement;
+  let addFolderInput: HTMLInputElement;
+  /** The Add button whose menu is open: the toolbar's or the empty list's. */
+  let addMenu = $state.raw<HTMLElement | null>(null);
+
+  const ADD_ITEMS = [
+    { value: "images", label: "Images..." },
+    { value: "folder", label: "Folder..." },
+    { value: "zip", label: "ZIP..." },
+  ];
+
+  function toggleAddMenu(e: MouseEvent): void {
+    addMenu = addMenu ? null : (e.currentTarget as HTMLElement);
+  }
+
+  function onAddPicked(value: string): void {
+    (value === "folder" ? addFolderInput : value === "zip" ? addZipInput : addImagesInput).click();
+  }
 
   function rerender(): void {
     version++;
@@ -52,53 +86,95 @@
     return Object.keys(images).length === 0;
   });
 
+  let selection = $derived.by(() => {
+    void version;
+    return getSelectedRows();
+  });
+
+  let hasSelection = $derived.by(() => {
+    void version;
+    return Object.values(images).some((image) => image.selected);
+  });
+
   let imageCount = $derived.by(() => {
     void version;
     return Object.keys(images).length;
   });
 
+  // In a text field and in a dialog Ctrl+A selects their own text.
+  const OWN_KEYS = "input:not([type=checkbox], [type=radio], [type=range]), textarea, dialog";
+
   const handleKeys = (e: KeyboardEvent): void => {
-    if (e) {
-      const key = e.keyCode || e.which;
-      if (key === 65 && e.ctrlKey) selectAllImages();
+    if (e.ctrlKey && e.key.toLowerCase() === "a" && !(e.target as Element).closest?.(OWN_KEYS)) {
+      e.preventDefault();
+      selectAllImages();
+      return;
+    }
+
+    const target = e.target as Element;
+    const onSprites = target === document.body || target.matches("[data-delete-keys], [data-delete-keys] .k-list");
+    if (isDeleteKey(e, onSprites, !!document.querySelector("dialog[open], .k-scrim"))) {
+      e.preventDefault();
+      deleteSelectedImages();
     }
   };
+
+  // From the preview's notice: select sprites that may sit in closed folders.
+  function onSelectImages(paths: string[]): void {
+    selectSprites(paths.flatMap((path) => images[path] ?? []));
+    void focusList();
+  }
+
+  function selectSprites(chosen: IImageItem[]): void {
+    const paths = selectOnly(images, chosen);
+    clearCurrentImage();
+    pickedFolder = "";
+    const open = new Set(closed);
+    for (const path of paths) {
+      for (let slash = path.indexOf("/"); slash >= 0; slash = path.indexOf("/", slash + 1)) open.delete(`d:${path.slice(0, slash)}`);
+    }
+    closed = open;
+    const first = images[paths[0]!];
+    if (first) first.current = true;
+    rerender();
+    emitSelectedChanges();
+  }
+
+  /** After the list changed under the focus: to the list, or with none left to its Add button. */
+  async function focusList(): Promise<void> {
+    await tick();
+    imagesTreeEl.querySelector<HTMLElement>(".k-list, .k-empty .k-btn")?.focus();
+  }
 
   window.addEventListener("keydown", handleKeys, false);
   Observer.on(GLOBAL_EVENT.IMAGE_ITEM_SELECTED, handleImageItemSelected);
   Observer.on(GLOBAL_EVENT.IMAGE_CLEAR_SELECTION, handleImageClearSelection);
+  Observer.on(GLOBAL_EVENT.SELECT_IMAGES, onSelectImages);
 
   onDestroy(() => {
     window.removeEventListener("keydown", handleKeys, false);
     Observer.off(GLOBAL_EVENT.IMAGE_ITEM_SELECTED, handleImageItemSelected);
     Observer.off(GLOBAL_EVENT.IMAGE_CLEAR_SELECTION, handleImageClearSelection);
+    Observer.off(GLOBAL_EVENT.SELECT_IMAGES, onSelectImages);
   });
 
   onMount(() => {
     const dropZone = imagesTreeEl;
 
-    if (dropZone) {
-      dropZone.ondrop = onFilesDrop;
-
-      dropZone.ondragover = () => {
-        const help = dropHelpEl;
-        if (help) help.className = "empty-state dragover";
-        return false;
-      };
-
-      dropZone.ondragleave = () => {
-        const help = dropHelpEl;
-        if (help) help.className = "empty-state";
-        return false;
-      };
-    }
+    dropZone.ondrop = onFilesDrop;
+    dropZone.ondragover = () => {
+      dragOver = true;
+      return false;
+    };
+    dropZone.ondragleave = () => {
+      dragOver = false;
+      return false;
+    };
 
     return () => {
-      if (dropZone) {
-        dropZone.ondrop = null;
-        dropZone.ondragover = null;
-        dropZone.ondragleave = null;
-      }
+      dropZone.ondrop = null;
+      dropZone.ondragover = null;
+      dropZone.ondragleave = null;
     };
   });
 
@@ -110,61 +186,87 @@
 
   function onFilesDrop(e: DragEvent): boolean {
     e.preventDefault();
+    dragOver = false;
 
-    const dataTransfer = e.dataTransfer;
-    if (dataTransfer && dataTransfer.files.length) {
-      const loader = new LocalImagesLoader();
-      loader.load(dataTransfer.files, null, (data) => loadImagesComplete(data));
+    if (e.dataTransfer) {
+      const unreadable: string[] = [];
+      void droppedFiles(e.dataTransfer.items, unreadable).then((sources) => addSources(sources, unreadable));
     }
 
     return false;
   }
 
-  function addImages(e: Event): void {
-    const input = e.target as HTMLInputElement;
-    const files = input.files;
-
-    if (files && files.length) {
-      Observer.emit(GLOBAL_EVENT.SHOW_SHADER);
-
-      const loader = new LocalImagesLoader();
-      loader.load(files, null, (data) => loadImagesComplete(data));
-    }
+  function addPicked(e: Event): void {
+    const picker = e.target as HTMLInputElement;
+    const sources = [...(picker.files ?? [])].map((file) => ({ file, path: file.webkitRelativePath || file.name }));
+    // Picking the same files again has to fire again.
+    picker.value = "";
+    void addSources(sources);
   }
 
-  function addZip(e: Event): void {
-    const input = e.target as HTMLInputElement;
-    const files = input.files;
-    const file = files ? files[0] : undefined;
-
-    if (file) {
-      Observer.emit(GLOBAL_EVENT.SHOW_SHADER);
-
-      const loader = new ZipLoader();
-      loader.load(file, null, (data) => loadImagesComplete(data));
-    }
+  async function addSources(sources: ISource[], unreadable: string[] = []): Promise<void> {
+    addAsking((await loadSources(sources, unreadable)) as unknown as IImagesMap);
   }
 
-  function loadImagesComplete(data: Record<string, IImageItem> = {}): void {
-    Observer.emit(GLOBAL_EVENT.HIDE_SHADER);
+  /** Adds, or asks first when a name is taken by a different image. */
+  function addAsking(data: IImagesMap, added: () => void = () => {}): void {
+    if (!Object.keys(data).length) return;
 
-    if (PLATFORM === "web") {
-      addImagesInput.value = "";
-      addZipInput.value = "";
+    const add = (keepBoth: boolean): void => {
+      addLoadedImages(data, keepBoth);
+      added();
+    };
+    const clashes = findNameClashes(images, data);
+    if (!clashes.length) {
+      add(false);
+      return;
     }
 
-    const names = Object.keys(data);
+    const buttons = {
+      keep: { caption: "Keep Both", callback: () => add(true) },
+      replace: { caption: "Replace", callback: () => add(false) },
+    };
+    ask(`Already in the list with different content: ${clashes.join(", ")}`, buttons, "Add Sprites");
+  }
 
-    if (names.length) {
-      for (const name of names) {
-        images[name] = data[name];
-      }
+  function addLoadedImages(data: IImagesMap, keepBoth: boolean): void {
+    images = sortImages(mergeImages(images, data, keepBoth));
 
-      images = sortImages(images);
+    rerender();
+    Observer.emit(GLOBAL_EVENT.IMAGES_LIST_CHANGED, images);
+    emitSelectedChanges();
+  }
 
-      rerender();
-      Observer.emit(GLOBAL_EVENT.IMAGES_LIST_CHANGED, images);
+  /** The one Undo of every way to remove sprites. */
+  function offerUndo(removed: IImagesMap): void {
+    offerRemovalUndo(
+      removed,
+      () => images,
+      (back, done) => {
+        const count = Object.keys(back).length;
+        addAsking(back, () => {
+          done();
+          // So that Delete takes what came back and nothing else.
+          selectSprites(Object.values(back));
+          Observer.emit(GLOBAL_EVENT.SHOW_STATUS, { text: `Restored ${count} ${count === 1 ? "sprite" : "sprites"}` });
+          focusAfterUndo();
+        });
+      },
+    );
+  }
+
+  /** Ctrl+Z can come from anywhere: the focus moves only if it has no better place, or its button goes. */
+  function focusAfterUndo(): void {
+    // The empty list's Add button goes with the first sprite, so its menu goes too.
+    if (addMenu && imagesTreeEl.contains(addMenu)) {
+      addMenu = null;
+      void focusList();
+      return;
     }
+    const focused = document.activeElement;
+    // An open menu keeps the focus, or Escape could not close it.
+    if (focused?.closest(".k-menu")) return;
+    if (!focused || focused === document.body || focused.closest(".k-statusbar, .u-pane-sprites")) void focusList();
   }
 
   function sortImages(source: IImagesMap): IImagesMap {
@@ -180,23 +282,26 @@
     return sorted;
   }
 
+  function ask(text: string, buttons: Record<string, IMessageBoxButton>, title: string): void {
+    Observer.emit(GLOBAL_EVENT.SHOW_MESSAGE, text, buttons, title);
+  }
+
   function clear(): void {
     const keys = Object.keys(images);
     if (keys.length) {
-      const buttons = {
-        yes: { caption: "YES", callback: doClear },
-        no: { caption: "NO" },
-      };
-
-      Observer.emit(GLOBAL_EVENT.SHOW_MESSAGE, "Really clear all images?", buttons);
+      ask("Remove all sprites? The files on disk stay.", { removeAll: { caption: "Remove All", callback: doClear } }, "Remove All Sprites");
     }
   }
 
   function doClear(): void {
     Observer.emit(GLOBAL_EVENT.IMAGES_LIST_CHANGED, {});
     Observer.emit(GLOBAL_EVENT.IMAGES_LIST_SELECTED_CHANGED, []);
+    const removed = images;
     images = {};
     rerender();
+    offerUndo(removed);
+    // The dialog gives its focus back to Remove All, which is now disabled.
+    setTimeout(() => void focusList());
   }
 
   function selectAllImages(): void {
@@ -290,6 +395,7 @@
 
   function handleImageItemSelected(e: IImageItemSelectedEvent): void {
     const path = e.path;
+    pickedFolder = e.isFolder ? path : "";
 
     if (e.isFolder) {
       if (e.ctrlKey) {
@@ -347,237 +453,164 @@
     Observer.emit(GLOBAL_EVENT.IMAGES_LIST_SELECTED_CHANGED, selected);
   }
 
-  function createImagesFolder(name: string = "", path: string = ""): IImagesTreeItem {
-    return {
-      isFolder: true,
-      selected: false,
-      name: name,
-      path: path,
-      items: [],
-    };
-  }
+  function getImagesTree(): ITreeNode[] {
+    const root: ITreeNode[] = [];
 
-  function getImageSubFolder(root: IImagesTreeItem, parts: string[]): IImagesTreeItem {
-    parts = parts.slice();
-
-    let folder: IImagesTreeItem | null = null;
-
-    while (parts.length) {
-      const name = parts.shift()!;
-
-      folder = null;
-
-      for (const item of root.items!) {
-        if (item.isFolder && item.name === name) {
-          folder = item;
-          break;
-        }
-      }
-
-      if (!folder) {
-        const p: string[] = [];
-        if (root.path) p.unshift(root.path);
-        p.push(name);
-
-        folder = createImagesFolder(name, p.join("/"));
-        root.items!.push(folder);
-      }
-
-      root = folder;
-    }
-
-    return folder || root;
-  }
-
-  function getImagesTree(): IImagesTreeItem {
-    const res = createImagesFolder();
-
-    const keys = Object.keys(images);
-
-    for (const key of keys) {
+    for (const key of Object.keys(images)) {
       const parts = key.split("/");
       const name = parts.pop()!;
-      const folder = getImageSubFolder(res, parts);
+      let level = root;
+      let path = "";
 
-      folder.items!.push({
-        img: images[key],
-        path: key,
-        name: name,
-      });
+      for (const part of parts) {
+        path = path ? `${path}/${part}` : part;
+        const id = `d:${path}`;
+        let folder = level.find((node) => node.id === id);
+        if (!folder) {
+          folder = { id, name: part, path, children: [] };
+          level.push(folder);
+        }
+        level = folder.children!;
+      }
 
-      if (images[key].selected) folder.selected = true;
+      level.push({ id: `f:${key}`, name, path: key, src: images[key].src });
     }
 
-    return res;
+    return root;
+  }
+
+  // A folder is highlighted when a sprite directly in it is selected.
+  function getSelectedRows(): string[] {
+    const rows = new Set<string>();
+
+    for (const key in images) {
+      if (!images[key].selected) continue;
+      rows.add(`f:${key}`);
+      const slash = key.lastIndexOf("/");
+      if (slash >= 0) rows.add(`d:${key.slice(0, slash)}`);
+      if (pickedFolder && key.startsWith(`${pickedFolder}/`)) rows.add(`d:${pickedFolder}`);
+    }
+
+    return [...rows];
+  }
+
+  // The mouse keeps the list's own rules (a range adds, a folder takes what is inside);
+  // the keyboard selects the rows the list moved over.
+  function onListSelect(ids: string[], cursor: string): void {
+    if (!input.keyboard) {
+      handleImageItemSelected({ isFolder: cursor.startsWith("d:"), path: cursor.slice(2), ctrlKey: input.ctrlKey, shiftKey: input.shiftKey });
+      return;
+    }
+
+    removeImagesSelect();
+    pickedFolder = cursor.startsWith("d:") ? cursor.slice(2) : "";
+    for (const id of ids) {
+      if (id.startsWith("d:")) selectImagesFolder(id.slice(2), true);
+      else if (images[id.slice(2)]) images[id.slice(2)].selected = true;
+    }
+    const at = cursor.startsWith("d:") ? getFirstImageInFolder(cursor.slice(2)) : images[cursor.slice(2)];
+    clearCurrentImage();
+    if (at) at.current = true;
+
+    rerender();
+    emitSelectedChanges();
+  }
+
+  function toggleFolder(id: string): void {
+    const next = new Set(closed);
+    if (!next.delete(id)) next.add(id);
+    closed = next;
+  }
+
+  function noteInput(e: MouseEvent | KeyboardEvent): void {
+    input = { keyboard: e.type === "keydown", ctrlKey: e.ctrlKey || e.metaKey, shiftKey: e.shiftKey };
   }
 
   function deleteSelectedImages(): void {
-    let deletedCount = 0;
+    const { kept, removed } = removeSelected(images);
+    if (!Object.keys(removed).length) return;
 
-    const keys = Object.keys(images);
-    for (const key of keys) {
-      if (images[key].selected) {
-        deletedCount++;
-        delete images[key];
-      }
-    }
+    images = sortImages(kept);
 
-    if (deletedCount > 0) {
-      images = sortImages(images);
-
-      rerender();
-      Observer.emit(GLOBAL_EVENT.IMAGES_LIST_CHANGED, images);
-    }
+    rerender();
+    Observer.emit(GLOBAL_EVENT.IMAGES_LIST_CHANGED, images);
+    emitSelectedChanges();
+    offerUndo(removed);
+    void focusList();
   }
 </script>
 
-<div class="images-list">
-  <div class="panel-header">
-    <span class="panel-title">Images</span>
-    <span class="count-badge">{imageCount}</span>
-  </div>
-
-  <div class="toolbar">
-    <div class="btn file-upload" title="Add images">
-      Add Images
-      <input
-        type="file"
-        bind:this={addImagesInput}
-        multiple
-        accept="image/png,image/jpg,image/jpeg,image/gif"
-        onchange={addImages}
-      />
-    </div>
-
-    <div class="btn file-upload" title="Add zipped images">
-      Add ZIP
-      <input
-        type="file"
-        bind:this={addZipInput}
-        accept=".zip,application/octet-stream,application/zip,application/x-zip,application/x-zip-compressed"
-        onchange={addZip}
-      />
-    </div>
-
-    <!-- svelte-ignore a11y_no_static_element_interactions, a11y_click_events_have_key_events -->
-    <div class="btn" onclick={deleteSelectedImages} title="Delete selected images">Delete</div>
-    <!-- svelte-ignore a11y_no_static_element_interactions, a11y_click_events_have_key_events -->
-    <div class="btn" onclick={clear} title="Clear all images">Clear</div>
-  </div>
-
-  <div bind:this={imagesTreeEl} class="tree-container">
-    <ImagesTree data={tree} />
-    {#if isEmpty}
-      <div bind:this={dropHelpEl} class="empty-state">
-        <div class="empty-state-title">Drag and drop images here</div>
-        <div class="empty-state-sub">or click Add Images</div>
-      </div>
-    {/if}
-  </div>
+<div class="k-panebar">
+  <h2 class="k-title">Sprites</h2>
+  <span class="k-count">{imageCount}</span>
 </div>
 
-<!-- svelte-ignore css_unused_selector (.empty-state.dragover is toggled
-     imperatively by the drop handlers via dropHelpEl.className) -->
+<div class="k-toolbar u-commands" role="toolbar" aria-label="Sprite list actions">
+  <button type="button" class="k-btn is-ghost" title="Add images, a folder or a ZIP" aria-label="Add" aria-haspopup="menu" aria-expanded={!!addMenu} onclick={toggleAddMenu}
+    ><Icon name="plus" /><span class="u-add">Add</span><span class="k-caret" aria-hidden="true"></span></button
+  >
+  <input type="file" hidden bind:this={addImagesInput} multiple accept="image/png,image/jpg,image/jpeg,image/gif" onchange={addPicked} />
+  <input type="file" hidden bind:this={addFolderInput} webkitdirectory onchange={addPicked} />
+  <input type="file" hidden bind:this={addZipInput} accept=".zip,application/zip,application/x-zip-compressed" onchange={addPicked} />
+  <span class="k-spacer"></span>
+  <button type="button" class="k-btn is-ghost is-icon" title="Remove selected sprites" aria-label="Remove selected sprites" disabled={!hasSelection} onclick={deleteSelectedImages}><Icon name="trash" /></button>
+  <button type="button" class="k-btn is-ghost is-icon" title="Remove All" aria-label="Remove All" disabled={isEmpty} onclick={clear}><Icon name="eraser" /></button>
+</div>
+
+<!-- svelte-ignore a11y_no_static_element_interactions -->
+<div bind:this={imagesTreeEl} data-delete-keys class={["k-scroll", dragOver && "u-dragover"]} onclickcapture={noteInput} onkeydowncapture={noteInput}>
+  {#if isEmpty}
+    <div class="k-empty">
+      <Icon name="images" />
+      <h3 class="k-title">No sprites loaded</h3>
+      <p class="k-note">Drop images, a folder or a ZIP here</p>
+      <button type="button" class="k-btn is-primary" aria-haspopup="menu" aria-expanded={!!addMenu} onclick={toggleAddMenu}>Add</button>
+    </div>
+  {:else}
+    <List label="Sprites" nodes={tree} tree multi selected={selection} onselect={onListSelect} {closed} ontoggle={toggleFolder}>
+      {#snippet row(node)}
+        {#if node.children}
+          <Icon name="folder-fill" />
+        {:else}
+          <img src={node.src} class="u-thumb" alt="" />
+        {/if}
+        <span class="k-row-name" {@attach cutText(node.name)}>{node.name}</span>
+      {/snippet}
+    </List>
+  {/if}
+</div>
+
+<Menu open={!!addMenu} anchor={addMenu} label="Add" items={ADD_ITEMS} onpick={onAddPicked} onclose={() => (addMenu = null)} />
+
 <style>
-  .images-list {
-    display: flex;
-    flex-direction: column;
-    flex: 1;
-    min-height: 0;
-    background: var(--pane-bg);
-    border: var(--border-hairline) solid var(--window-border);
+  /* Room for three digits, so that a new count moves nothing. */
+  .k-count {
+    min-width: 32px;
   }
 
-  .panel-header {
-    display: flex;
-    align-items: center;
-    gap: var(--space-1);
-    padding: var(--space-2);
-    border-bottom: var(--border-hairline) solid var(--window-border);
+  /* The pane can be dragged narrow: the word goes, the buttons stay. */
+  .u-commands {
+    container-type: inline-size;
   }
 
-  .panel-title {
-    font-size: var(--font-size-body);
-    font-weight: var(--font-weight-semibold);
-    color: var(--text-default);
+  @container (max-width: 170px) {
+    .u-add {
+      display: none;
+    }
   }
 
-  .count-badge {
-    font-size: var(--font-size-small);
-    line-height: var(--line-height-mini);
-    color: var(--text-muted);
-    background: var(--pane-bg-alt);
-    border-radius: var(--radius-small);
-    padding: 0 var(--space-1);
+  .u-dragover {
+    outline: 2px dashed var(--accent-primary);
+    outline-offset: -4px;
+    background: var(--sel-bg-inactive);
   }
 
-  .toolbar {
-    display: flex;
-    gap: var(--space-1);
-    padding: var(--space-1) var(--space-2);
-    border-bottom: var(--border-hairline) solid var(--window-border);
-  }
-
-  .btn {
-    display: inline-flex;
-    align-items: center;
-    height: var(--button-height-mini);
-    padding: var(--field-row-gap) var(--space-2);
-    background: var(--button-bg);
-    border: var(--border-hairline) solid var(--button-border);
-    border-radius: var(--radius-small);
-    color: var(--button-text);
-    font-size: var(--font-size-small);
-    cursor: pointer;
-    user-select: none;
-  }
-
-  .btn:hover {
-    background: var(--button-hover);
-  }
-
-  /* Hidden file input stretched over the button, same pattern as before:
-     clicking anywhere on the button opens the file picker. */
-  .file-upload {
-    position: relative;
-  }
-
-  .file-upload input[type="file"] {
-    position: absolute;
-    inset: 0;
-    width: 100%;
-    height: 100%;
-    opacity: 0;
-    cursor: pointer;
-  }
-
-  .tree-container {
-    flex: 1;
-    min-height: 0;
-    overflow-y: auto;
-    padding: var(--space-1);
-  }
-
-  .empty-state {
-    color: var(--text-muted);
-    text-align: center;
-    padding: var(--space-6);
-    border: var(--border-hairline) dashed var(--window-border);
-    margin: var(--space-4);
-    border-radius: var(--radius-small);
-  }
-
-  .empty-state.dragover {
-    border-color: var(--input-focus-border);
-    background: var(--row-hover);
-  }
-
-  .empty-state-title {
-    font-size: var(--font-size-body);
-  }
-
-  .empty-state-sub {
-    font-size: var(--font-size-small);
-    margin-top: var(--space-1);
+  .u-thumb {
+    flex: none;
+    width: 16px;
+    height: 16px;
+    border: 1px solid var(--divider);
+    object-fit: contain;
+    image-rendering: pixelated;
   }
 </style>

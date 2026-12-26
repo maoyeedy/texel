@@ -10,49 +10,49 @@ https://github.com/maoyeedy/texel
 	<dict>
         <key>frames</key>
         <dict>
-            <key>a</key>
+            <key>q&quot;uo&lt;te&gt;</key>
             <dict>
-                <key>x</key><real>0.5</real>
-                <key>y</key><real>0</real>
-                <key>w</key><real>16</real>
-                <key>h</key><real>8.5</real>
+                <key>x</key><real>1.5</real>
+                <key>y</key><real>1.5</real>
+                <key>w</key><real>12</real>
+                <key>h</key><real>60</real>
                 <key>oX</key><real>0</real>
                 <key>oY</key><real>0</real>
-                <key>oW</key><real>40</real>
-                <key>oH</key><real>20</real>
+                <key>oW</key><real>12</real>
+                <key>oH</key><real>60</real>
             </dict>
-            <key>b & c</key>
+            <key>b &amp; c</key>
             <dict>
-                <key>x</key><real>5.5</real>
-                <key>y</key><real>3.5</real>
-                <key>w</key><real>16.5</real>
-                <key>h</key><real>9</real>
-                <key>oX</key><real>1</real>
-                <key>oY</key><real>2</real>
-                <key>oW</key><real>40</real>
-                <key>oH</key><real>20</real>
+                <key>x</key><real>16.5</real>
+                <key>y</key><real>1.5</real>
+                <key>w</key><real>18</real>
+                <key>h</key><real>12</real>
+                <key>oX</key><real>0</real>
+                <key>oY</key><real>0</real>
+                <key>oW</key><real>18</real>
+                <key>oH</key><real>12</real>
             </dict>
-            <key>q"uo<te></key>
+            <key>a</key>
             <dict>
-                <key>x</key><real>10.5</real>
-                <key>y</key><real>7</real>
-                <key>w</key><real>17</real>
-                <key>h</key><real>9.5</real>
-                <key>oX</key><real>2</real>
-                <key>oY</key><real>4</real>
-                <key>oW</key><real>40</real>
-                <key>oH</key><real>20</real>
+                <key>x</key><real>16.5</real>
+                <key>y</key><real>16.5</real>
+                <key>w</key><real>20</real>
+                <key>h</key><real>10</real>
+                <key>oX</key><real>0</real>
+                <key>oY</key><real>0</real>
+                <key>oW</key><real>20</real>
+                <key>oH</key><real>10</real>
             </dict>
             <key>it's:50%#1;x</key>
             <dict>
-                <key>x</key><real>15.5</real>
-                <key>y</key><real>10.5</real>
-                <key>w</key><real>17.5</real>
-                <key>h</key><real>10</real>
-                <key>oX</key><real>3</real>
-                <key>oY</key><real>6</real>
-                <key>oW</key><real>40</real>
-                <key>oH</key><real>20</real>
+                <key>x</key><real>37.5</real>
+                <key>y</key><real>1.5</real>
+                <key>w</key><real>16</real>
+                <key>h</key><real>9</real>
+                <key>oX</key><real>0</real>
+                <key>oY</key><real>0</real>
+                <key>oW</key><real>16</real>
+                <key>oH</key><real>9</real>
             </dict>
         </dict>
 
@@ -61,9 +61,9 @@ https://github.com/maoyeedy/texel
             <key>image</key>
             <string>texture</string>
             <key>width</key>
-            <integer></integer>
+            <integer>64</integer>
             <key>height</key>
-            <integer></integer>
+            <integer>64</integer>
         </dict>
     </dict>
 </plist>

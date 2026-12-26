@@ -3,17 +3,17 @@
 		{
 			"image": "texture.png",
 			"size": {
-				"w": ,
-				"h": 
+				"w": 128,
+				"h": 128
 			},
 			"sprites": [
 				{
-					"filename": "a.png",
+					"filename": "q\"uo<te>.png",
 					"region": {
-						"x": 1,
-						"y": 0,
-						"w": 32,
-						"h": 17
+						"x": 3,
+						"y": 3,
+						"w": 24,
+						"h": 120
 					},
 					"margin": {
 						"x": 0,
@@ -25,25 +25,25 @@
 				{
 					"filename": "dir/b & c.png",
 					"region": {
-						"x": 11,
-						"y": 7,
-						"w": 33,
-						"h": 18
+						"x": 33,
+						"y": 3,
+						"w": 36,
+						"h": 24
 					},
 					"margin": {
-						"x": 0,
-						"y": 0,
-						"w": 0,
-						"h": 0
+						"x": 4,
+						"y": 2,
+						"w": 12,
+						"h": 8
 					}
 				},
 				{
-					"filename": "q"uo<te>.png",
+					"filename": "a.png",
 					"region": {
-						"x": 21,
-						"y": 14,
-						"w": 34,
-						"h": 19
+						"x": 33,
+						"y": 33,
+						"w": 40,
+						"h": 20
 					},
 					"margin": {
 						"x": 0,
@@ -55,16 +55,16 @@
 				{
 					"filename": "it's:50%#1;x.png",
 					"region": {
-						"x": 31,
-						"y": 21,
-						"w": 35,
-						"h": 20
+						"x": 75,
+						"y": 3,
+						"w": 32,
+						"h": 18
 					},
 					"margin": {
-						"x": 0,
-						"y": 0,
-						"w": 0,
-						"h": 0
+						"x": 6,
+						"y": 4,
+						"w": 8,
+						"h": 6
 					}
 				}
 			]
@@ -73,6 +73,6 @@
 	"meta": {
 		"app": "https://github.com/maoyeedy/texel",
 		"version": "0.1.0",
-		"format": "RGBA8888",
+		"format": "RGBA8888"
 	}
 }

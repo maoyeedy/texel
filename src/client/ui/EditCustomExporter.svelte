@@ -5,6 +5,7 @@
   import { Observer, GLOBAL_EVENT } from "../Observer.ts";
   import { getExporterByType, loadMustache } from "../exporters/index.ts";
   import appInfoJson from "../../../package.json";
+  import Dialog from "./kit/Dialog.svelte";
 
   const STORAGE_CUSTOM_EXPORTER_KEY = "custom-exporter";
 
@@ -15,7 +16,7 @@
 
   const appInfo = appInfoJson as unknown as IAppInfo;
 
-  const DOCS_LINK = { href: appInfo.homepage, target: "_blank" };
+  const DOCS_LINK = { href: `${appInfo.homepage}/blob/main/docs/custom-format.md`, target: "_blank" };
 
   const exporter = getExporterByType("custom")!;
 
@@ -33,8 +34,25 @@
     fileExtRef.defaultValue = exporter.fileExt;
   });
 
-  function close(): void {
+  function hide(): void {
     Observer.emit(GLOBAL_EVENT.HIDE_EDIT_CUSTOM_EXPORTER);
+  }
+
+  function changed(): boolean {
+    return (
+      contentRef.value !== (exporter.content ?? "") ||
+      allowTrimRef.checked !== exporter.allowTrim ||
+      allowRotationRef.checked !== exporter.allowRotation ||
+      fileExtRef.value !== exporter.fileExt
+    );
+  }
+
+  // Closing never drops typed text without asking.
+  function close(): void {
+    // The dialog also reports its own close while it is being removed.
+    if (!contentRef) return;
+    if (!changed()) return hide();
+    Observer.emit(GLOBAL_EVENT.SHOW_MESSAGE, "Discard the changes to the template?", { discard: { caption: "Discard Changes", callback: () => setTimeout(hide) } }, "Unsaved Changes");
   }
 
   async function save(): Promise<void> {
@@ -53,128 +71,54 @@
       exporter.fileExt = fileExt;
 
       Storage.save(STORAGE_CUSTOM_EXPORTER_KEY, exporter);
+      Observer.emit(GLOBAL_EVENT.CUSTOM_EXPORTER_SAVED);
 
-      Observer.emit(GLOBAL_EVENT.HIDE_EDIT_CUSTOM_EXPORTER);
+      hide();
     } catch (e) {
-      Observer.emit(GLOBAL_EVENT.SHOW_MESSAGE, `Export error: ${e instanceof Error ? e.message : String(e)}`);
+      Observer.emit(GLOBAL_EVENT.SHOW_MESSAGE, `Export error: ${e instanceof Error ? e.message : String(e)}`, null, "Could Not Save Template");
     }
   }
 </script>
 
-<div class="exporter-backdrop">
-  <div class="exporter-dialog" role="dialog" aria-modal="true">
-    <div class="dialog-titlebar">
-      <span class="dialog-title">Custom Exporter</span>
-      <a class="docs-link" href={DOCS_LINK.href} target={DOCS_LINK.target}>documentation</a>
-    </div>
-    <div class="dialog-content">
-      <textarea bind:this={contentRef} class="template-input unity-input"></textarea>
-      <div class="options-row">
-        <label class="check-label"><input bind:this={allowTrimRef} type="checkbox" class="unity-checkbox" />Allow Trim</label>
-        <label class="check-label"><input bind:this={allowRotationRef} type="checkbox" class="unity-checkbox" />Allow Rotation</label>
-        <span class="field-label">File Extension</span>
-        <input bind:this={fileExtRef} class="ext-input unity-input" type="text" />
-      </div>
-    </div>
-    <div class="dialog-buttons">
-      <button type="button" class="unity-btn unity-btn--primary" onclick={save}>Save</button>
-      <button type="button" class="unity-btn" onclick={close}>Cancel</button>
-    </div>
+<Dialog open title="Custom Exporter" wide onclose={close}>
+  <a class="k-link" href={DOCS_LINK.href} target={DOCS_LINK.target}>Documentation</a>
+  <textarea bind:this={contentRef} class="k-input u-code" spellcheck="false" aria-label="Mustache exporter template"></textarea>
+  <div class="u-options">
+    <label class="k-option"><input bind:this={allowTrimRef} type="checkbox" class="k-check" />Allow Trim</label>
+    <label class="k-option"><input bind:this={allowRotationRef} type="checkbox" class="k-check" />Allow Rotation</label>
+    <label class="u-extension">File Extension<input bind:this={fileExtRef} class="k-input" type="text" /></label>
   </div>
-</div>
+  {#snippet actions()}
+    <button type="button" class="k-btn is-primary" onclick={save}>Save</button>
+  {/snippet}
+</Dialog>
 
 <style>
-  .exporter-backdrop {
-    position: fixed;
-    inset: 0;
-    background: rgba(0, 0, 0, 0.5);
+  .k-link {
+    align-self: flex-end;
+  }
+
+  .u-code {
+    flex: none;
+    height: min(300px, 45vh);
+  }
+
+  .u-options {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--space-lg);
+  }
+
+  .u-extension {
     display: flex;
     align-items: center;
-    justify-content: center;
+    gap: var(--space-sm);
+    margin-left: auto;
+    color: var(--text-secondary);
   }
 
-  .exporter-dialog {
-    background: var(--window-bg);
-    border: var(--border-hairline) solid var(--window-border);
-    border-radius: var(--radius-small);
-    width: 640px;
-    max-width: 90vw;
-    max-height: 80vh;
-    display: flex;
-    flex-direction: column;
-  }
-
-  .dialog-titlebar {
-    background: var(--inspector-titlebar);
-    padding: var(--space-2) var(--space-3);
-    border-bottom: var(--border-hairline) solid var(--inspector-titlebar-border);
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    flex-shrink: 0;
-  }
-
-  .dialog-title {
-    font-weight: var(--font-weight-semibold);
-    font-size: var(--font-size-body);
-    color: var(--text-default);
-  }
-
-  .docs-link {
-    color: var(--text-link);
-    font-size: var(--font-size-body);
-  }
-
-  .dialog-content {
-    flex: 1;
-    min-height: 0;
-    padding: var(--space-3);
-    display: flex;
-    flex-direction: column;
-    gap: var(--space-2);
-    overflow-y: auto;
-  }
-
-  .template-input {
-    flex: 1;
-    min-height: 300px;
-    font-family: monospace;
-    padding: var(--space-2);
-    resize: none;
-  }
-
-  .options-row {
-    display: flex;
-    gap: var(--space-4);
-    align-items: center;
-    padding: var(--space-2) 0;
-    flex-shrink: 0;
-  }
-
-  .check-label {
-    display: inline-flex;
-    align-items: center;
-    gap: var(--space-1);
-    color: var(--text-label);
-    font-size: var(--font-size-body);
-    cursor: pointer;
-  }
-
-  .field-label {
-    color: var(--text-label);
-    font-size: var(--font-size-body);
-  }
-
-  .ext-input {
-    width: 80px;
-  }
-
-  .dialog-buttons {
-    padding: var(--space-2) var(--space-3);
-    border-top: var(--border-hairline) solid var(--window-border);
-    display: flex;
-    justify-content: flex-end;
-    gap: var(--space-2);
-    flex-shrink: 0;
+  .u-extension input {
+    width: 96px;
   }
 </style>

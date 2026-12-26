@@ -32,6 +32,21 @@ describe("XML splitter", () => {
   });
 });
 
+test("XML splitter: a sprite without the optional trim attributes is its own full size", async () => {
+  const xml = '<TextureAtlas imagePath="sheet.png"><sprite n="h.png" x="2" y="3" w="16" h="8" pX="0.5" pY="0.5"/></TextureAtlas>';
+  const items = await new Promise((resolve) => XML.split(xml, options, resolve));
+  expect(items).toEqual([
+    {
+      name: "h.png",
+      frame: { x: 2, y: 3, w: 16, h: 8 },
+      spriteSourceSize: { x: 0, y: 0, w: 16, h: 8 },
+      sourceSize: { w: 16, h: 8 },
+      rotated: false,
+      trimmed: false,
+    },
+  ]);
+});
+
 /** Runs a checker and collects every answer it gives, settling one tick later. */
 function checkCalls(checker: SplitterClass, data: string): Promise<boolean[]> {
   return new Promise((resolve) => {

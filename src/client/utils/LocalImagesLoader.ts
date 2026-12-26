@@ -1,4 +1,8 @@
-type LocalFile = File & { path?: string };
+import { addKeepingBoth } from "./mergeImages.ts";
+import { reportBrokenImages, showBrokenImages } from "./reportBrokenImages.ts";
+
+/** `relativePath` names a sprite from a dropped or picked folder. */
+type LocalFile = File & { path?: string; relativePath?: string };
 
 type LoadedImage = HTMLImageElement & {
   _base64?: string;
@@ -12,6 +16,9 @@ class LocalImagesLoader {
   data: LocalFile[] | null;
   loaded: Record<string, LoadedImage>;
   loadedCnt: number;
+  unreadable: string[];
+  /** Is given the names of the skipped files. */
+  report: (names: string[]) => void;
   onProgress: ProgressCallback | null;
   onEnd: EndCallback | null;
 
@@ -19,6 +26,8 @@ class LocalImagesLoader {
     this.data = null;
     this.loaded = {};
     this.loadedCnt = 0;
+    this.unreadable = [];
+    this.report = showBrokenImages;
 
     this.onProgress = null;
     this.onEnd = null;
@@ -74,13 +83,18 @@ class LocalImagesLoader {
         img.src = target.result as string;
         img._base64 = target.result as string;
 
-        this.loaded[item.name] = img;
+        addKeepingBoth(this.loaded, item.relativePath || item.name, img);
         this.loadedCnt++;
 
         if (this.onProgress) {
           this.onProgress(this.loadedCnt / (this.loadedCnt + this.data!.length));
         }
 
+        this.loadNext();
+      };
+
+      reader.onerror = () => {
+        this.unreadable.push(item.name);
         this.loadNext();
       };
 
@@ -101,6 +115,7 @@ class LocalImagesLoader {
     }
 
     if (ready) {
+      reportBrokenImages(this.loaded, this.unreadable, this.report);
       if (this.onEnd) this.onEnd(this.loaded);
     } else {
       setTimeout(() => this.waitImages(), 50);

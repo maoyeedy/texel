@@ -10,11 +10,14 @@
     textureBack: string;
     selectedImages: string[];
     displayOutline: boolean;
+    /** Outlines go around the extruded edge pixels too. */
+    extrude: number;
   }
 
-  let { data, scale, textureBack, selectedImages, displayOutline }: ITextureViewProps = $props();
+  let { data, scale, textureBack, selectedImages, displayOutline, extrude }: ITextureViewProps = $props();
 
   let viewRef: HTMLCanvasElement;
+  let hovered = $state.raw<IPackedRect | null>(null);
 
   function updateView(): void {
     const view = viewRef;
@@ -47,9 +50,7 @@
 
       if (displayOutline) {
         for (const item of data.data) {
-          if (!item.cloned) {
-            drawOutline(ctx, item);
-          }
+          if (!item.cloned && item !== hovered) drawOutline(ctx, item);
         }
       }
 
@@ -57,75 +58,67 @@
 
       for (const item of data.data) {
         if (selected.has(item.file as string) || selected.has(item.originalFile as string)) {
-          const frame = item.frame;
+          const { x, y, w, h } = bounds(item);
 
-          let w = frame.w,
-            h = frame.h;
-          if (item.rotated) {
-            w = frame.h;
-            h = frame.w;
-          }
-
-          ctx.clearRect(frame.x, frame.y, w, h);
-          ctx.drawImage(data.buffer, frame.x, frame.y, w, h, frame.x, frame.y, w, h);
-
-          if (displayOutline) drawOutline(ctx, item);
+          ctx.clearRect(x, y, w, h);
+          ctx.drawImage(data.buffer, x, y, w, h, x, y, w, h);
 
           ctx.beginPath();
 
           if (ctx.setLineDash) ctx.setLineDash(canvasColors.selectedDash);
           ctx.strokeStyle = canvasColors.selectedStroke;
           ctx.lineWidth = 1;
-          ctx.rect(frame.x, frame.y, w, h);
+          ctx.rect(x + 0.5, y + 0.5, w - 1, h - 1);
 
           ctx.stroke();
+          ctx.setLineDash([]);
         }
       }
+
+      if (displayOutline && hovered) drawHover(ctx, hovered);
     }
+  }
+
+  /** The area of a sprite on the sheet, its extruded edges included. */
+  function bounds(item: IPackedRect): { x: number; y: number; w: number; h: number } {
+    const { x, y, w, h } = item.frame;
+    return { x: x - extrude, y: y - extrude, w: (item.rotated ? h : w) + extrude * 2, h: (item.rotated ? w : h) + extrude * 2 };
   }
 
   function drawOutline(ctx: CanvasRenderingContext2D, item: IPackedRect): void {
-    const frame = item.frame;
-    let w = frame.w,
-      h = frame.h;
-    if (item.rotated) {
-      w = frame.h;
-      h = frame.w;
-    }
-
+    const { x, y, w, h } = bounds(item);
     ctx.strokeStyle = canvasColors.outlineStroke;
-    ctx.fillStyle = canvasColors.outlineFill;
     ctx.lineWidth = 1;
+    ctx.strokeRect(x + 0.5, y + 0.5, w - 1, h - 1);
+  }
 
+  function drawHover(ctx: CanvasRenderingContext2D, item: IPackedRect): void {
+    const { x, y, w, h } = bounds(item);
+    ctx.fillStyle = canvasColors.outlineFill;
+    ctx.fillRect(x, y, w, h);
+    drawOutline(ctx, item);
     ctx.beginPath();
-    ctx.fillRect(frame.x, frame.y, w, h);
-    ctx.rect(frame.x, frame.y, w, h);
-    ctx.moveTo(frame.x, frame.y);
-    ctx.lineTo(frame.x + w, frame.y + h);
+    ctx.moveTo(x + 0.5, y + 0.5);
+    ctx.lineTo(x + w - 0.5, y + h - 0.5);
     ctx.stroke();
   }
 
-  function onViewClick(e: MouseEvent): void {
-    let selectedItem: IPackedRect | null = null;
-
-    const canvas = viewRef;
-    const rect = canvas.getBoundingClientRect();
+  function itemAt(e: MouseEvent): IPackedRect | null {
+    const rect = viewRef.getBoundingClientRect();
     const x = (e.clientX - rect.left) / scale;
     const y = (e.clientY - rect.top) / scale;
 
     for (const item of data.data) {
-      let w = item.frame.w;
-      let h = item.frame.h;
-      if (item.rotated) {
-        w = item.frame.h;
-        h = item.frame.w;
-      }
-
-      if (x >= item.frame.x && x < item.frame.x + w && y >= item.frame.y && y < item.frame.y + h) {
-        selectedItem = item;
-        break;
-      }
+      const w = item.rotated ? item.frame.h : item.frame.w;
+      const h = item.rotated ? item.frame.w : item.frame.h;
+      if (!item.cloned && x >= item.frame.x && x < item.frame.x + w && y >= item.frame.y && y < item.frame.y + h) return item;
     }
+
+    return null;
+  }
+
+  function onViewClick(e: MouseEvent): void {
+    const selectedItem = itemAt(e);
 
     if (selectedItem) {
       Observer.emit(GLOBAL_EVENT.IMAGE_ITEM_SELECTED, {
@@ -172,33 +165,17 @@
 </script>
 
 <div class="texture-view {textureBack}">
-  <canvas bind:this={viewRef} onclick={onViewClick}>{" "}</canvas>
+  <canvas bind:this={viewRef} onclick={onViewClick} onmousemove={(e) => (hovered = displayOutline ? itemAt(e) : null)} onmouseleave={() => (hovered = null)}>{" "}</canvas>
 </div>
 
 <style>
   .texture-view {
     display: inline-block;
-    border: var(--border-hairline) solid var(--window-border);
+    border: 1px solid var(--divider-strong);
   }
 
   .texture-view canvas {
-    image-rendering: pixelated;
     display: block;
-  }
-
-  .grid-back {
-    background-image: url("static/images/grid.png");
-  }
-
-  .white-back {
-    background: #ffffff;
-  }
-
-  .pink-back {
-    background: #ff00ff;
-  }
-
-  .black-back {
-    background: #000000;
+    image-rendering: pixelated;
   }
 </style>

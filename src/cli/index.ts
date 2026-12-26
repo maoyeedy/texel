@@ -5,14 +5,16 @@
 // minimal canvas shim (src/cli/canvas.ts) and data export via the client
 // mustache templates embedded at build time (src/cli/exporter.ts).
 //
-// Usage: ftp <input-dir> <output-dir> [options]
+// Usage: texel <input-dir> <output-dir> [options]
 
-import { readdir, mkdir, readFile, writeFile } from "node:fs/promises";
-import { extname, join } from "node:path";
+import { readdir, mkdir, open, readFile, writeFile } from "node:fs/promises";
+import { extname, join, resolve as resolvePath } from "node:path";
 
 import PackProcessor from "../client/PackProcessor.ts";
 import type { IPackError } from "../client/PackProcessor.ts";
 import TextureRenderer from "../client/utils/TextureRenderer.ts";
+import { MAX_SIDE, sizeLimit } from "../client/maxSize.ts";
+import { FILTER_MODES, UNITY, nameClash, unityMeta, type IOldSheet } from "../client/exporters/unity.ts";
 import { getPackerByType } from "../client/packers/index.ts";
 import type { IImageMap, IPackOptions, IPackResult } from "../client/types.ts";
 
@@ -36,12 +38,16 @@ interface CliOptions {
   packer: string;
   packerMethod: string;
   allowTrim: boolean;
-  allowRotation: boolean;
+  /** Unset: on where the format can say it, with no note where it can't. */
+  allowRotation?: boolean;
   powerOfTwo: boolean;
   fixedSize: boolean;
   detectIdentical: boolean;
   base64Export: boolean;
-  removeFileExtension: boolean;
+  /** Unset: off, except for the Unity format. */
+  removeFileExtension?: boolean;
+  pixelsPerUnit: number;
+  filterMode: string;
   listExporters: boolean;
   help: boolean;
 }
@@ -49,29 +55,36 @@ interface CliOptions {
 const IMAGE_EXTENSIONS = new Set([".png", ".jpg", ".jpeg"]);
 
 function printUsage(): void {
-  console.log("Usage: ftp <input-dir> <output-dir> [options]");
+  console.log("Usage: texel <input-dir> <output-dir> [options]");
   console.log("");
   console.log("Packs PNG/JPEG images from <input-dir> into sprite sheet(s) in <output-dir>.");
   console.log("");
   console.log("Options:");
-  console.log("  -w, --width <px>          Bin width (default: 2048)");
-  console.log("  -h, --height <px>         Bin height (default: 2048)");
+  console.log("  -w, --width <px>          Max sheet width (default: 2048; 0 = no limit; up to 16384)");
+  console.log("  -h, --height <px>         Max sheet height (default: 2048; 0 = no limit; up to 16384)");
   console.log("  -p, --padding <px>        Padding between sprites (default: 0)");
   console.log("  -e, --extrude <px>        Extrude pixels (default: 0)");
-  console.log('  -x, --exporter <type>     Exporter type (default: "JSON (hash)")');
+  console.log('  -x, --exporter <type>     Exporter type (default: "Unity")');
   console.log("  -f, --format <fmt>        Texture format: png (default: png)");
   console.log("  -n, --name <name>         Texture base name (default: texture)");
   console.log("      --scale <factor>      Scale the output sheets (default: 1)");
-  console.log("      --packer <type>       Packer: MaxRectsBin, MaxRectsPacker, Optimal (default: MaxRectsBin)");
+  console.log("      --packer <type>       Packer: MaxRectsBin, MaxRectsPacker, OptimalPacker (default: MaxRectsBin)");
   console.log("      --packer-method <id>  Packer method (default: first of the packer)");
   console.log("      --trim / --no-trim    Trim transparent borders (default: on)");
-  console.log("      --rotate / --no-rotate  Allow 90-degree rotation (default: on)");
+  console.log("      --rotate / --no-rotate  Allow 90-degree rotation (default: on; Unity has none)");
   console.log("      --alpha-threshold <0-255>  Alpha threshold for trimming (default: 0)");
-  console.log("      --pot                 Power-of-two sheet size (default: off)");
+  console.log("      --pot                 Power-of-two sheet size; the max size rounds down (1500 -> 1024)");
   console.log("      --fixed-size          Keep the bin size as the sheet size (default: tight fit)");
   console.log("      --no-identical        Disable identical sprite detection (default: on)");
   console.log("      --base64              Embed the sheet as base64 in the data file");
-  console.log("      --strip-extensions    Remove file extensions from sprite names");
+  console.log("      --strip-extensions    Remove file extensions from sprite names (default for Unity)");
+  console.log("      --keep-extensions     Keep file extensions in sprite names");
+  console.log("      --pixels-per-unit <n> Unity: sprite pixels in one unit, at scale 1 (default: 100)");
+  console.log("      --filter-mode <mode>  Unity: Bilinear or Point (default: Bilinear)");
+  console.log("");
+  console.log("Unity writes <name>.png.meta. One that is already there for a sliced sprite sheet keeps its GUID and");
+  console.log("import settings, so the two options above don't change it.");
+  console.log("The GUID of a new one comes from the texture name, so give each sheet in a Unity project its own --name.");
   console.log("      --list-exporters      List available exporter types");
   console.log("      --help                Show this help");
   console.log("");
@@ -95,18 +108,18 @@ function parseArgs(args: string[]): CliOptions {
     extrude: 0,
     scale: 1,
     alphaThreshold: 0,
-    exporter: "JSON (hash)",
+    exporter: UNITY,
     format: "png",
     textureName: "texture",
     packer: "MaxRectsBin",
     packerMethod: "",
     allowTrim: true,
-    allowRotation: true,
     powerOfTwo: false,
     fixedSize: false,
     detectIdentical: true,
     base64Export: false,
-    removeFileExtension: false,
+    pixelsPerUnit: 100,
+    filterMode: "Bilinear",
     listExporters: false,
     help: false,
   };
@@ -209,6 +222,23 @@ function parseArgs(args: string[]): CliOptions {
       case "--strip-extensions":
         opts.removeFileExtension = true;
         break;
+      case "--keep-extensions":
+        opts.removeFileExtension = false;
+        break;
+      case "--pixels-per-unit": {
+        const text = readString();
+        const value = Number(text);
+        if (!(value > 0 && Number.isFinite(value))) throw new Error(`Invalid number for ${arg}: ${text}. It takes a number above 0.`);
+        opts.pixelsPerUnit = value;
+        break;
+      }
+      case "--filter-mode": {
+        const text = readString();
+        const mode = FILTER_MODES.find((item) => item.toLowerCase() === text.toLowerCase());
+        if (!mode) throw new Error(`Invalid ${arg}: ${text}. It takes ${FILTER_MODES.join(" or ")}.`);
+        opts.filterMode = mode;
+        break;
+      }
       case "--no-identical":
         opts.detectIdentical = false;
         break;
@@ -274,6 +304,34 @@ async function loadImages(inputDir: string): Promise<IImageMap> {
   return images;
 }
 
+/** A file at the destination, or undefined when there is none. */
+async function readIfThere(path: string): Promise<Buffer | undefined> {
+  try {
+    return await readFile(path);
+  } catch (err) {
+    if ((err as NodeJS.ErrnoException).code === "ENOENT") return undefined;
+    throw err;
+  }
+}
+
+/** The .meta that an export is about to replace, and the size of its PNG: both are read before anything is written. */
+async function readOldSheet(dir: string, imageFile: string): Promise<IOldSheet | undefined> {
+  const bytes = await readIfThere(join(dir, `${imageFile}.meta`));
+  if (!bytes) return undefined;
+
+  let meta: string;
+  try {
+    meta = new TextDecoder("utf-8", { fatal: true, ignoreBOM: true }).decode(bytes);
+  } catch (err) {
+    throw new Error(`Can't read ${imageFile}.meta: it is damaged. Restore it, or delete it to get a new one.`, { cause: err });
+  }
+
+  // Width and height stand at bytes 16 and 20 of a PNG.
+  const image = await readIfThere(join(dir, imageFile));
+  const png = image && image.length >= 24 && image.toString("latin1", 12, 16) === "IHDR" ? { width: image.readUInt32BE(16), height: image.readUInt32BE(20) } : undefined;
+  return { meta, png };
+}
+
 async function main(): Promise<void> {
   const args = process.argv.slice(2);
 
@@ -293,10 +351,15 @@ async function main(): Promise<void> {
 
   if (opts.listExporters) {
     for (const exporter of listExporters()) {
-      if (!exporter.template) continue;
+      if (exporter.type === "custom") continue;
       console.log(`${exporter.type} (${exporter.fileExt})`);
     }
     process.exit(0);
+  }
+
+  if ([opts.width, opts.height].some((side) => side < 0 || side > MAX_SIDE)) {
+    console.error(`--width and --height take 0 to ${MAX_SIDE}.`);
+    process.exit(1);
   }
 
   if (opts.format !== "png") {
@@ -305,9 +368,9 @@ async function main(): Promise<void> {
   }
 
   const exporter = getExporterByType(opts.exporter);
-  if (!exporter || !exporter.template) {
+  if (!exporter || exporter.type === "custom") {
     const available = listExporters()
-      .filter((item) => item.template)
+      .filter((item) => item.type !== "custom")
       .map((item) => item.type)
       .join(", ");
     console.error(`Unknown exporter "${opts.exporter}". Available: ${available}`);
@@ -316,26 +379,33 @@ async function main(): Promise<void> {
 
   const packerClass = getPackerByType(opts.packer);
   if (!packerClass) {
-    console.error(`Unknown packer "${opts.packer}". Available: MaxRectsBin, MaxRectsPacker, Optimal`);
+    console.error(`Unknown packer "${opts.packer}". Available: MaxRectsBin, MaxRectsPacker, OptimalPacker`);
     process.exit(1);
   }
-  const packerMethod = opts.packerMethod || Object.keys(packerClass.methods)[0];
+  const packerMethods = Object.keys(packerClass.methods);
+  const packerMethod = opts.packerMethod || packerMethods[0];
+  if (!packerMethods.includes(packerMethod)) {
+    console.error(`Unknown packer method "${packerMethod}". Available for ${packerClass.type}: ${packerMethods.join(", ")}`);
+    process.exit(1);
+  }
 
   // Respect the exporter's trim/rotation capabilities.
   let allowTrim = opts.allowTrim;
-  let allowRotation = opts.allowRotation;
+  let allowRotation = opts.allowRotation ?? true;
   if (allowTrim && !exporter.allowTrim) {
     console.log(`Note: exporter "${exporter.type}" does not support trimming; trimming disabled.`);
     allowTrim = false;
   }
   if (allowRotation && !exporter.allowRotation) {
-    console.log(`Note: exporter "${exporter.type}" does not support rotation; rotation disabled.`);
+    if (opts.allowRotation) console.log(`Note: exporter "${exporter.type}" does not support rotation; rotation disabled.`);
     allowRotation = false;
   }
 
   console.log(`Input:  ${opts.input}`);
   console.log(`Output: ${opts.output}`);
-  console.log(`Sheet:  bin ${opts.width}x${opts.height}, exporter "${exporter.type}"`);
+  const binWidth = sizeLimit(opts.width, opts.powerOfTwo);
+  const binHeight = sizeLimit(opts.height, opts.powerOfTwo);
+  console.log(`Sheet:  bin ${binWidth}x${binHeight}, exporter "${exporter.type}"`);
 
   let images: IImageMap;
   try {
@@ -367,12 +437,16 @@ async function main(): Promise<void> {
     exporter: exporter,
     textureName: opts.textureName,
     textureFormat: "png",
-    removeFileExtension: opts.removeFileExtension,
+    removeFileExtension: opts.removeFileExtension ?? exporter.type === UNITY,
+    pixelsPerUnit: opts.pixelsPerUnit,
+    filterMode: opts.filterMode,
     prependFolderName: false,
     base64Export: opts.base64Export,
   };
 
-  await mkdir(opts.output, { recursive: true });
+  // Bun on Windows fails a recursive mkdir of an existing "../" path with EEXIST.
+  const outputDir = resolvePath(opts.output);
+  await mkdir(outputDir, { recursive: true });
 
   let result: IPackResult;
   try {
@@ -386,6 +460,16 @@ async function main(): Promise<void> {
 
   const sheets = result.length;
 
+  const unity = exporter.type === UNITY;
+  const clash = unity ? nameClash(result.flat(), packOptions) : null;
+  if (clash) {
+    console.error(`Export failed: ${clash.message} ${clash.extensions ? "Pass --keep-extensions, or rename the files." : "Rename the files."}`);
+    process.exit(1);
+  }
+
+  // Everything renders before anything is written, so a failed run leaves no files behind.
+  const files: { name: string; content: Uint8Array | string; note: string }[] = [];
+
   for (let ix = 0; ix < sheets; ix++) {
     const sheet = result[ix];
     const fName = opts.textureName + (sheets > 1 ? `-${ix}` : "");
@@ -395,9 +479,6 @@ async function main(): Promise<void> {
 
     const png = encodePng(buffer.width, buffer.height, buffer.data);
     const imageFile = `${fName}.png`;
-    await writeFile(join(opts.output, imageFile), png);
-    console.log(`Wrote ${imageFile} (${buffer.width}x${buffer.height})`);
-
     const exportOptions: IPackOptions = {
       ...packOptions,
       imageName: fName,
@@ -410,16 +491,41 @@ async function main(): Promise<void> {
     };
 
     let content: string;
+    let note = "";
     try {
-      content = renderExporter(exporter, sheet, exportOptions);
+      if (unity) {
+        const meta = unityMeta(sheet, exportOptions, await readOldSheet(outputDir, imageFile));
+        content = meta.text;
+        if (meta.kept) note = " (import settings kept)";
+      } else content = renderExporter(exporter, sheet, exportOptions);
     } catch (err) {
       console.error(`Export failed: ${(err as Error).message}`);
       process.exit(1);
     }
 
-    const dataFile = `${fName}.${exporter.fileExt}`;
-    await writeFile(join(opts.output, dataFile), content);
-    console.log(`Wrote ${dataFile}`);
+    files.push({ name: imageFile, content: png, note: ` (${buffer.width}x${buffer.height})` });
+    files.push({ name: unity ? `${imageFile}.meta` : `${fName}.${exporter.fileExt}`, content, note });
+  }
+
+  // Every file that is there is tried before any is written: a locked one must not leave a new PNG beside old data.
+  for (const file of files) {
+    try {
+      await (await open(join(outputDir, file.name), "r+")).close();
+    } catch (err) {
+      if ((err as NodeJS.ErrnoException).code === "ENOENT") continue;
+      console.error(`Can't write ${file.name}, nothing was written: ${(err as Error).message}`);
+      process.exit(1);
+    }
+  }
+
+  for (const file of files) {
+    try {
+      await writeFile(join(outputDir, file.name), file.content);
+    } catch (err) {
+      console.error(`Can't write ${file.name}, the export is incomplete: ${(err as Error).message}`);
+      process.exit(1);
+    }
+    console.log(`Wrote ${file.name}${file.note}`);
   }
 
   console.log(`Done: ${sheets} sheet(s) from ${Object.keys(images).length} image(s) -> ${opts.output}`);

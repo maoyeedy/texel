@@ -36,6 +36,15 @@ export default defineConfig(({ mode }) => ({
         },
       },
     },
+    {
+      // Without it a reload shows an empty page until the script is in. Vite drops the attribute from the
+      // built HTML, so it is added after Vite's own changes.
+      name: "texel-blocking-entry",
+      transformIndexHtml: {
+        order: "post",
+        handler: (html) => html.replaceAll('<script type="module"', '<script type="module" blocking="render"'),
+      },
+    },
   ],
   define: {
     PLATFORM: '"web"',

@@ -1,14 +1,56 @@
 {
 	"textures": [
 		{
-			"image": "texture",
+			"image": "texture.png",
 			"format": "RGBA8888",
 			"size": {
-				"w": ,
-				"h": 
+				"w": 128,
+				"h": 128
 			},
 			"scale": 1,
 			"frames": [
+				{
+					"filename": "q\"uo<te>.png",
+					"rotated": false,
+					"trimmed": false,
+					"sourceSize": {
+						"w": 24,
+						"h": 120
+					},
+					"spriteSourceSize": {
+						"x": 0,
+						"y": 0,
+						"w": 24,
+						"h": 120
+					},
+					"frame": {
+						"x": 3,
+						"y": 3,
+						"w": 24,
+						"h": 120
+					}
+				},
+				{
+					"filename": "dir/b & c.png",
+					"rotated": false,
+					"trimmed": true,
+					"sourceSize": {
+						"w": 48,
+						"h": 32
+					},
+					"spriteSourceSize": {
+						"x": 4,
+						"y": 2,
+						"w": 36,
+						"h": 24
+					},
+					"frame": {
+						"x": 33,
+						"y": 3,
+						"w": 36,
+						"h": 24
+					}
+				},
 				{
 					"filename": "a.png",
 					"rotated": false,
@@ -20,77 +62,35 @@
 					"spriteSourceSize": {
 						"x": 0,
 						"y": 0,
-						"w": 30,
-						"h": 15
-					},
-					"frame": {
-						"x": 1,
-						"y": 0,
-						"w": 32,
-						"h": 17
-					}
-				},
-				{
-					"filename": "dir/b & c.png",
-					"rotated": true,
-					"trimmed": true,
-					"sourceSize": {
 						"w": 40,
 						"h": 20
 					},
-					"spriteSourceSize": {
-						"x": 1,
-						"y": 2,
-						"w": 30,
-						"h": 15
-					},
 					"frame": {
-						"x": 11,
-						"y": 7,
-						"w": 33,
-						"h": 18
-					}
-				},
-				{
-					"filename": "q"uo<te>.png",
-					"rotated": false,
-					"trimmed": true,
-					"sourceSize": {
+						"x": 33,
+						"y": 33,
 						"w": 40,
 						"h": 20
-					},
-					"spriteSourceSize": {
-						"x": 2,
-						"y": 4,
-						"w": 30,
-						"h": 15
-					},
-					"frame": {
-						"x": 21,
-						"y": 14,
-						"w": 34,
-						"h": 19
 					}
 				},
 				{
 					"filename": "it's:50%#1;x.png",
-					"rotated": true,
+					"rotated": false,
 					"trimmed": true,
 					"sourceSize": {
 						"w": 40,
-						"h": 20
+						"h": 24
 					},
 					"spriteSourceSize": {
-						"x": 3,
-						"y": 6,
-						"w": 30,
-						"h": 15
+						"x": 6,
+						"y": 4,
+						"w": 32,
+						"h": 18
 					},
 					"frame": {
-						"x": 31,
-						"y": 21,
-						"w": 35,
-						"h": 20
+						"x": 75,
+						"y": 3,
+						"w": 32,
+						"h": 18
 					}
 				}
 			]

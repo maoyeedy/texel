@@ -10,8 +10,12 @@ class Downloader {
     void Promise.all([import("jszip"), import("file-saver")]).then(([jszip, fileSaver]) => {
       const zip = new jszip.default();
 
+      // A ZIP keeps the clock time, and JSZip writes a date's UTC one. Unity misses a changed .meta of equal size and time.
+      const now = new Date();
+      const date = new Date(now.getTime() - now.getTimezoneOffset() * 60_000);
+
       for (const file of files) {
-        zip.file(file.name, file.content, { base64: !!file.base64 });
+        zip.file(file.name, file.content, { base64: !!file.base64, date });
       }
 
       void zip.generateAsync({ type: "blob" }).then((content) => {

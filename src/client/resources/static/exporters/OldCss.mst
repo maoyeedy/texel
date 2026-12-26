@@ -5,5 +5,5 @@
    ---------------------------
 */
 {{#rects}}
-.{{{name}}} { display:inline-block;overflow:hidden;background:url({{config.imageFile}}) no-repeat -{{frame.x}}px -{{frame.y}}px;width:{{frame.w}}px;height:{{frame.h}}px }
+{{{name | cssClass}}} { display:inline-block;overflow:hidden;background:url({{{config.imageFile | cssUrl}}}) no-repeat -{{frame.x}}px -{{frame.y}}px;width:{{frame.w}}px;height:{{frame.h}}px }
 {{/rects}}

@@ -1,0 +1,79 @@
+/* Texel only: what the kit does not do. Colors, spacing and type come from the kit's tokens. */
+
+/* ---- Panes: they shrink in a narrow window, and the preview keeps its room ---- */
+.u-pane-sprites {
+  flex: 0 1 auto;
+  min-width: 146px;
+}
+.u-pane-preview {
+  flex: 1 1 0;
+  min-width: 280px;
+}
+.u-pane-inspector {
+  flex: 0 1 auto;
+  min-width: 286px;
+}
+
+/* ---- Canvas backgrounds: these show art, so their colors are not interface colors ---- */
+/* kit-allow: checkerboard behind art */
+.bg-grid {
+  background: repeating-conic-gradient(#323232 0 25%, #262626 0 50%) 0 0 / 16px 16px;
+}
+.u-swatch.bg-grid {
+  background-size: 8px 8px;
+}
+/* kit-allow: white canvas behind art */
+.bg-white {
+  background: #ffffff;
+}
+/* kit-allow: magenta key color behind art */
+.bg-pink {
+  background: #ff00ff;
+}
+/* kit-allow: black canvas behind art */
+.bg-black {
+  background: #000000;
+}
+.u-swatches {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  gap: var(--space-xs);
+}
+.u-swatch {
+  width: 18px;
+  height: 18px;
+  padding: 0;
+  border: 1px solid var(--divider-strong);
+  border-radius: var(--radius-sm);
+  cursor: pointer;
+}
+.u-swatch:hover {
+  border-color: var(--text-secondary);
+}
+.u-swatch[aria-pressed="true"] {
+  border-color: var(--text-primary);
+  box-shadow: 0 0 0 1px var(--text-primary);
+}
+
+/* ---- Range slider ---- */
+.u-range {
+  appearance: none;
+  flex: none;
+  width: 92px;
+  height: 4px;
+  border-radius: var(--radius-full);
+  background: var(--track);
+  cursor: pointer;
+}
+.u-range::-webkit-slider-thumb {
+  appearance: none;
+  width: 13px;
+  height: 13px;
+  border: 2px solid var(--surface-card);
+  border-radius: var(--radius-full);
+  background: var(--text-secondary);
+}
+.u-range:is(:hover, :focus-visible)::-webkit-slider-thumb {
+  background: var(--text-primary);
+}

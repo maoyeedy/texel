@@ -14,9 +14,9 @@ oY => y-corner offset
 oW => original width
 oH => original height
 r => 'y' if sprite is rotated-->
-<TextureAtlas imagePath="texture.png" width="" height="" scale="0.5" format="RGBA8888">
-  <sprite n="a" x="0.5" y="0" w="16" h="8.5" pX="0.5" pY="0.5"/>
-  <sprite n="b & c" x="5.5" y="3.5" w="16.5" h="9" pX="0.5" pY="0.5" r="y"/>
-  <sprite n="q"uo<te>" x="10.5" y="7" w="17" h="9.5" pX="0.5" pY="0.5"/>
-  <sprite n="it's:50%#1;x" x="15.5" y="10.5" w="17.5" h="10" pX="0.5" pY="0.5" r="y"/>
+<TextureAtlas imagePath="texture.png" width="32" height="64" scale="0.5" format="RGBA8888">
+  <sprite n="q&quot;uo&lt;te&gt;" x="1.5" y="1.5" w="12" h="60" pX="0.5" pY="0.5"/>
+  <sprite n="a" x="16.5" y="1.5" w="20" h="10" pX="0.5" pY="0.5" r="y"/>
+  <sprite n="b &amp; c" x="16.5" y="24.5" w="18" h="12" pX="0.5" pY="0.5" r="y"/>
+  <sprite n="it's:50%#1;x" x="16.5" y="45.5" w="16" h="9" pX="0.5" pY="0.5" r="y"/>
 </TextureAtlas>

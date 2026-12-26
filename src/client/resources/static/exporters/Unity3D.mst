@@ -8,11 +8,11 @@
 # {{{appInfo.url}}}
 #
 :format=40300
-:texture={{config.imageFile}}
+:texture={{{config.imageFile}}}
 :size={{config.imageWidth}}x{{config.imageHeight}}
 :pivotpoints=enabled
 :borders=disabled
 
 {{#rects}}
-{{{name | escapeName}}};{{frame.x}};{{frame.y | mirror : frame.h : config.imageHeight}};{{frame.w}};{{frame.h}}; 0.5;0.5; 0;0;0;0
+{{{name | escapeName}}};{{frame.x}};{{frame.y | mirror : frame.h : config.imageHeight}};{{frame.w}};{{frame.h}}; {{sourceSize.w | pivotLeft : spriteSourceSize.x : frame.w}};{{sourceSize.h | pivotBottom : spriteSourceSize.y : frame.h}}; 0;0;0;0
 {{/rects}}

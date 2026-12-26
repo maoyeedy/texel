@@ -1,4 +1,5 @@
 import type { IPackedRect, IPackOptions } from "../types.ts";
+import { powerOfTwoAbove, sizeLimit } from "../maxSize.ts";
 
 /** Computed dimensions of a texture atlas. */
 interface ISize {
@@ -42,49 +43,31 @@ class TextureRenderer {
    * @returns The computed width and height in pixels.
    */
   static getSize(data: IPackedRect[], options: IPackOptions = {}): ISize {
-    let width = options.width || 0;
-    let height = options.height || 0;
-
     const padding = options.padding || 0;
     const extrude = options.extrude || 0;
 
-    if (!options.fixedSize) {
-      width = 0;
-      height = 0;
+    let width = 0;
+    let height = 0;
 
-      for (const item of data) {
-        let w = item.frame.x + item.frame.w;
-        let h = item.frame.y + item.frame.h;
-
-        if (item.rotated) {
-          w = item.frame.x + item.frame.h;
-          h = item.frame.y + item.frame.w;
-        }
-
-        if (w > width) {
-          width = w;
-        }
-        if (h > height) {
-          height = h;
-        }
-      }
-
-      width += padding + extrude;
-      height += padding + extrude;
+    for (const item of data) {
+      const w = item.frame.x + (item.rotated ? item.frame.h : item.frame.w);
+      const h = item.frame.y + (item.rotated ? item.frame.w : item.frame.h);
+      width = Math.max(width, w);
+      height = Math.max(height, h);
     }
 
+    width += padding + extrude;
+    height += padding + extrude;
+
     if (options.powerOfTwo) {
-      const sw = Math.round(Math.log(width) / Math.log(2));
-      const sh = Math.round(Math.log(height) / Math.log(2));
+      width = powerOfTwoAbove(width);
+      height = powerOfTwoAbove(height);
+    }
 
-      let pw = Math.pow(2, sw);
-      let ph = Math.pow(2, sh);
-
-      if (pw < width) pw = Math.pow(2, sw + 1);
-      if (ph < height) ph = Math.pow(2, sh + 1);
-
-      width = pw;
-      height = ph;
+    // A fixed sheet has the allowed size; with no limit it stays around its content.
+    if (options.fixedSize) {
+      width = sizeLimit(options.width, options.powerOfTwo) || width;
+      height = sizeLimit(options.height, options.powerOfTwo) || height;
     }
 
     return { width, height };
@@ -134,23 +117,28 @@ class TextureRenderer {
     const img = item.image!;
     const extrude = options.extrude;
 
+    // Edges of the packed frame inside the source image; a trim moves them inwards.
+    const { x: left, y: top, w, h } = item.spriteSourceSize;
+    const right = left + w - 1;
+    const bottom = top + h - 1;
+
     //Draw corners
-    ctx.drawImage(img, 0, 0, 1, 1, dx - extrude, dy - extrude, extrude, extrude);
+    ctx.drawImage(img, left, top, 1, 1, dx - extrude, dy - extrude, extrude, extrude);
 
-    ctx.drawImage(img, 0, item.sourceSize.h - 1, 1, 1, dx - extrude, dy + item.frame.h, extrude, extrude);
+    ctx.drawImage(img, left, bottom, 1, 1, dx - extrude, dy + item.frame.h, extrude, extrude);
 
-    ctx.drawImage(img, item.sourceSize.w - 1, 0, 1, 1, dx + item.frame.w, dy - extrude, extrude, extrude);
+    ctx.drawImage(img, right, top, 1, 1, dx + item.frame.w, dy - extrude, extrude, extrude);
 
-    ctx.drawImage(img, item.sourceSize.w - 1, item.sourceSize.h - 1, 1, 1, dx + item.frame.w, dy + item.frame.h, extrude, extrude);
+    ctx.drawImage(img, right, bottom, 1, 1, dx + item.frame.w, dy + item.frame.h, extrude, extrude);
 
     //Draw borders
-    ctx.drawImage(img, 0, item.spriteSourceSize.y, 1, item.spriteSourceSize.h, dx - extrude, dy, extrude, item.frame.h);
+    ctx.drawImage(img, left, top, 1, h, dx - extrude, dy, extrude, item.frame.h);
 
-    ctx.drawImage(img, item.sourceSize.w - 1, item.spriteSourceSize.y, 1, item.spriteSourceSize.h, dx + item.frame.w, dy, extrude, item.frame.h);
+    ctx.drawImage(img, right, top, 1, h, dx + item.frame.w, dy, extrude, item.frame.h);
 
-    ctx.drawImage(img, item.spriteSourceSize.x, 0, item.spriteSourceSize.w, 1, dx, dy - extrude, item.frame.w, extrude);
+    ctx.drawImage(img, left, top, w, 1, dx, dy - extrude, item.frame.w, extrude);
 
-    ctx.drawImage(img, item.spriteSourceSize.x, item.sourceSize.h - 1, item.spriteSourceSize.w, 1, dx, dy + item.frame.h, item.frame.w, extrude);
+    ctx.drawImage(img, left, bottom, w, 1, dx, dy + item.frame.h, item.frame.w, extrude);
   }
 
   renderItem(ctx: CanvasRenderingContext2D, item: IPackedRect, options: IPackOptions): void {

@@ -28,7 +28,8 @@ export default class Spine extends Splitter {
     if (item.offset) {
       item.spriteSourceSize = {
         x: item.offset.x!,
-        y: item.offset.y!,
+        // Spine counts the stripped pixels from the bottom edge.
+        y: item.sourceSize!.h! - item.offset.y! - item.frame!.h!,
         w: item.frame!.w!,
         h: item.frame!.h!,
       };

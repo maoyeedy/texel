@@ -4,20 +4,19 @@
     <title>Texel - sprite sheets for games and sites</title>
 
     <meta charset="utf-8" />
-    <meta
-      name="description"
-      content="Texel creates sprite sheets for your game or site. Rotation, trimming, multipacking, various export formats (JSON, XML, CSS, pixi.js, Godot, Phaser, cocos2d). ZIP support."
-    />
+    <meta name="description" content="Packs sprites into atlases for Unity and other engines" />
     <meta name="keywords" content="texturepacker, texture, packer, pixi.js, godot, phaser, cocos2d" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
 
-    <link rel="shortcut icon" href="static/images/favicon.ico" type="image/x-icon" />
-    <link rel="icon" href="static/images/favicon.ico" type="image/x-icon" />
+    <link rel="icon" href="static/images/favicon.svg" type="image/svg+xml" />
 
-    <!-- Theme tokens: CSS custom properties for Unity Editor-inspired design -->
-    <link rel="stylesheet" type="text/css" href="static/css/theme.css" />
-    <!-- Form controls: Unity-style checkboxes, sliders, inputs, buttons -->
-    <link rel="stylesheet" type="text/css" href="static/css/controls.css" />
+    <!-- Fetched before the first paint: a font that comes later is not swapped in. -->
+    <link rel="preload" href="static/fonts/inter-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin />
+
+    <!-- The shared design kit, synced from unity-farm, then what only Texel needs -->
+    <link rel="stylesheet" type="text/css" href="static/css/tokens.css" />
+    <link rel="stylesheet" type="text/css" href="static/css/kit.css" />
+    <link rel="stylesheet" type="text/css" href="static/css/layout.css" />
 
     <!-- Component styles are injected by Svelte at build time -->
 

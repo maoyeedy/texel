@@ -1,7 +1,7 @@
 {
 	"textures": [
 		{
-			"image": "{{config.imageFile}}",
+			"image": "{{{config.imageFile | jsonString}}}",
 			"size": {
 				"w": {{config.imageWidth}},
 				"h": {{config.imageHeight}}
@@ -9,7 +9,7 @@
 			"sprites": [
 				{{#rects}}
 				{
-					"filename": "{{{name}}}",
+					"filename": "{{{name | jsonString}}}",
 					"region": {
 						"x": {{frame.x}},
 						"y": {{frame.y}},
@@ -17,10 +17,10 @@
 						"h": {{frame.h}}
 					},
 					"margin": {
-						"x": 0,
-						"y": 0,
-						"w": 0,
-						"h": 0
+						"x": {{spriteSourceSize.x}},
+						"y": {{spriteSourceSize.y}},
+						"w": {{sourceSize.w | subtract : frame.w}},
+						"h": {{sourceSize.h | subtract : frame.h}}
 					}
 				}{{^last}},{{/last}}
 				{{/rects}}
@@ -30,6 +30,6 @@
 	"meta": {
 		"app": "{{{appInfo.url}}}",
 		"version": "{{appInfo.version}}",
-		"format": "{{config.format}}",
+		"format": "{{config.format}}"
 	}
 }

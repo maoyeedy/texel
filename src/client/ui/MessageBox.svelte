@@ -1,95 +1,40 @@
 <script lang="ts">
-  import type { IMessageBoxButton } from "./types.ts";
+  import Dialog from "./kit/Dialog.svelte";
+  import type { IMessageBoxButton, IMessageBoxDescriptor } from "./types.ts";
 
   interface Props {
-    content: unknown;
-    buttons?: Record<string, IMessageBoxButton> | null;
+    message: IMessageBoxDescriptor | null;
     closeCallback: () => void;
   }
 
-  let { content, buttons = null, closeCallback }: Props = $props();
+  let { message, closeCallback }: Props = $props();
 
-  const buttonsMap = $derived(buttons ?? { ok: { caption: "OK" } });
+  /** Buttons that lose something: focus starts on Cancel beside them. */
+  const CAUTION = new Set(["removeAll", "discard"]);
 
-  function close(): void {
-    closeCallback();
-  }
+  let buttons = $derived(Object.entries(message?.buttons ?? {}));
+  // Each queued message moves the focus to its own start.
+  let step = 0;
+  let key = $derived(message ? String(++step) : "");
 
   function onButtonClick(button: IMessageBoxButton): void {
     if (button.callback) button.callback();
-    close();
+    closeCallback();
   }
 </script>
 
-<div class="message-backdrop">
-  <div class="message-dialog" role="dialog" aria-modal="true">
-    <div class="message-content">
-      {String(content)}
-    </div>
-    <div class="message-buttons">
-      {#each Object.keys(buttonsMap) as key, i (key)}
-        <button type="button" class={i === 0 ? "dialog-button primary" : "dialog-button"} onclick={() => onButtonClick(buttonsMap[key])}>{buttonsMap[key].caption}</button>
-      {/each}
-    </div>
-  </div>
-</div>
-
-<style>
-  .message-backdrop {
-    position: fixed;
-    inset: 0;
-    background: rgba(0, 0, 0, 0.5);
-    display: flex;
-    align-items: center;
-    justify-content: center;
-  }
-
-  .message-dialog {
-    background: var(--window-bg);
-    border: var(--border-hairline) solid var(--window-border);
-    border-radius: var(--radius-small);
-    min-width: 320px;
-    max-width: 480px;
-  }
-
-  .message-content {
-    padding: var(--space-4);
-    color: var(--text-default);
-    font-size: var(--font-size-body);
-    line-height: 1.5;
-    max-height: 200px;
-    overflow-y: auto;
-  }
-
-  .message-buttons {
-    padding: var(--space-2) var(--space-3);
-    border-top: var(--border-hairline) solid var(--window-border);
-    display: flex;
-    justify-content: flex-end;
-    gap: var(--space-2);
-  }
-
-  .dialog-button {
-    height: var(--button-height-default);
-    padding: var(--space-1) var(--space-4);
-    background: var(--button-bg);
-    border: var(--border-hairline) solid var(--button-border);
-    border-radius: var(--radius-small);
-    color: var(--button-text);
-    font-family: var(--font-family);
-    font-size: var(--font-size-body);
-    cursor: pointer;
-  }
-
-  .dialog-button:hover {
-    background: var(--button-hover);
-  }
-
-  .dialog-button:active {
-    background: var(--button-pressed);
-  }
-
-  .dialog-button.primary {
-    font-weight: var(--font-weight-semibold);
-  }
-</style>
+<Dialog
+  open={message !== null}
+  title={message?.title ?? "Notice"}
+  onclose={closeCallback}
+  cancelLabel={buttons.length ? "Cancel" : "Close"}
+  caution={buttons.some(([name]) => CAUTION.has(name))}
+  step={key}
+>
+  <p>{String(message?.content ?? "")}</p>
+  {#snippet actions()}
+    {#each buttons as [name, button], index (name)}
+      <button type="button" class={["k-btn", CAUTION.has(name) ? "is-caution" : index === 0 && "is-primary"]} onclick={() => onButtonClick(button)}>{button.caption}</button>
+    {/each}
+  {/snippet}
+</Dialog>

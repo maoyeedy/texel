@@ -1,7 +1,7 @@
 {
   "frames": {
     {{#rects}}
-    "{{{name}}}": {
+    "{{{name | jsonString}}}": {
       "frame": {
         "x": {{frame.x}},
         "y": {{frame.y}},
@@ -30,7 +30,7 @@
   "meta": {
     "app": "{{{appInfo.url}}}",
     "version": "{{appInfo.version}}",
-    "image": "{{^config.base64Export}}{{config.imageFile}}{{/config.base64Export}}{{#config.base64Export}}{{{config.base64Prefix}}}{{{config.imageData}}}{{/config.base64Export}}",
+    "image": "{{^config.base64Export}}{{{config.imageFile | jsonString}}}{{/config.base64Export}}{{#config.base64Export}}{{{config.base64Prefix}}}{{{config.imageData}}}{{/config.base64Export}}",
     "format": "{{config.format}}",
     "size": {
       "w": {{config.imageWidth}},

@@ -11,33 +11,33 @@
   import OldBrowserBlocker from "./OldBrowserBlocker.svelte";
   import EditCustomExporter from "./EditCustomExporter.svelte";
   import SheetSplitter from "./SheetSplitter.svelte";
-  import PanelSplitter from "./PanelSplitter.svelte";
+  import Splitter from "./kit/Splitter.svelte";
+  import { ASSETS, INSPECTOR, PREVIEW_MIN, dragPane, paneWidths, type IPaneWidths } from "./paneWidths.ts";
 
   import { Observer, GLOBAL_EVENT } from "../Observer.ts";
-  import type { IMessageBoxButton, IMessageBoxDescriptor } from "./types.ts";
+  import { createMessageQueue } from "./messageQueue.ts";
+  import type { IMessageBoxDescriptor } from "./types.ts";
 
-  let messageDesc = $state<IMessageBoxDescriptor | null>(null);
+  let messageDesc = $state.raw<IMessageBoxDescriptor | null>(null);
   let shader = $state(false);
   let editCustomExporter = $state(false);
   let sheetSplitter = $state(false);
 
-  // Panel widths (px), persisted to localStorage
-  let assetsWidth = $state(280);
-  let inspectorWidth = $state(320);
+  const stored = (pane: typeof ASSETS): number => Math.max(pane.min, Math.min(pane.max, Number(localStorage.getItem(pane.key)) || pane.initial));
 
-  // Load persisted panel widths
-  const storedAssets = localStorage.getItem("texel-assets-width");
-  const storedInspector = localStorage.getItem("texel-inspector-width");
-  if (storedAssets) assetsWidth = parseInt(storedAssets, 10) || 280;
-  if (storedInspector) inspectorWidth = parseInt(storedInspector, 10) || 320;
+  // The stored pane widths, saved by the splitters. A narrow window changes only what is shown.
+  let widths = $state.raw({ assets: stored(ASSETS), inspector: stored(INSPECTOR) });
+  // The window's width until the row is measured, so that the first paint already fits.
+  let rowWidth = $state(document.documentElement.clientWidth);
+  // The row's padding is on both sides.
+  let shown = $derived(paneWidths(widths, rowWidth - 12));
 
-  function showMessage(content: unknown, buttons: Record<string, IMessageBoxButton> | null = null): void {
-    if (messageDesc) return;
-    messageDesc = { content: content, buttons: buttons };
-  }
-
-  function closeMessage(): void {
-    messageDesc = null;
+  function drag(pane: keyof IPaneWidths, by: "user" | "fit", width: number): void {
+    if (by !== "user") return;
+    const next = dragPane(widths, pane, width, rowWidth - 12).stored;
+    // The splitter saves its own pane only; a drag can also have narrowed the other one.
+    if (pane === "assets" && next.inspector !== widths.inspector) localStorage.setItem(INSPECTOR.key, String(next.inspector));
+    widths = next;
   }
 
   function showShader(): void {
@@ -64,21 +64,9 @@
     sheetSplitter = false;
   }
 
-  function onAssetsResize(deltaX: number): void {
-    const next = Math.max(200, Math.min(500, assetsWidth + deltaX));
-    assetsWidth = next;
-    localStorage.setItem("texel-assets-width", String(next));
-  }
-
-  function onInspectorResize(deltaX: number): void {
-    const next = Math.max(280, Math.min(450, inspectorWidth - deltaX));
-    inspectorWidth = next;
-    localStorage.setItem("texel-inspector-width", String(next));
-  }
-
   // Subscribe at component init so the layout hears events emitted while
   // child components mount, matching the React constructor timing.
-  Observer.on(GLOBAL_EVENT.SHOW_MESSAGE, showMessage);
+  const messages = createMessageQueue((current) => (messageDesc = current));
   Observer.on(GLOBAL_EVENT.SHOW_SHADER, showShader);
   Observer.on(GLOBAL_EVENT.HIDE_SHADER, hideShader);
   Observer.on(GLOBAL_EVENT.SHOW_EDIT_CUSTOM_EXPORTER, showEditCustomExporter);
@@ -87,7 +75,7 @@
   Observer.on(GLOBAL_EVENT.HIDE_SHEET_SPLITTER, hideSheetSplitter);
 
   onDestroy(() => {
-    Observer.off(GLOBAL_EVENT.SHOW_MESSAGE, showMessage);
+    messages.dispose();
     Observer.off(GLOBAL_EVENT.SHOW_SHADER, showShader);
     Observer.off(GLOBAL_EVENT.HIDE_SHADER, hideShader);
     Observer.off(GLOBAL_EVENT.SHOW_EDIT_CUSTOM_EXPORTER, showEditCustomExporter);
@@ -97,21 +85,39 @@
   });
 </script>
 
-<div class="app-shell">
+<div class="k-app">
   <Toolbar />
-  <div class="app-body">
-    <div class="panel-assets" style="width: {assetsWidth}px">
+  <main class="k-workspace" bind:clientWidth={rowWidth}>
+    <section class="k-pane u-pane-sprites" aria-label="Sprites" style:width="{shown.assets}px">
       <ImagesList />
-    </div>
-    <PanelSplitter onResize={onAssetsResize} />
-    <div class="panel-preview">
-      <PackResults />
-    </div>
-    <PanelSplitter onResize={onInspectorResize} />
-    <div class="panel-inspector" style="width: {inspectorWidth}px">
+    </section>
+    <Splitter
+      label="Resize Sprites pane"
+      side="left"
+      value={shown.assets}
+      onchange={(_, by, width) => drag("assets", by, width)}
+      min={ASSETS.min}
+      max={ASSETS.max}
+      initial={ASSETS.initial}
+      rest={PREVIEW_MIN + 8 + INSPECTOR.min}
+      storageKey={ASSETS.key}
+    />
+    <PackResults />
+    <Splitter
+      label="Resize Inspector pane"
+      side="right"
+      value={shown.inspector}
+      onchange={(_, by, width) => drag("inspector", by, width)}
+      min={INSPECTOR.min}
+      max={INSPECTOR.max}
+      initial={INSPECTOR.initial}
+      rest={PREVIEW_MIN + 8 + ASSETS.min}
+      storageKey={INSPECTOR.key}
+    />
+    <section class="k-pane u-pane-inspector" aria-label="Inspector" style:width="{shown.inspector}px">
       <PackProperties />
-    </div>
-  </div>
+    </section>
+  </main>
   <StatusBar />
 </div>
 
@@ -122,86 +128,8 @@
 {#if sheetSplitter}
   <SheetSplitter />
 {/if}
+<!-- After the other dialogs, so that it opens on top of them. -->
+<MessageBox message={messageDesc} closeCallback={messages.close} />
 {#if shader}
   <ProcessingShader />
 {/if}
-{#if messageDesc}
-  <MessageBox
-    content={messageDesc.content}
-    buttons={messageDesc.buttons}
-    closeCallback={closeMessage}
-  />
-{/if}
-
-<style>
-  .app-shell {
-    display: flex;
-    flex-direction: column;
-    width: 100%;
-    height: 100%;
-    overflow: hidden;
-    background: var(--window-bg);
-  }
-
-  .app-body {
-    display: flex;
-    flex: 1;
-    overflow: hidden;
-    min-height: 0;
-  }
-
-  .panel-assets {
-    flex-shrink: 0;
-    overflow: hidden;
-    display: flex;
-    flex-direction: column;
-    min-width: 200px;
-    max-width: 500px;
-  }
-
-  .panel-preview {
-    flex: 1;
-    overflow: hidden;
-    display: flex;
-    flex-direction: column;
-    min-width: 0;
-    background: var(--pane-bg);
-  }
-
-  .panel-inspector {
-    flex-shrink: 0;
-    overflow: hidden;
-    display: flex;
-    flex-direction: column;
-    min-width: 280px;
-    max-width: 450px;
-  }
-
-  /* Responsive: stack vertically below 768px */
-  @media (max-width: 768px) {
-    .app-body {
-      flex-direction: column;
-    }
-
-    .panel-assets {
-      width: 100% !important;
-      max-width: none;
-      max-height: 200px;
-    }
-
-    .panel-inspector {
-      width: 100% !important;
-      max-width: none;
-      max-height: 300px;
-    }
-
-    .panel-preview {
-      min-height: 200px;
-    }
-
-    /* Hide splitters on mobile */
-    .app-body :global(.panel-splitter) {
-      display: none;
-    }
-  }
-</style>

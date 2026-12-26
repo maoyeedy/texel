@@ -1,96 +1,96 @@
 {
 	"textures": [
 		{
-			"image": "texture",
+			"image": "texture.png",
 			"format": "RGBA8888",
 			"size": {
-				"w": ,
-				"h": 
+				"w": 64,
+				"h": 64
 			},
 			"scale": 0.5,
 			"frames": [
+				{
+					"filename": "q\"uo<te>",
+					"rotated": false,
+					"trimmed": false,
+					"sourceSize": {
+						"w": 12,
+						"h": 60
+					},
+					"spriteSourceSize": {
+						"x": 0,
+						"y": 0,
+						"w": 12,
+						"h": 60
+					},
+					"frame": {
+						"x": 1.5,
+						"y": 1.5,
+						"w": 12,
+						"h": 60
+					}
+				},
+				{
+					"filename": "b & c",
+					"rotated": false,
+					"trimmed": false,
+					"sourceSize": {
+						"w": 18,
+						"h": 12
+					},
+					"spriteSourceSize": {
+						"x": 0,
+						"y": 0,
+						"w": 18,
+						"h": 12
+					},
+					"frame": {
+						"x": 16.5,
+						"y": 1.5,
+						"w": 18,
+						"h": 12
+					}
+				},
 				{
 					"filename": "a",
 					"rotated": false,
 					"trimmed": false,
 					"sourceSize": {
-						"w": 40,
-						"h": 20
+						"w": 20,
+						"h": 10
 					},
 					"spriteSourceSize": {
 						"x": 0,
 						"y": 0,
-						"w": 30,
-						"h": 15
+						"w": 20,
+						"h": 10
 					},
 					"frame": {
-						"x": 0.5,
-						"y": 0,
-						"w": 16,
-						"h": 8.5
-					}
-				},
-				{
-					"filename": "b & c",
-					"rotated": true,
-					"trimmed": false,
-					"sourceSize": {
-						"w": 40,
-						"h": 20
-					},
-					"spriteSourceSize": {
-						"x": 1,
-						"y": 2,
-						"w": 30,
-						"h": 15
-					},
-					"frame": {
-						"x": 5.5,
-						"y": 3.5,
-						"w": 16.5,
-						"h": 9
-					}
-				},
-				{
-					"filename": "q"uo<te>",
-					"rotated": false,
-					"trimmed": false,
-					"sourceSize": {
-						"w": 40,
-						"h": 20
-					},
-					"spriteSourceSize": {
-						"x": 2,
-						"y": 4,
-						"w": 30,
-						"h": 15
-					},
-					"frame": {
-						"x": 10.5,
-						"y": 7,
-						"w": 17,
-						"h": 9.5
+						"x": 16.5,
+						"y": 16.5,
+						"w": 20,
+						"h": 10
 					}
 				},
 				{
 					"filename": "it's:50%#1;x",
-					"rotated": true,
+					"rotated": false,
 					"trimmed": false,
 					"sourceSize": {
-						"w": 40,
-						"h": 20
+						"w": 16,
+						"h": 9
 					},
 					"spriteSourceSize": {
-						"x": 3,
-						"y": 6,
-						"w": 30,
-						"h": 15
+						"x": 0,
+						"y": 0,
+						"w": 16,
+						"h": 9
 					},
 					"frame": {
-						"x": 15.5,
-						"y": 10.5,
-						"w": 17.5,
-						"h": 10
+						"x": 37.5,
+						"y": 1.5,
+						"w": 16,
+						"h": 9
 					}
 				}
 			]

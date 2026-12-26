@@ -1,5 +1,13 @@
 [
   {
+    "type": "Unity",
+    "description": "Unity sprite sheet, a .meta beside the image",
+    "allowTrim": true,
+    "allowRotation": false,
+    "template": "",
+    "fileExt": "meta"
+  },
+  {
     "type": "JSON (hash)",
     "description": "Json hash",
     "allowTrim": true,
@@ -51,7 +59,7 @@
     "type": "Godot (atlas)",
     "description": "Godot Atlas format",
     "allowTrim": true,
-    "allowRotation": true,
+    "allowRotation": false,
     "template": "GodotAtlas.mst",
     "fileExt": "tpsheet"
   },
@@ -59,7 +67,7 @@
     "type": "Godot (tileset)",
     "description": "Godot Tileset format",
     "allowTrim": true,
-    "allowRotation": true,
+    "allowRotation": false,
     "template": "GodotTileset.mst",
     "fileExt": "tpset"
   },
@@ -67,7 +75,7 @@
     "type": "Phaser (hash)",
     "description": "Phaser (json hash)",
     "allowTrim": true,
-    "allowRotation": true,
+    "allowRotation": false,
     "template": "JsonHash.mst",
     "fileExt": "json"
   },
@@ -75,7 +83,7 @@
     "type": "Phaser (array)",
     "description": "Phaser (json array)",
     "allowTrim": true,
-    "allowRotation": true,
+    "allowRotation": false,
     "template": "JsonArray.mst",
     "fileExt": "json"
   },
@@ -83,7 +91,7 @@
     "type": "Phaser 3",
     "description": "Phaser 3",
     "allowTrim": true,
-    "allowRotation": true,
+    "allowRotation": false,
     "template": "Phaser3.mst",
     "fileExt": "json"
   },
@@ -91,7 +99,7 @@
     "type": "Spine",
     "description": "Spine atlas",
     "allowTrim": true,
-    "allowRotation": true,
+    "allowRotation": false,
     "template": "Spine.mst",
     "fileExt": "atlas"
   },
@@ -129,21 +137,21 @@
     "predefined": true
   },
   {
-    "type": "Unity3D",
-    "description": "Unity3D sprite sheet",
-    "allowTrim": true,
-    "allowRotation": false,
-    "template": "Unity3D.mst",
-    "fileExt": "tpsheet",
-    "predefined": true
-  },
-  {
     "type": "Egret2D",
     "description": "Egret2D sprite sheet",
     "allowTrim": false,
     "allowRotation": false,
     "template": "Egret2D.mst",
     "fileExt": "json",
+    "predefined": true
+  },
+  {
+    "type": "Unity3D",
+    "description": "Sprite sheet for TexturePacker Importer",
+    "allowTrim": true,
+    "allowRotation": false,
+    "template": "Unity3D.mst",
+    "fileExt": "tpsheet",
     "predefined": true
   },
   {

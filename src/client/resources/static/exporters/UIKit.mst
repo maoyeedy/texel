@@ -11,7 +11,7 @@ Sprite sheet file created for UIKit using {{appInfo.displayName}} v{{appInfo.ver
         <key>frames</key>
         <dict>
             {{#rects}}
-            <key>{{{name}}}</key>
+            <key>{{{name | xmlEscape}}}</key>
             <dict>
                 <key>x</key><real>{{frame.x}}</real>
                 <key>y</key><real>{{frame.y}}</real>
@@ -28,7 +28,7 @@ Sprite sheet file created for UIKit using {{appInfo.displayName}} v{{appInfo.ver
         <key>meta</key>
         <dict>
             <key>image</key>
-            <string>{{config.imageName}}</string>
+            <string>{{{config.imageName | xmlEscape}}}</string>
             <key>width</key>
             <integer>{{config.imageWidth}}</integer>
             <key>height</key>

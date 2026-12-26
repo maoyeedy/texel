@@ -1,8 +1,8 @@
 {
   "name": "texel",
   "displayName": "Texel",
-  "version": "0.1.0",
-  "description": "Free online texture packer - Bun-native rewrite",
+  "version": "2.0.0",
+  "description": "Packs sprites into atlases for Unity and other engines",
   "url": "https://github.com/maoyeedy/texel",
   "homepage": "https://github.com/maoyeedy/texel",
   "download": "https://github.com/maoyeedy/texel/releases",
@@ -18,8 +18,8 @@
   "scripts": {
     "dev": "bun run scripts/dev.ts",
     "build": "bun run scripts/build.ts",
-    "build:cli": "bun compile --tsconfig-override tsconfig.compile.json src/cli/index.ts --outfile dist/ftp",
-    "check": "bun run typecheck && bun lint --no-script --max-warnings=0 --type-aware && bun fmt --no-script --check && bun run test",
+    "build:cli": "bun compile --tsconfig-override tsconfig.compile.json src/cli/index.ts --outfile dist/texel",
+    "check": "bun scripts/sync-kit.ts --check && bun run typecheck && bun lint --no-script --max-warnings=0 --type-aware && bun fmt --no-script --check && bun run test",
     "typecheck": "bun check --no-script -i --runExternalCode && svelte-check --workspace . --tsconfig tsconfig.json --config svelte.config.js --fail-on-warnings",
     "lint": "bun lint --no-script",
     "fmt": "bun fmt --no-script",

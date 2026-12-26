@@ -33,10 +33,11 @@ interface IXmlSpriteAttributes {
   y: number;
   w: number;
   h: number;
-  oX: number;
-  oY: number;
-  oW: number;
-  oH: number;
+  // Only written for trimmed sprites.
+  oX?: number;
+  oY?: number;
+  oW?: number;
+  oH?: number;
   r: string;
 }
 
@@ -111,12 +112,13 @@ export default class XML extends Splitter {
               item.y *= 1;
               item.w *= 1;
               item.h *= 1;
-              item.oX *= 1;
-              item.oY *= 1;
-              item.oW *= 1;
-              item.oH *= 1;
 
-              const trimmed = item.w < item.oW || item.h < item.oH;
+              const oX = Number(item.oX ?? 0);
+              const oY = Number(item.oY ?? 0);
+              const oW = Number(item.oW ?? item.w);
+              const oH = Number(item.oH ?? item.h);
+
+              const trimmed = item.w < oW || item.h < oH;
 
               res.push({
                 name: Splitter.fixFileName(item.n),
@@ -127,14 +129,14 @@ export default class XML extends Splitter {
                   h: item.h,
                 },
                 spriteSourceSize: {
-                  x: item.oX,
-                  y: item.oY,
+                  x: oX,
+                  y: oY,
                   w: item.w,
                   h: item.h,
                 },
                 sourceSize: {
-                  w: item.oW,
-                  h: item.oH,
+                  w: oW,
+                  h: oH,
                 },
                 rotated: item.r === "y",
                 trimmed: trimmed,

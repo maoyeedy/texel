@@ -79,6 +79,8 @@ export interface IPackOptions {
   prependFolderName?: boolean;
   base64Export?: boolean;
   trimSpriteNames?: boolean;
+  pixelsPerUnit?: number;
+  filterMode?: string;
   tinify?: boolean;
   tinifyKey?: string;
   [key: string]: unknown;

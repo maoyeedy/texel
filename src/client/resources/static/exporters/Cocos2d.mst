@@ -6,7 +6,7 @@
     <key>frames</key>
     <dict>
       <%#rects%>
-      <key><%&name%></key>
+      <key><%& name | xmlEscape %></key>
       <dict>
         <key>frame</key>
         <string>{{<%frame.x%>,<%frame.y%>},{<%frame.w%>,<%frame.h%>}}</string>
@@ -30,11 +30,11 @@
       <key>premultiplyAlpha</key>
       <false/>
       <key>realTextureFileName</key>
-      <string><%config.imageFile%></string>
+      <string><%& config.imageFile | xmlEscape %></string>
       <key>size</key>
       <string>{<%config.imageWidth%>,<%config.imageHeight%>}</string>
       <key>textureFileName</key>
-      <string><%config.imageName%></string>
+      <string><%& config.imageName | xmlEscape %></string>
     </dict>
   </dict>
 </plist>

@@ -16,7 +16,8 @@ printWidth = 200
 endOfLine = "lf"
 sortImports = false
 # Svelte templates are whitespace-sensitive; formatting can change rendered text nodes.
-ignorePatterns = ["src/**/*.svelte"]
+# The design kit's copies are formatted in unity-farm, and `sync-kit.ts --check` holds them there.
+ignorePatterns = ["src/**/*.svelte", "src/client/ui/kit/**", "src/client/resources/static/css/kit.css", "src/client/resources/static/css/tokens.css"]
 
 [test]
 timeout = 10000
