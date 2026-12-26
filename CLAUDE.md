@@ -11,7 +11,7 @@ Shared farm context: [../../CLAUDE.md](../../CLAUDE.md) and [../../scope.md](../
 - `bun run build:cli` -- compile CLI to native executable at `dist/texel(.exe)`; `bun run build` empties `dist/`, so compile the CLI after it
 - `bun run check` -- full gate: Bun typecheck + svelte-check + type-aware lint + fmt + test; lint and svelte-check fail on warnings; pre-push and CI run this gate
 - `bun run typecheck` -- run both Bun typecheck and svelte-check; required for `.svelte` files
-- `bun run test` -- run repo tests only (scoped to `test/`; reference clones live at farm-level `../../upstreams/`, so bare `bun test` is safe)
+- `bun run test` -- run repo tests only (scoped to `test/`; reference clones live at farm-level `../../upstream/`, so bare `bun test` is safe)
 - `bun test test/exporters.test.ts` -- narrowest test (exporter snapshot tests)
 
 Always pass `--no-script` to direct `bun check`/`bun lint`/`bun fmt` calls; the package.json scripts shadow the built-ins.
