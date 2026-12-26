@@ -23,6 +23,18 @@ export function findNameClashes(current: Record<string, ILoadedImage>, added: Re
   return Object.keys(added).filter((name) => Object.hasOwn(current, name) && !sameContent(current[name], added[name]));
 }
 
+/** The removed images that the list does not hold again, under a free name or with other content. */
+export function missingImages<T extends ILoadedImage>(current: Record<string, T>, removed: Record<string, T>): Record<string, T> {
+  return Object.fromEntries(Object.entries(removed).filter(([name, image]) => !Object.hasOwn(current, name) || !sameContent(current[name], image)));
+}
+
+/** Makes these images the whole selection and returns the names they are listed under. */
+export function selectOnly<T extends { selected?: boolean }>(images: Record<string, T>, chosen: readonly T[]): string[] {
+  const wanted = new Set(chosen);
+  for (const image of Object.values(images)) image.selected = wanted.has(image);
+  return Object.keys(images).filter((name) => images[name].selected);
+}
+
 /** Adds one image under its name, or under a free one when the name holds different content. */
 export function addKeepingBoth<T extends ILoadedImage>(images: Record<string, T>, name: string, image: T, reserved: Record<string, unknown> = {}): void {
   const clash = Object.hasOwn(images, name) && !sameContent(images[name], image);

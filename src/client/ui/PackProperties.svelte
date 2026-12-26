@@ -401,7 +401,7 @@
     settingsChanged = offerResetUndo(packOptions, () => {
       setOptions(before);
       // The Undo button is gone with its message, and Delete from the page would remove sprites.
-      focusSetting();
+      if (document.activeElement?.closest(".k-statusbar")) focusSetting();
     });
   }
 </script>

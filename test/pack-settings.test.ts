@@ -1,5 +1,5 @@
 import { expect, test } from "bun:test";
-import { applyOptionsDefaults } from "../src/client/ui/packOptions.ts";
+import { applyOptionsDefaults, resetOptions } from "../src/client/ui/packOptions.ts";
 
 // What 3596e96 wrote to localStorage["t-packer-pack-options"].
 const STORED = {
@@ -32,4 +32,15 @@ const STORED = {
 
 test("settings stored before the redesign load unchanged", () => {
   expect(applyOptionsDefaults({ ...STORED })).toEqual({ ...STORED, pixelsPerUnit: 100, filterMode: "Bilinear", unityRemoveFileExtension: true, unityPrependFolderName: false });
+});
+
+test.each([
+  { name: "a first visit", stored: null, format: "Unity" },
+  { name: "a saved choice", stored: { exporter: "JSON (hash)" }, format: "JSON (hash)" },
+])("the data format of $name is $format", ({ stored, format }) => {
+  expect(applyOptionsDefaults(stored).exporter).toBe(format);
+});
+
+test("Reset picks Unity", () => {
+  expect(resetOptions(applyOptionsDefaults({ exporter: "XML" })).exporter).toBe("Unity");
 });

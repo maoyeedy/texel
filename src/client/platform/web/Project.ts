@@ -5,6 +5,7 @@ import FileSystem, { getFileSystemAccessWindow } from "./FileSystem.ts";
 import type { IFileSystemFileHandle, IImageMeta, WebImageElement } from "./FileSystem.ts";
 import { getPackerByType } from "../../packers/index.ts";
 import { getExporterByType } from "../../exporters/index.ts";
+import { clearUndo } from "../../ui/undoStack.ts";
 import appInfo from "../../../../package.json";
 
 // Storage prefixes keys with "t-packer-", so this is stored as
@@ -233,6 +234,7 @@ class Project {
   /** Resets to a fresh, empty project. */
   static create(): void {
     Project.stopObserv();
+    clearUndo();
 
     currentProjectHandle = null;
     currentProjectPath = "";
@@ -255,6 +257,7 @@ class Project {
 
   private static applyData(data: IProjectData, path: string, handle: IFileSystemFileHandle | null): void {
     Project.stopObserv();
+    clearUndo();
 
     currentProjectHandle = handle;
     currentProjectPath = path;

@@ -38,7 +38,8 @@ interface CliOptions {
   packer: string;
   packerMethod: string;
   allowTrim: boolean;
-  allowRotation: boolean;
+  /** Unset: on where the format can say it, with no note where it can't. */
+  allowRotation?: boolean;
   powerOfTwo: boolean;
   fixedSize: boolean;
   detectIdentical: boolean;
@@ -63,14 +64,14 @@ function printUsage(): void {
   console.log("  -h, --height <px>         Max sheet height (default: 2048; 0 = no limit; up to 16384)");
   console.log("  -p, --padding <px>        Padding between sprites (default: 0)");
   console.log("  -e, --extrude <px>        Extrude pixels (default: 0)");
-  console.log('  -x, --exporter <type>     Exporter type (default: "JSON (hash)")');
+  console.log('  -x, --exporter <type>     Exporter type (default: "Unity")');
   console.log("  -f, --format <fmt>        Texture format: png (default: png)");
   console.log("  -n, --name <name>         Texture base name (default: texture)");
   console.log("      --scale <factor>      Scale the output sheets (default: 1)");
   console.log("      --packer <type>       Packer: MaxRectsBin, MaxRectsPacker, OptimalPacker (default: MaxRectsBin)");
   console.log("      --packer-method <id>  Packer method (default: first of the packer)");
   console.log("      --trim / --no-trim    Trim transparent borders (default: on)");
-  console.log("      --rotate / --no-rotate  Allow 90-degree rotation (default: on)");
+  console.log("      --rotate / --no-rotate  Allow 90-degree rotation (default: on; Unity has none)");
   console.log("      --alpha-threshold <0-255>  Alpha threshold for trimming (default: 0)");
   console.log("      --pot                 Power-of-two sheet size; the max size rounds down (1500 -> 1024)");
   console.log("      --fixed-size          Keep the bin size as the sheet size (default: tight fit)");
@@ -107,13 +108,12 @@ function parseArgs(args: string[]): CliOptions {
     extrude: 0,
     scale: 1,
     alphaThreshold: 0,
-    exporter: "JSON (hash)",
+    exporter: UNITY,
     format: "png",
     textureName: "texture",
     packer: "MaxRectsBin",
     packerMethod: "",
     allowTrim: true,
-    allowRotation: true,
     powerOfTwo: false,
     fixedSize: false,
     detectIdentical: true,
@@ -391,13 +391,13 @@ async function main(): Promise<void> {
 
   // Respect the exporter's trim/rotation capabilities.
   let allowTrim = opts.allowTrim;
-  let allowRotation = opts.allowRotation;
+  let allowRotation = opts.allowRotation ?? true;
   if (allowTrim && !exporter.allowTrim) {
     console.log(`Note: exporter "${exporter.type}" does not support trimming; trimming disabled.`);
     allowTrim = false;
   }
   if (allowRotation && !exporter.allowRotation) {
-    console.log(`Note: exporter "${exporter.type}" does not support rotation; rotation disabled.`);
+    if (opts.allowRotation) console.log(`Note: exporter "${exporter.type}" does not support rotation; rotation disabled.`);
     allowRotation = false;
   }
 

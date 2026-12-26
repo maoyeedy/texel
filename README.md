@@ -18,13 +18,16 @@ bun run build:cli
 ./dist/texel my-sprites out
 ```
 
+That writes `out/texture.png` and `out/texture.png.meta`, a Unity sprite sheet.
+
 ## What it does
 
 - Packs PNG, JPG and GIF files, folders of them, or the images in a ZIP, into one or more sheets, with rotation, trim,
   padding and extrude.
 - Makes a sheet that would be mostly empty, or long and thin, smaller and squarer (not with **Fixed Size** or
   `OptimalPacker`).
-- Removes the selected sprites with `Delete`. A removal can be undone, and so can **Reset** of the settings until you change one.
+- Removes the selected sprites with `Delete`. `Ctrl+Z` takes back removals, newest first, and **Reset** of the settings until
+  you change one.
 - Writes a sliced Unity sprite sheet (a PNG and its `.meta`, no package needed), data for Godot, Phaser, PixiJS, cocos2d,
   Spine, Unreal Engine, Starling, CSS, plain JSON and XML, or your own [Mustache template](docs/custom-format.md).
 - Shows the sheets before you export, and plays selected sprites as an animation.
@@ -41,14 +44,14 @@ bun run build:cli
 | `-h`, `--height <px>`       | max sheet height, 0 = no limit, up to 16384                  | 2048          |
 | `-p`, `--padding <px>`      | space between sprites                                        | 0             |
 | `-e`, `--extrude <px>`      | repeat the edge pixels                                       | 0             |
-| `-x`, `--exporter <type>`   | data format                                                  | `JSON (hash)` |
+| `-x`, `--exporter <type>`   | data format, on the page too                                 | `Unity`       |
 | `-f`, `--format <fmt>`      | texture format, only `png`                                   | `png`         |
 | `-n`, `--name <name>`       | texture base name                                            | `texture`     |
 | `--scale <factor>`          | scale the output sheets                                      | 1             |
 | `--packer <type>`           | `MaxRectsBin`, `MaxRectsPacker` or `OptimalPacker`           | `MaxRectsBin` |
 | `--packer-method <id>`      | method of the packer                                         | its first     |
 | `--trim`, `--no-trim`       | trim transparent borders                                     | on            |
-| `--rotate`, `--no-rotate`   | allow 90-degree rotation                                     | on            |
+| `--rotate`, `--no-rotate`   | allow 90-degree rotation; Unity has none                     | on            |
 | `--alpha-threshold <0-255>` | alpha threshold for trimming                                 | 0             |
 | `--pot`                     | power-of-two sheets; the max size rounds down (1500 -> 1024) | off           |
 | `--fixed-size`              | keep the max size as the sheet size                          | off           |

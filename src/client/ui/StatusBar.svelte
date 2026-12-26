@@ -3,9 +3,11 @@
 
   import { Observer, GLOBAL_EVENT } from "../Observer.ts";
   import StatusMessage, { type Status } from "./kit/StatusMessage.svelte";
+  import { isUndo } from "./kit/keys.ts";
 
   import { createStatusSlot } from "./statusSlot.ts";
   import { duplicateCount } from "./summary.ts";
+  import { undoLast } from "./undoStack.ts";
   import type { IPackedSheetData, IImagesMap } from "./types.ts";
 
   let imageCount = $state(0);
@@ -38,6 +40,13 @@
       .join(", "),
   );
 
+  function onKeyDown(e: KeyboardEvent): void {
+    if (!isUndo(e) || e.defaultPrevented || document.querySelector("dialog[open], .k-scrim")) return;
+    // Without this the browser undoes the typing of a field that is not focused.
+    e.preventDefault();
+    if (!e.repeat) undoLast();
+  }
+
   // Set up at init, like the other subscriptions below.
   const slot = createStatusSlot((shown) => (message = shown));
 
@@ -54,6 +63,8 @@
     slot.dispose();
   });
 </script>
+
+<svelte:window onkeydown={onKeyDown} />
 
 <footer class="k-statusbar">
   <span class="k-num u-counts">{imageCount > 0 ? counts : "No sprites"}</span>

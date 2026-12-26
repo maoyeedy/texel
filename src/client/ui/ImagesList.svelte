@@ -6,9 +6,10 @@
 <script lang="ts">
   import { onDestroy, onMount, tick } from "svelte";
 
-  import { findNameClashes, mergeImages, removeSelected } from "../utils/mergeImages.ts";
+  import { findNameClashes, mergeImages, removeSelected, selectOnly } from "../utils/mergeImages.ts";
   import { droppedFiles, loadSources, type ISource } from "../utils/addSources.ts";
   import { isDeleteKey } from "./deleteKey.ts";
+  import { offerRemovalUndo } from "./undoStack.ts";
 
   import { Observer, GLOBAL_EVENT } from "../Observer.ts";
   import Icon from "./Icon.svelte";
@@ -120,14 +121,16 @@
 
   // From the preview's notice: select sprites that may sit in closed folders.
   function onSelectImages(paths: string[]): void {
-    removeImagesSelect();
+    selectSprites(paths.flatMap((path) => images[path] ?? []));
+    void focusList();
+  }
+
+  function selectSprites(chosen: IImageItem[]): void {
+    const paths = selectOnly(images, chosen);
     clearCurrentImage();
     pickedFolder = "";
     const open = new Set(closed);
     for (const path of paths) {
-      const image = images[path];
-      if (!image) continue;
-      image.selected = true;
       for (let slash = path.indexOf("/"); slash >= 0; slash = path.indexOf("/", slash + 1)) open.delete(`d:${path.slice(0, slash)}`);
     }
     closed = open;
@@ -135,7 +138,6 @@
     if (first) first.current = true;
     rerender();
     emitSelectedChanges();
-    void focusList();
   }
 
   /** After the list changed under the focus: to the list, or with none left to its Add button. */
@@ -207,18 +209,22 @@
   }
 
   /** Adds, or asks first when a name is taken by a different image. */
-  function addAsking(data: IImagesMap): void {
+  function addAsking(data: IImagesMap, added: () => void = () => {}): void {
     if (!Object.keys(data).length) return;
 
+    const add = (keepBoth: boolean): void => {
+      addLoadedImages(data, keepBoth);
+      added();
+    };
     const clashes = findNameClashes(images, data);
     if (!clashes.length) {
-      addLoadedImages(data, false);
+      add(false);
       return;
     }
 
     const buttons = {
-      keep: { caption: "Keep Both", callback: () => addLoadedImages(data, true) },
-      replace: { caption: "Replace", callback: () => addLoadedImages(data, false) },
+      keep: { caption: "Keep Both", callback: () => add(true) },
+      replace: { caption: "Replace", callback: () => add(false) },
     };
     ask(`Already in the list with different content: ${clashes.join(", ")}`, buttons, "Add Sprites");
   }
@@ -233,12 +239,34 @@
 
   /** The one Undo of every way to remove sprites. */
   function offerUndo(removed: IImagesMap): void {
-    const count = Object.keys(removed).length;
-    const undo = (): void => {
-      addAsking(removed);
+    offerRemovalUndo(
+      removed,
+      () => images,
+      (back, done) => {
+        const count = Object.keys(back).length;
+        addAsking(back, () => {
+          done();
+          // So that Delete takes what came back and nothing else.
+          selectSprites(Object.values(back));
+          Observer.emit(GLOBAL_EVENT.SHOW_STATUS, { text: `Restored ${count} ${count === 1 ? "sprite" : "sprites"}` });
+          focusAfterUndo();
+        });
+      },
+    );
+  }
+
+  /** Ctrl+Z can come from anywhere: the focus moves only if it has no better place, or its button goes. */
+  function focusAfterUndo(): void {
+    // The empty list's Add button goes with the first sprite, so its menu goes too.
+    if (addMenu && imagesTreeEl.contains(addMenu)) {
+      addMenu = null;
       void focusList();
-    };
-    Observer.emit(GLOBAL_EVENT.SHOW_STATUS, { text: `Removed ${count} ${count === 1 ? "sprite" : "sprites"}`, undo });
+      return;
+    }
+    const focused = document.activeElement;
+    // An open menu keeps the focus, or Escape could not close it.
+    if (focused?.closest(".k-menu")) return;
+    if (!focused || focused === document.body || focused.closest(".k-statusbar, .u-pane-sprites")) void focusList();
   }
 
   function sortImages(source: IImagesMap): IImagesMap {

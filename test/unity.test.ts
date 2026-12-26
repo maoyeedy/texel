@@ -230,10 +230,6 @@ test.each(["Unity3D", "TexturePacker (.tpsheet)"])("%s still writes the .tpsheet
   expect(cliExporter(name)!.fileExt).toBe("tpsheet");
 });
 
-test("a new user's format stays JSON (hash)", () => {
-  expect(applyOptionsDefaults(null).exporter).toBe("JSON (hash)");
-});
-
 const cli = join(import.meta.dir, "../src/cli/index.ts");
 let root: string;
 

@@ -60,7 +60,7 @@ export function applyOptionsDefaults(data: IPackOptionsForm | null): IPackOption
   data.filterMode = FILTER_MODES.some((mode) => mode === data.filterMode) ? data.filterMode : FILTER_MODES[0];
   data.scale = data.scale || 1;
   data.filter = getFilterByType(data.filter!) ? data.filter : filters[0].type;
-  data.exporter = getExporterByType(data.exporter!) ? data.exporter : "JSON (hash)";
+  data.exporter = getExporterByType(data.exporter!) ? data.exporter : UNITY;
   data.base64Export = data.base64Export === undefined ? false : data.base64Export;
   data.tinify = data.tinify === undefined ? false : data.tinify;
   data.tinifyKey = data.tinifyKey === undefined ? "" : data.tinifyKey;

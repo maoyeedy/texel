@@ -1,13 +1,15 @@
-import { afterAll, beforeAll, expect, setSystemTime, test } from "bun:test";
+import { afterAll, beforeAll, beforeEach, expect, setSystemTime, test } from "bun:test";
 import { installDomShim } from "../src/cli/canvas.ts";
 import { Observer, GLOBAL_EVENT } from "../src/client/Observer.ts";
 import { createStatusSlot, type IStatus } from "../src/client/ui/statusSlot.ts";
 import { offerResetUndo } from "../src/client/ui/resetUndo.ts";
-import { applyOptionsDefaults, resetOptions } from "../src/client/ui/packOptions.ts";
+import { clearUndo, offerRemovalUndo, undoLast } from "../src/client/ui/undoStack.ts";
+import { applyOptionsDefaults, resetOptions, type IPackOptionsFull } from "../src/client/ui/packOptions.ts";
 import { isDeleteKey } from "../src/client/ui/deleteKey.ts";
-import { mergeImages, removeSelected } from "../src/client/utils/mergeImages.ts";
+import { mergeImages, removeSelected, selectOnly } from "../src/client/utils/mergeImages.ts";
 
 beforeAll(installDomShim);
+beforeEach(clearUndo);
 afterAll(() => Observer.removeAllListeners());
 
 test("an Undo message is back after the repack that its step starts", () => {
@@ -92,4 +94,106 @@ test.each([
   { name: "as Backspace", event: { key: "Backspace" }, on: "sprites", removes: false },
 ])("Delete $name removes sprites: $removes", ({ event, on, dialog, removes }) => {
   expect(isDeleteKey({ ...press, ...event }, on === "sprites", dialog === true)).toBe(removes);
+});
+
+/** A sprite list, the steps done to it and the settings Resets taken back, driven like the page drives them. */
+function session(): {
+  list: Record<string, { _base64: string; selected: boolean }>;
+  add: (name: string, content?: string) => void;
+  remove: (...names: string[]) => void;
+  reset: () => (current: IPackOptionsFull) => void;
+  seen: string[];
+} {
+  const list: Record<string, { _base64: string; selected: boolean }> = {};
+  const seen: string[] = [];
+  const add = (name: string, content = name): void => void (list[name] = { _base64: content, selected: false });
+  return {
+    list,
+    seen,
+    add,
+    remove: (...names) => {
+      const removed = Object.fromEntries(names.map((name) => [name, list[name]]));
+      for (const name of names) delete list[name];
+      offerRemovalUndo(
+        removed,
+        () => list,
+        (back, done) => {
+          done();
+          Object.assign(list, back);
+          seen.push(`back ${Object.keys(back).join(" ")}`);
+        },
+      );
+    },
+    reset: () => offerResetUndo(applyOptionsDefaults(null), () => void seen.push("settings back")),
+  };
+}
+
+test.each<{ name: string; steps: (page: ReturnType<typeof session>) => void; presses: number; back: string[] }>([
+  { name: "takes back removals, newest first", steps: (p) => (p.remove("a"), p.remove("b")), presses: 2, back: ["back b", "back a"] },
+  { name: "takes back one step for each press", steps: (p) => (p.remove("a"), p.remove("b")), presses: 1, back: ["back b"] },
+  { name: "does nothing when no step is left", steps: (p) => p.remove("a"), presses: 3, back: ["back a"] },
+  { name: "takes back a Reset and the removal before it", steps: (p) => (p.remove("a"), p.reset()), presses: 2, back: ["settings back", "back a"] },
+  { name: "skips a removal whose sprites were added again", steps: (p) => (p.remove("a"), p.remove("b"), p.add("b")), presses: 1, back: ["back a"] },
+  { name: "brings back only what was not added again", steps: (p) => (p.remove("a", "b"), p.add("a")), presses: 1, back: ["back b"] },
+  { name: "offers a sprite again whose name now holds another image", steps: (p) => (p.remove("a"), p.add("a", "new")), presses: 1, back: ["back a"] },
+  {
+    name: "skips a Reset after a setting changed",
+    steps: (p) => {
+      p.remove("a");
+      const changed = p.reset();
+      changed({ ...applyOptionsDefaults(null), padding: 4 });
+      changed(applyOptionsDefaults(null));
+    },
+    presses: 1,
+    back: ["back a"],
+  },
+])("Ctrl+Z $name", ({ steps, presses, back }) => {
+  const page = session();
+  page.add("a");
+  page.add("b");
+  steps(page);
+  for (let press = 0; press < presses; press++) undoLast();
+  expect(page.seen).toEqual(back);
+});
+
+test("the button and Ctrl+Z are one step, and using one uses it up for both", () => {
+  let button: (() => void) | undefined;
+  let shown: string | null = null;
+  const slot = createStatusSlot((status) => {
+    shown = status?.text ?? null;
+    button = status?.undo ?? button;
+  });
+  const page = session();
+  page.add("a");
+  page.add("b");
+  page.remove("a");
+  page.remove("b");
+  button!();
+  undoLast();
+  undoLast();
+  button!();
+  slot.dispose();
+  expect(page.seen).toEqual(["back b", "back a"]);
+  expect(shown).toBeNull();
+});
+
+test("a removal that was asked about and cancelled stays for the next Ctrl+Z", () => {
+  let asked = 0;
+  offerRemovalUndo(
+    { a: { _base64: "old" } },
+    () => ({ a: { _base64: "new" } }),
+    (_, done) => {
+      // Cancel the first question, answer the second.
+      if (++asked === 2) done();
+    },
+  );
+  for (let press = 0; press < 3; press++) undoLast();
+  expect(asked).toBe(2);
+});
+
+test("after an Undo the restored sprites are the selection, and only they", () => {
+  const image = (selected: boolean): { selected: boolean } => ({ selected });
+  const images = { "a.png": image(false), "a-2.png": image(false), "b.png": image(true) };
+  expect(selectOnly(images, [images["a-2.png"]])).toEqual(["a-2.png"]);
+  expect(Object.values(images).map((item) => item.selected)).toEqual([false, true, false]);
 });
