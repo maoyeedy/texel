@@ -2,7 +2,7 @@
 
 Texture atlas packer: a static web page (Svelte 5 + Vite) and the `texel` command (`bun compile`). Started from free-tex-packer (MIT), not a fork; it does not track upstream.
 
-Shared farm context: [../CLAUDE.md](../CLAUDE.md) and [../scope.md](../scope.md) -- stack contract, gate, layout convention, upstreams, shared tooling. This file holds repo-specific rules.
+Shared farm context: [../../CLAUDE.md](../../CLAUDE.md) and [../../scope.md](../../scope.md) -- stack contract, gate, layout convention, upstreams, shared tooling. This file holds repo-specific rules.
 
 ## Commands
 
@@ -11,7 +11,7 @@ Shared farm context: [../CLAUDE.md](../CLAUDE.md) and [../scope.md](../scope.md)
 - `bun run build:cli` -- compile CLI to native executable at `dist/texel(.exe)`; `bun run build` empties `dist/`, so compile the CLI after it
 - `bun run check` -- full gate: Bun typecheck + svelte-check + type-aware lint + fmt + test; lint and svelte-check fail on warnings; pre-push and CI run this gate
 - `bun run typecheck` -- run both Bun typecheck and svelte-check; required for `.svelte` files
-- `bun run test` -- run repo tests only (scoped to `test/`; reference clones live at farm-level `../upstreams/`, so bare `bun test` is safe)
+- `bun run test` -- run repo tests only (scoped to `test/`; reference clones live at farm-level `../../upstreams/`, so bare `bun test` is safe)
 - `bun test test/exporters.test.ts` -- narrowest test (exporter snapshot tests)
 
 Always pass `--no-script` to direct `bun check`/`bun lint`/`bun fmt` calls; the package.json scripts shadow the built-ins.
@@ -40,7 +40,7 @@ Always pass `--no-script` to direct `bun check`/`bun lint`/`bun fmt` calls; the 
 ## Conventions
 
 Farm-wide conventions (ASCII, Conventional Commits, strict TypeScript, stack
-roles, gate) live in ../CLAUDE.md and ../scope.md; this section holds
+roles, gate) live in ../../CLAUDE.md and ../../scope.md; this section holds
 texel-specific rules and deviations.
 
 - Use `.ts` extensions in TypeScript import specifiers and `.svelte` for component imports (required by `allowImportingTsExtensions` and the Svelte plugin).
@@ -62,7 +62,7 @@ texel-specific rules and deviations.
 
 - Pre-commit: lints and formats staged files; fails closed on lint or format errors, fails open when bun is absent.
 - Pre-push: runs `bun run check`, including svelte-check. Fail open when bun is absent.
-- Hooks are shared at farm level: sources in `../scripts/hooks/`, installed into `.git/hooks/` by `../scripts/install-hooks.ts`.
+- Hooks are shared at farm level: sources in `../../scripts/hooks/`, installed into `.git/hooks/` by `../../scripts/install-hooks.ts`.
 
 ## CI/CD
 
@@ -70,4 +70,4 @@ texel-specific rules and deviations.
 
 ## Planned work
 
-Work planned after 2.0.0 is in [../docs/roadmap-2.1.md](../docs/roadmap-2.1.md).
+Work planned after 2.0.0 is in [../../docs/roadmap-2.1.md](../../docs/roadmap-2.1.md).
