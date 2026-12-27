@@ -43,15 +43,18 @@ test('a second export into the same "../" folder replaces the files', () => {
 test("without -x the command writes a .png and its .meta, as -x Unity does", () => {
   expect(run("../art", "default")).toEqual({ exitCode: 0, stderr: "" });
   expect(run("../art", "named", "-x", "Unity")).toEqual({ exitCode: 0, stderr: "" });
-  const files = (dir: string) => readdirSync(join(root, "work", dir)).map((name) => [name, readFileSync(join(root, "work", dir, name), "base64")]);
-  expect(readdirSync(join(root, "work/default"))).toEqual(["texture.png", "texture.png.meta"]);
+  const files = (dir: string) =>
+    readdirSync(join(root, "work", dir))
+      .sort()
+      .map((name) => [name, readFileSync(join(root, "work", dir, name), "base64")]);
+  expect(readdirSync(join(root, "work/default")).sort()).toEqual(["texture.png", "texture.png.meta"]);
   expect(files("default")).toEqual(files("named"));
 });
 
 // Rotation and file extensions in names stay as this format had them.
 test("-x JSON (hash) writes a .png and a .json with its own defaults", () => {
   expect(run("../art", "json", "-x", "JSON (hash)")).toEqual({ exitCode: 0, stderr: "" });
-  expect(readdirSync(join(root, "work/json"))).toEqual(["texture.json", "texture.png"]);
+  expect(readdirSync(join(root, "work/json")).sort()).toEqual(["texture.json", "texture.png"]);
   const { frames } = JSON.parse(readFileSync(join(root, "work/json/texture.json"), "utf8")) as { frames: unknown };
   expect(frames).toEqual({
     "a.png": { frame: { x: 0, y: 0, w: 8, h: 8 }, rotated: false, trimmed: false, spriteSourceSize: { x: 0, y: 0, w: 8, h: 8 }, sourceSize: { w: 8, h: 8 }, pivot: { x: 0.5, y: 0.5 } },
@@ -108,5 +111,5 @@ test("a name that fails on the second sheet leaves no file of the first", () => 
   const { exitCode, stderr } = run("../two", "nothing", "-x", "XML", "-w", "32", "--height", "32");
   expect(exitCode).toBe(1);
   expect(stderr).toContain("XML cannot hold");
-  expect(readdirSync(join(root, "work/nothing"))).toEqual([]);
+  expect(readdirSync(join(root, "work/nothing")).sort()).toEqual([]);
 });
