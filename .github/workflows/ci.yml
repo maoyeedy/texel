@@ -37,3 +37,19 @@ jobs:
         run: |
           bun run build
           bun run build:cli
+
+      # The oldest Node in package.json "engines"
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+
+      - name: Run the npm package on Node
+        run: |
+          bun run build:npm
+          tgz=$(npm pack --ignore-scripts --silent --pack-destination "$RUNNER_TEMP")
+          mkdir "$RUNNER_TEMP/try" && cd "$RUNNER_TEMP/try"
+          npm init -y > /dev/null
+          npm install "$RUNNER_TEMP/$tgz"
+          npx --no-install texel --version
+          npx --no-install texel "$GITHUB_WORKSPACE/docs/images" out
+          test -s out/texture.png

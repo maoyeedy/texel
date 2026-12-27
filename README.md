@@ -6,13 +6,19 @@ Packs sprites into sprite sheets for Unity and other engines, in the browser or 
 
 ## Start
 
-Open <https://maoyeedy.github.io/texel/>, drop your sprites on it and press **Export ZIP**.
+**Web app:** <https://maoyeedy.github.io/texel/>. Drop your sprites on it and press **Export ZIP**; nothing to install.
 
 It also cuts a sheet back into images, and writes data for Godot, Phaser, PixiJS, Spine, Unreal Engine and more.
 
 Your images stay on your PC, unless you turn on **Tinify**, which sends the sheet to TinyPNG.
 
-Command line and details: [`docs/usage.md`](docs/usage.md).
+**Command line**, for build scripts and CI:
+
+```shell
+npx texel-cli my-sprites out
+```
+
+All options and details: [`docs/usage.md`](docs/usage.md).
 
 ## Development
 

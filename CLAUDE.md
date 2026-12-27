@@ -1,6 +1,6 @@
 # texel
 
-Texture atlas packer: a static web page (Svelte 5 + Vite) and the `texel` command (`bun compile`). Started from free-tex-packer (MIT), not a fork; it does not track upstream.
+Texture atlas packer: a static web page (Svelte 5 + Vite) and the `texel` command, on npm as `texel-cli` (the npm package holds only the command). Started from free-tex-packer (MIT), not a fork; it does not track upstream.
 
 Shared farm context: [../../CLAUDE.md](../../CLAUDE.md) and [../../scope.md](../../scope.md) -- stack contract, gate, layout convention, upstreams, shared tooling. This file holds repo-specific rules.
 
@@ -9,6 +9,7 @@ Shared farm context: [../../CLAUDE.md](../../CLAUDE.md) and [../../scope.md](../
 - `bun run dev` -- Vite dev server with Svelte HMR at http://127.0.0.1:4000
 - `bun run build` -- production bundle to `dist/` with Vite + bundle analysis
 - `bun run build:cli` -- compile CLI to native executable at `dist/texel(.exe)`; `bun run build` empties `dist/`, so compile the CLI after it
+- `bun run build:npm` -- the npm package's files in `dist-cli/`: the CLI bundled for plain Node, and the licences of the code in it
 - `bun run check` -- full gate: Bun typecheck + svelte-check + type-aware lint + fmt + test; lint and svelte-check fail on warnings; pre-push and CI run this gate
 - `bun run typecheck` -- run both Bun typecheck and svelte-check; required for `.svelte` files
 - `bun run test` -- run repo tests only (scoped to `test/`; reference clones live at farm-level `../../upstream/`, so bare `bun test` is safe)
@@ -66,7 +67,7 @@ texel-specific rules and deviations.
 
 ## CI/CD
 
-- `.github/workflows/ci.yml` -- `check` runs install, `bun run check`, build, and CLI compile on PRs targeting `main` only, not on pushes; `.github/workflows/deploy.yml` builds and publishes GitHub Pages on pushes to `main`; `.github/workflows/release.yml` attaches the built page as `texel-<tag>.zip` to a published GitHub release.
+- `.github/workflows/ci.yml` -- `check` runs install, `bun run check`, build, and CLI compile on PRs targeting `main` only, not on pushes; `.github/workflows/deploy.yml` builds and publishes GitHub Pages on pushes to `main`; `.github/workflows/release.yml` attaches the built page as `texel-<tag>.zip` to a published GitHub release; `.github/workflows/npm-publish.yml` publishes `texel-cli` when a release is created (steps: `~/.claude/docs/npm.md`).
 
 ## Planned work
 

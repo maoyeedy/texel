@@ -8,20 +8,18 @@
 
 ## Command line
 
-Build it from a checkout (needs [Bun](https://bun.sh) 1.5):
+With [Node.js](https://nodejs.org) 22 or later, or [Bun](https://bun.sh):
 
 ```shell
-git clone https://github.com/maoyeedy/texel
-cd texel
-bun install
-bun run build:cli
-./dist/texel my-sprites out
+npx texel-cli my-sprites out
 ```
 
-`./dist/texel --help` lists the options.
+`npx texel-cli --help` lists the options. To keep the `texel` command: `npm install -g texel-cli`.
 
 - It reads the PNG and JPEG files directly in the input folder, not in subfolders.
+- It replaces a sheet of the same name in the output folder.
 - It exits with 1 when it fails.
+- `-h` shows the help since 2.0.1. It was the sheet height before: use `--height`.
 
 ## Sheet size
 

@@ -1,8 +1,8 @@
 {
-  "name": "texel",
+  "name": "texel-cli",
   "displayName": "Texel",
-  "version": "2.0.0",
-  "description": "Packs sprites into atlases for Unity and other engines",
+  "version": "2.0.1",
+  "description": "Packs sprites into sprite sheets for Unity and other engines, from the command line",
   "url": "https://github.com/maoyeedy/texel",
   "homepage": "https://github.com/maoyeedy/texel",
   "download": "https://github.com/maoyeedy/texel/releases",
@@ -10,8 +10,8 @@
   "bugs": {
     "url": "https://github.com/maoyeedy/texel/issues"
   },
-  "type": "module",
   "engines": {
+    "node": ">=22",
     "bun": ">=1.5.0"
   },
   "packageManager": "bun@1.5.0",
@@ -19,6 +19,8 @@
     "dev": "bun run scripts/dev.ts",
     "build": "bun run scripts/build.ts",
     "build:cli": "bun compile --tsconfig-override tsconfig.compile.json src/cli/index.ts --outfile dist/texel",
+    "build:npm": "bun run scripts/build-npm.ts",
+    "prepublishOnly": "bun run check && bun run build:npm",
     "check": "bun scripts/sync-kit.ts --check && bun run typecheck && bun lint --no-script --max-warnings=0 --type-aware && bun fmt --no-script --check && bun run test",
     "typecheck": "bun check --no-script -i --runExternalCode && svelte-check --workspace . --tsconfig tsconfig.json --config svelte.config.js --fail-on-warnings",
     "lint": "bun lint --no-script",
@@ -29,9 +31,12 @@
   "license": "MIT",
   "repository": {
     "type": "git",
-    "url": "https://github.com/maoyeedy/texel"
+    "url": "git+https://github.com/maoyeedy/texel.git"
   },
   "keywords": [
+    "unity",
+    "unity3d",
+    "cli",
     "texture",
     "packer",
     "texturepacker",
@@ -42,17 +47,20 @@
     "sprite",
     "2d"
   ],
+  "type": "module",
+  "bin": {
+    "texel": "dist-cli/texel.js"
+  },
+  "files": [
+    "dist-cli/texel.js",
+    "dist-cli/THIRD-PARTY-LICENSES.txt"
+  ],
   "devDependencies": {
+    "@jvitela/mustache-wax": "^1.0.4",
     "@sveltejs/ts-content-mapper": "^0.2.2",
     "@sveltejs/vite-plugin-svelte": "^7.3.3",
     "@types/bun": "1.5.0",
     "@types/file-saver": "^2.0.7",
-    "svelte-check": "^4.8.1",
-    "typescript": "^7.1.2",
-    "vite": "^8.4.4"
-  },
-  "dependencies": {
-    "@jvitela/mustache-wax": "^1.0.4",
     "eventemitter3": "^5.0.4",
     "events": "^3.3.0",
     "file-saver": "^2.0.5",
@@ -61,7 +69,10 @@
     "mustache": "^4.2.0",
     "plist": "^5.2.2",
     "svelte": "^5.63.0",
+    "svelte-check": "^4.8.1",
     "timers-browserify": "^2.0.12",
+    "typescript": "^7.1.2",
+    "vite": "^8.4.4",
     "xml2js": "^0.6.2"
   }
 }

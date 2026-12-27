@@ -2,6 +2,7 @@ import { afterAll, beforeAll, expect, test } from "bun:test";
 import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
+import pkg from "../package.json";
 import { pngBytes, sprite } from "./helpers.ts";
 
 const cli = join(import.meta.dir, "../src/cli/index.ts");
@@ -74,6 +75,24 @@ test.each([
   expect(existsSync(join(root, "work/refused"))).toBe(false);
 });
 
+test.each([
+  ["-h", "Usage: texel"],
+  ["--help", "Usage: texel"],
+  ["-v", pkg.version],
+  ["--version", pkg.version],
+])("%s prints to stdout and exits 0", (flag, expected) => {
+  const child = Bun.spawnSync([process.execPath, cli, flag], { timeout: 10_000 });
+  expect(child.exitCode).toBe(0);
+  expect(child.stdout.toString()).toStartWith(expected);
+});
+
+test("-h with a number, the sheet height in 2.0.0, fails and names --height", () => {
+  const { exitCode, stderr } = run("../art", "old-height", "-h", "512");
+  expect(exitCode).toBe(1);
+  expect(stderr).toContain("--height 512");
+  expect(existsSync(join(root, "work/old-height"))).toBe(false);
+});
+
 test("every packer that --help lists is accepted", () => {
   const help = Bun.spawnSync([process.execPath, cli, "--help"], { timeout: 10_000 }).stdout.toString();
   const listed = /--packer <type>\s+Packer: (.*) \(default/.exec(help)![1].split(", ");
@@ -86,7 +105,7 @@ test("a name that fails on the second sheet leaves no file of the first", () => 
   // U+FFFE is legal in a file name and not in XML; the two sprites need a sheet each.
   writeFileSync(join(root, "two/a.png"), pngBytes(sprite(30, 30)));
   writeFileSync(join(root, "two/b\ufffe.png"), pngBytes(sprite(30, 30, {}, 1)));
-  const { exitCode, stderr } = run("../two", "nothing", "-x", "XML", "-w", "32", "-h", "32");
+  const { exitCode, stderr } = run("../two", "nothing", "-x", "XML", "-w", "32", "--height", "32");
   expect(exitCode).toBe(1);
   expect(stderr).toContain("XML cannot hold");
   expect(readdirSync(join(root, "work/nothing"))).toEqual([]);
