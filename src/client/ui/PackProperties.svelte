@@ -602,7 +602,7 @@
     <button type="button" class={["k-btn", !canSave && "is-primary"]} title={exportBlocked || undefined} aria-describedby={exporterType === UNITY ? "zip-note" : undefined} disabled={!!exportBlocked} onclick={startExport}><Icon name="download-simple" />Export ZIP</button>
   </div>
   <!-- Hidden for the other formats but still in its place, so that the bar keeps its height at every width. -->
-  <p id="zip-note" class={["k-note u-zip-note", exporterType !== UNITY && "is-off"]}>Unpacking the ZIP over an earlier sheet resets the import settings made in Unity</p>
+  <p id="zip-note" class={["k-note u-zip-note", exporterType !== UNITY && "is-off"]}>Unpacking the ZIP over an earlier sheet resets the import settings made in Unity{canSave ? "" : ". Save to Folder keeps them, but only works in Chrome and Edge"}</p>
 </div>
 
 <style>
