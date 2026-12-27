@@ -1,8 +1,8 @@
-/* sync-kit sha256:8aa5c8909a23ec590307586f66b71e491f2342cf0f39c6c2b7a0f710099ac700 from unity-farm/scripts/sync-kit.ts; edit there, then sync */
+/* sync-kit sha256:be43f1bc350ff842efe7eb1399c25ced57d6836368877fc5593c93d46ef34512 from unity-farm/scripts/sync-kit.ts; edit there, then sync */
 // sync-kit.ts -- copy the design kit into a member, and check that the copies are untouched.
 // Usage: bun scripts/sync-kit.ts <member> [--check]      in the farm
 //        bun scripts/sync-kit.ts --check                 in a member, which gets its own copy
-// <member> is texel, lanyard-webgl or unpackage, or a path to a clone of one.
+// <member> is texel, lanyard-webgl or unipackage, or a path to a clone of one.
 // The farm's --check fails on a copy that differs from the kit, edited or out of date. A member's
 // --check has no kit to compare with: it fails on a copy that no longer matches its recorded hash.
 
@@ -26,7 +26,7 @@ const TARGETS: Record<string, Target> = {
     owned: ["src/client/ui/kit"],
   },
   "lanyard-webgl": { css: "src/ui/kit", fonts: "src/ui/kit/fonts", svelte: "src/ui/kit", owned: ["src/ui/kit"] },
-  unpackage: {
+  unipackage: {
     css: "packages/frontend/src/kit",
     fonts: "packages/frontend/src/kit/fonts",
     svelte: "packages/frontend/src/kit",
