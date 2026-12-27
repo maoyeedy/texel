@@ -8,6 +8,8 @@ Packs sprites into sprite sheets for Unity and other engines, in the browser or 
 
 **Web app:** <https://maoyeedy.github.io/texel/>. Drop your sprites on it and press **Save to Folder...** or **Export ZIP**; nothing to install.
 
+**Save to Folder...** keeps the import settings you changed in Unity, and works in Chrome and Edge only.
+
 It also cuts a sheet back into images, and writes data for Godot, Phaser, PixiJS, Spine, Unreal Engine and more.
 
 Your images stay on your PC, unless you turn on **Tinify**, which sends the sheet to TinyPNG.
