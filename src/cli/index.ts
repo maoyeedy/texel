@@ -1,4 +1,4 @@
-// CLI entry point for bun compile (AOT).
+// CLI entry point, for the npm package texel-cli (Node) and for bun compile.
 // Packs images from a directory into sprite sheets headlessly:
 // PNG/JPEG decoding via pure-TS decoders (node:zlib + vendored jpeg-js),
 // packing via the client PackProcessor/packers, sheet rendering through a
@@ -9,6 +9,8 @@
 
 import { readdir, mkdir, open, readFile, writeFile } from "node:fs/promises";
 import { extname, join, resolve as resolvePath } from "node:path";
+
+import appInfo from "../../package.json";
 
 import PackProcessor from "../client/PackProcessor.ts";
 import type { IPackError } from "../client/PackProcessor.ts";
@@ -50,6 +52,7 @@ interface CliOptions {
   filterMode: string;
   listExporters: boolean;
   help: boolean;
+  version: boolean;
 }
 
 const IMAGE_EXTENSIONS = new Set([".png", ".jpg", ".jpeg"]);
@@ -61,7 +64,7 @@ function printUsage(): void {
   console.log("");
   console.log("Options:");
   console.log("  -w, --width <px>          Max sheet width (default: 2048; 0 = no limit; up to 16384)");
-  console.log("  -h, --height <px>         Max sheet height (default: 2048; 0 = no limit; up to 16384)");
+  console.log("      --height <px>         Max sheet height (default: 2048; 0 = no limit; up to 16384)");
   console.log("  -p, --padding <px>        Padding between sprites (default: 0)");
   console.log("  -e, --extrude <px>        Extrude pixels (default: 0)");
   console.log('  -x, --exporter <type>     Exporter type (default: "Unity")');
@@ -86,7 +89,8 @@ function printUsage(): void {
   console.log("import settings, so the two options above don't change it.");
   console.log("The GUID of a new one comes from the texture name, so give each sheet in a Unity project its own --name.");
   console.log("      --list-exporters      List available exporter types");
-  console.log("      --help                Show this help");
+  console.log("  -v, --version             Show the version");
+  console.log("  -h, --help                Show this help");
   console.log("");
   console.log("Long options also accept --option=value syntax.");
 }
@@ -122,6 +126,7 @@ function parseArgs(args: string[]): CliOptions {
     filterMode: "Bilinear",
     listExporters: false,
     help: false,
+    version: false,
   };
 
   // Split --opt=value into two entries so the loop below stays simple.
@@ -155,14 +160,22 @@ function parseArgs(args: string[]): CliOptions {
     };
 
     switch (arg) {
+      case "-h":
+        // It was the sheet height in 2.0.0: an old script must fail, not print help and exit 0.
+        if (/^\d/.test(flat[i + 1] ?? "")) throw new Error(`-h shows the help. For the sheet height use --height ${flat[i + 1]}.`);
+        opts.help = true;
+        break;
       case "--help":
         opts.help = true;
+        break;
+      case "-v":
+      case "--version":
+        opts.version = true;
         break;
       case "-w":
       case "--width":
         opts.width = readNumber();
         break;
-      case "-h":
       case "--height":
         opts.height = readNumber();
         break;
@@ -346,6 +359,11 @@ async function main(): Promise<void> {
 
   if (opts.help || args.length === 0) {
     printUsage();
+    process.exit(0);
+  }
+
+  if (opts.version) {
+    console.log(appInfo.version);
     process.exit(0);
   }
 
