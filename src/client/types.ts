@@ -74,7 +74,6 @@ export interface IPackOptions {
   textureName?: string;
   textureFormat?: string;
   fileName?: string;
-  savePath?: string;
   removeFileExtension?: boolean;
   prependFolderName?: boolean;
   base64Export?: boolean;

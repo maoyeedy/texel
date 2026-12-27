@@ -3,7 +3,7 @@ import appInfo from "../../../package.json";
 import { GET } from "../utils/ajax.ts";
 import formatters from "./formatters.ts";
 import { prepareData } from "./prepare.ts";
-import { UNITY, unityMeta } from "./unity.ts";
+import { UNITY, unityMeta, type IOldSheet } from "./unity.ts";
 import type { IExporterDef, IExporterTemplateData, IPackedRect, IPackOptions } from "../types.ts";
 
 type MustacheStatic = (typeof import("mustache"))["default"];
@@ -49,6 +49,19 @@ function getExporterByType(type: string): IExporterDef | null {
 }
 
 /**
+ * The data file of one sheet. Over an `old` Unity sheet it keeps that one's import settings, which `kept` tells.
+ */
+async function exportData(exporter: IExporterDef, data: IPackedRect[], options: IPackOptions, old?: IOldSheet): Promise<{ text: string; kept: boolean }> {
+  // Unity's .meta escapes and hashes, which a template cannot.
+  if (exporter.type === UNITY) return unityMeta(data, options, old);
+  return { text: await renderTemplate(exporter, data, options), kept: false };
+}
+
+async function startExporter(exporter: IExporterDef, data: IPackedRect[], options: IPackOptions): Promise<string> {
+  return (await exportData(exporter, data, options)).text;
+}
+
+/**
  * Renders packed rect data through an exporter's Mustache template.
  * Templates are fetched on first use and cached on the exporter definition.
  * @param exporter - The exporter definition (from the list).,
@@ -56,10 +69,7 @@ function getExporterByType(type: string): IExporterDef | null {
  * @param options - Packing options for template configuration.
  * @returns The rendered output string.
  */
-function startExporter(exporter: IExporterDef, data: IPackedRect[], options: IPackOptions): Promise<string> {
-  // Unity's .meta escapes and hashes, which a template cannot.
-  if (exporter.type === UNITY) return new Promise<string>((resolve) => resolve(unityMeta(data, options).text));
-
+function renderTemplate(exporter: IExporterDef, data: IPackedRect[], options: IPackOptions): Promise<string> {
   return loadMustache().then(
     (mustache) =>
       new Promise<string>((resolve, reject) => {
@@ -109,5 +119,5 @@ function finishExporter(
   }
 }
 
-export { getExporterByType, startExporter, loadMustache };
+export { getExporterByType, exportData, startExporter, loadMustache };
 export default list;

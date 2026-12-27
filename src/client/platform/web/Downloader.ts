@@ -1,7 +1,7 @@
 import type { IExportFile } from "../../types.ts";
 
 class Downloader {
-  static run(files: IExportFile[], fileName: string, _savePath?: string): void {
+  static run(files: IExportFile[], fileName: string): void {
     const ext = fileName.split(".").pop();
     if (ext !== "zip") fileName = fileName + ".zip";
 
