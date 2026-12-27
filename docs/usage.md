@@ -8,7 +8,7 @@
 
 ## Command line
 
-With [Node.js](https://nodejs.org) 22 or later, or [Bun](https://bun.sh):
+With [Node.js](https://nodejs.org) 24 or later, or [Bun](https://bun.sh):
 
 ```shell
 npx texel-cli my-sprites out
