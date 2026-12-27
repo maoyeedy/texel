@@ -46,9 +46,9 @@ test("an empty image from the browser is an error, not a file", async () => {
 });
 
 test("Reset brings every shown setting back and keeps the hidden ones", () => {
-  const changed = applyOptionsDefaults({ width: 64, padding: 2, textureName: "hero", packer: "OptimalPacker", tinifyKey: "key" });
+  const changed = applyOptionsDefaults({ width: 64, padding: 2, textureName: "hero", packer: "OptimalPacker", tinifyKey: "key", savePath: "out" });
   expect(isDefaultOptions(changed)).toBe(false);
   const reset = resetOptions(changed);
-  expect(reset).toMatchObject({ width: 2048, padding: 0, textureName: "texture", packer: "MaxRectsBin", tinifyKey: "key" });
+  expect(reset).toMatchObject({ width: 2048, padding: 0, textureName: "texture", packer: "MaxRectsBin", tinifyKey: "key", savePath: "out" });
   expect(isDefaultOptions(reset)).toBe(true);
 });

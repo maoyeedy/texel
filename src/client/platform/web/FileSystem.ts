@@ -32,13 +32,11 @@ export interface IFilePickerOptions {
   types?: IFilePickerAccept[];
   multiple?: boolean;
   suggestedName?: string;
-  mode?: "read" | "readwrite";
 }
 
 export interface IFileSystemWritable {
-  write(data: string | Uint8Array): Promise<void>;
+  write(data: string): Promise<void>;
   close(): Promise<void>;
-  abort(): Promise<void>;
 }
 
 export interface IFileSystemFileHandle {
@@ -52,9 +50,6 @@ export interface IFileSystemDirectoryHandle {
   kind: "directory";
   name: string;
   values(): AsyncIterableIterator<IFileSystemFileHandle | IFileSystemDirectoryHandle>;
-  getFileHandle(name: string, options?: { create?: boolean }): Promise<IFileSystemFileHandle>;
-  removeEntry(name: string): Promise<void>;
-  requestPermission?(options: { mode: "read" | "readwrite" }): Promise<PermissionState>;
 }
 
 export interface IFileSystemAccessWindow extends Window {
@@ -144,6 +139,18 @@ class FileSystem {
         if (callback) callback(images);
       });
     });
+  }
+
+  /**
+   * Picks a folder and returns its name.
+   * showDirectoryPicker() is promise-based only, so a picked folder name cannot
+   * be returned synchronously. The sync signature is kept because
+   * PackProperties.selectSavePath() calls it synchronously; it returns
+   * undefined on all platforms for now. Use addFolder() for the async
+   * directory picking flow.
+   */
+  static selectFolder(): string | undefined {
+    return undefined;
   }
 
   /**

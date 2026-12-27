@@ -16,7 +16,7 @@
 
   import { Observer, GLOBAL_EVENT } from "../Observer.ts";
 
-  import { Folder } from "../platform/index.ts";
+  import { FileSystem } from "../platform/index.ts";
 
   import type { IExporterDef, IPackOptions } from "../types.ts";
 
@@ -46,6 +46,7 @@
   let tinifyKeyRef: HTMLInputElement;
   let scaleRef: HTMLInputElement;
   let fileNameRef: HTMLInputElement;
+  let savePathRef: HTMLInputElement;
   let widthRef: HTMLInputElement;
   let heightRef: HTMLInputElement;
   let fixedSizeRef: HTMLInputElement;
@@ -132,6 +133,7 @@
     data.filter = filter;
     data.exporter = exporterType;
     data.fileName = fileNameRef.value;
+    data.savePath = savePathRef.value;
     data.width = Number(widthRef.value) || 0;
     data.height = Number(heightRef.value) || 0;
     data.fixedSize = fixedSizeRef.checked;
@@ -169,6 +171,7 @@
     filter = packOptions.filter;
     exporterType = packOptions.exporter;
     fileNameRef.value = packOptions.fileName;
+    savePathRef.value = packOptions.savePath;
     widthRef.value = String(Number(packOptions.width) || 0);
     heightRef.value = String(Number(packOptions.height) || 0);
     fixedSizeRef.checked = packOptions.fixedSize;
@@ -251,17 +254,17 @@
     Observer.emit(GLOBAL_EVENT.START_EXPORT);
   }
 
-  const canSave = Folder.isSupported();
-
-  function startSave(): void {
-    Observer.emit(GLOBAL_EVENT.START_SAVE);
-  }
-
   function editCustomExporter(): void {
     Observer.emit(GLOBAL_EVENT.SHOW_EDIT_CUSTOM_EXPORTER);
   }
 
-  const unityTitle = (title: string): string => (exporterType === UNITY ? title : "Only for the Unity format");
+  function selectSavePath(): void {
+    const dir = FileSystem.selectFolder();
+    if (dir) {
+      savePathRef.value = dir;
+      onExporterPropChanged();
+    }
+  }
 
   const FILTER_LABELS: Record<string, string> = { mask: "mask (silhouette)", grayscale: "grayscale (Rec.709)" };
   const formatOptions = exporters.map((node) => ({ value: node.type, label: FORMAT_LABELS[node.type] ?? node.type, meta: node.fileExt ? `.${node.fileExt}` : undefined }));
@@ -290,7 +293,7 @@
     return `${rounds ? "Rounds to" : "At most"} ${limitWidth || "any"}x${limitHeight || "any"}`;
   });
 
-  // What the export will hold.
+  // What the ZIP will hold.
   let files = $derived.by(() => {
     void renderTick;
     if (!sheets || failure) return null;
@@ -449,6 +452,10 @@
       </InspectorField>
       <!-- Desktop-only settings, kept for the form they are read through. -->
       <div class="u-rows" hidden={PLATFORM === "web"}>
+      <InspectorField label="Save Path" title="Path to save pack results" id="opt-savePath">
+        <input id="opt-savePath" bind:this={savePathRef} type="text" class="k-input" defaultValue={initialOptions.savePath} onblur={onExporterPropChanged} />
+        <button type="button" class="k-btn is-icon" aria-label="Select Folder" onclick={selectSavePath}><Icon name="folder-fill" /></button>
+      </InspectorField>
       <InspectorField label="Tinify" title="Tinify using https://tinypng.com" id="opt-tinify">
         <input id="opt-tinify" bind:this={tinifyRef} type="checkbox" class="k-check" defaultChecked={initialOptions.tinify} onchange={onExporterPropChanged} />
       </InspectorField>
@@ -456,15 +463,15 @@
         <input id="opt-tinifyKey" bind:this={tinifyKeyRef} type="text" class="k-input" defaultValue={initialOptions.tinifyKey} onblur={onExporterPropChanged} />
       </InspectorField>
       </div>
-      <!-- Unity only. Disabled for the other formats, not hidden: picking a format moves nothing. -->
-      <InspectorField label="Pixels Per Unit" title={unityTitle("Sprite pixels in one Unity unit, at Export Scale 1")} id="opt-pixelsPerUnit">
-        <input id="opt-pixelsPerUnit" bind:this={pixelsPerUnitRef} type="number" class="k-input u-number" defaultValue={String(initialOptions.pixelsPerUnit)} min="0" disabled={exporterType !== UNITY} onblur={onExporterPropChanged} onkeydown={handleEnterKey} />
+      <!-- Unity only, and last in the section: picking the format moves nothing above. -->
+      <div class="u-rows" hidden={exporterType !== UNITY}>
+      <InspectorField label="Pixels Per Unit" title="Sprite pixels in one Unity unit, at Export Scale 1" id="opt-pixelsPerUnit">
+        <input id="opt-pixelsPerUnit" bind:this={pixelsPerUnitRef} type="number" class="k-input u-number" defaultValue={String(initialOptions.pixelsPerUnit)} min="0" onblur={onExporterPropChanged} onkeydown={handleEnterKey} />
       </InspectorField>
-      <InspectorField label="Filter Mode" title={unityTitle("How Unity samples the texture")}>
+      <InspectorField label="Filter Mode" title="How Unity samples the texture">
         <Select
           label="Filter Mode"
-          title={unityTitle("How Unity samples the texture")}
-          disabled={exporterType !== UNITY}
+          title="How Unity samples the texture"
           options={FILTER_MODES.map((mode) => ({ value: mode, label: mode }))}
           value={filterMode}
           onchange={(picked) => {
@@ -473,6 +480,7 @@
           }}
         />
       </InspectorField>
+      </div>
     </InspectorSection>
 
     <InspectorSection title="Size">
@@ -595,14 +603,7 @@
       <div class="u-file"></div>
     {/if}
   </div>
-  <div class="u-exports">
-    {#if canSave}
-      <button type="button" class="k-btn is-primary" title={exportBlocked || undefined} disabled={!!exportBlocked} onclick={startSave}><Icon name="folder-fill" />Save to Folder...</button>
-    {/if}
-    <button type="button" class={["k-btn", !canSave && "is-primary"]} title={exportBlocked || undefined} aria-describedby={exporterType === UNITY ? "zip-note" : undefined} disabled={!!exportBlocked} onclick={startExport}><Icon name="download-simple" />Export ZIP</button>
-  </div>
-  <!-- Hidden for the other formats but still in its place, so that the bar keeps its height at every width. -->
-  <p id="zip-note" class={["k-note u-zip-note", exporterType !== UNITY && "is-off"]}>Unpacking the ZIP over an earlier sheet resets the import settings made in Unity{canSave ? "" : ". Save to Folder keeps them, but only works in Chrome and Edge"}</p>
+  <button type="button" class="k-btn is-primary" title={exportBlocked || undefined} disabled={!!exportBlocked} onclick={startExport}><Icon name="download-simple" />Export ZIP</button>
 </div>
 
 <style>
@@ -625,23 +626,6 @@
 
   .u-size-note.is-err {
     color: var(--sev-err);
-  }
-
-  .u-exports {
-    display: flex;
-    gap: var(--space-md);
-  }
-
-  .u-exports .is-primary {
-    flex: 1 1 auto;
-  }
-
-  .u-zip-note {
-    margin: 0;
-  }
-
-  .u-zip-note.is-off {
-    visibility: hidden;
   }
 
   .u-file {
