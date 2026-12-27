@@ -71,4 +71,4 @@ texel-specific rules and deviations.
 
 ## Planned work
 
-Work planned after 2.0.0 is in [../../docs/roadmap-2.1.md](../../docs/roadmap-2.1.md).
+Open work is in [../../docs/todo.md](../../docs/todo.md).
