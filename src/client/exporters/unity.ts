@@ -14,21 +14,6 @@ export interface IOldSheet {
   png?: { width: number; height: number };
 }
 
-/** The old sheet from its files' bytes: the .meta that an export is about to replace, and the PNG beside it if there is one. */
-export function readOldSheet(imageFile: string, metaBytes: Uint8Array, image?: Uint8Array): IOldSheet {
-  let meta: string;
-  try {
-    meta = new TextDecoder("utf-8", { fatal: true, ignoreBOM: true }).decode(metaBytes);
-  } catch (err) {
-    throw new Error(`Can't read ${imageFile}.meta: it is damaged. Restore it, or delete it to get a new one.`, { cause: err });
-  }
-
-  // Width and height stand at bytes 16 and 20 of a PNG, after the tag "IHDR".
-  const header = image && image.length >= 24 ? new DataView(image.buffer, image.byteOffset, 24) : undefined;
-  const png = header?.getUint32(12) === 0x49484452 ? { width: header.getUint32(16), height: header.getUint32(20) } : undefined;
-  return { meta, png };
-}
-
 interface ISheet {
   width: number;
   height: number;

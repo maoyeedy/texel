@@ -16,7 +16,7 @@ import PackProcessor from "../client/PackProcessor.ts";
 import type { IPackError } from "../client/PackProcessor.ts";
 import TextureRenderer from "../client/utils/TextureRenderer.ts";
 import { MAX_SIDE, sizeLimit } from "../client/maxSize.ts";
-import { FILTER_MODES, UNITY, nameClash, readOldSheet, unityMeta, type IOldSheet } from "../client/exporters/unity.ts";
+import { FILTER_MODES, UNITY, nameClash, unityMeta, type IOldSheet } from "../client/exporters/unity.ts";
 import { getPackerByType } from "../client/packers/index.ts";
 import type { IImageMap, IPackOptions, IPackResult } from "../client/types.ts";
 
@@ -327,11 +327,22 @@ async function readIfThere(path: string): Promise<Buffer | undefined> {
   }
 }
 
-/** The sheet that an export is about to replace: both files are read before anything is written. */
-async function oldSheetIn(dir: string, imageFile: string): Promise<IOldSheet | undefined> {
-  const meta = await readIfThere(join(dir, `${imageFile}.meta`));
-  if (!meta) return undefined;
-  return readOldSheet(imageFile, meta, await readIfThere(join(dir, imageFile)));
+/** The .meta that an export is about to replace, and the size of its PNG: both are read before anything is written. */
+async function readOldSheet(dir: string, imageFile: string): Promise<IOldSheet | undefined> {
+  const bytes = await readIfThere(join(dir, `${imageFile}.meta`));
+  if (!bytes) return undefined;
+
+  let meta: string;
+  try {
+    meta = new TextDecoder("utf-8", { fatal: true, ignoreBOM: true }).decode(bytes);
+  } catch (err) {
+    throw new Error(`Can't read ${imageFile}.meta: it is damaged. Restore it, or delete it to get a new one.`, { cause: err });
+  }
+
+  // Width and height stand at bytes 16 and 20 of a PNG.
+  const image = await readIfThere(join(dir, imageFile));
+  const png = image && image.length >= 24 && image.toString("latin1", 12, 16) === "IHDR" ? { width: image.readUInt32BE(16), height: image.readUInt32BE(20) } : undefined;
+  return { meta, png };
 }
 
 async function main(): Promise<void> {
@@ -501,7 +512,7 @@ async function main(): Promise<void> {
     let note = "";
     try {
       if (unity) {
-        const meta = unityMeta(sheet, exportOptions, await oldSheetIn(outputDir, imageFile));
+        const meta = unityMeta(sheet, exportOptions, await readOldSheet(outputDir, imageFile));
         content = meta.text;
         if (meta.kept) note = " (import settings kept)";
       } else content = renderExporter(exporter, sheet, exportOptions);

@@ -3,8 +3,7 @@
 ## Unity
 
 - Put the PNG and its `.png.meta` into `Assets/`. No package is needed.
-- Exporting again under the same name keeps references to the sprites. The command and the page's **Save to Folder...** also keep the import settings you changed in Unity; unpacking the page's ZIP over the old files resets them.
-- **Save to Folder...** needs a browser that lets a page write files, such as Chrome or Edge. Pick the folder that holds the old sheet. It asks before it replaces anything that is not an earlier sheet.
+- Exporting again under the same name keeps references to the sprites. The command also keeps the import settings you changed in Unity; the page's ZIP resets them.
 - Padding or extrude keeps neighbor sprites from bleeding in with Bilinear filtering.
 
 ## Command line

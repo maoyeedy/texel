@@ -28,6 +28,7 @@ export interface IPackOptionsForm {
   filter?: string;
   exporter?: string;
   fileName?: string;
+  savePath?: string;
   width?: number;
   height?: number;
   fixedSize?: boolean;
@@ -64,6 +65,7 @@ export function applyOptionsDefaults(data: IPackOptionsForm | null): IPackOption
   data.tinify = data.tinify === undefined ? false : data.tinify;
   data.tinifyKey = data.tinifyKey === undefined ? "" : data.tinifyKey;
   data.fileName = data.fileName || "pack-result";
+  data.savePath = data.savePath || "";
   // Clamped here too, so that a stored size beyond the limit heals itself.
   data.width = data.width === undefined ? 2048 : clampSide(data.width);
   data.height = data.height === undefined ? 2048 : clampSide(data.height);
@@ -96,8 +98,8 @@ export function prependsFolder(options: IPackOptionsFull, exporter: string): boo
 
 /** Every setting the Inspector shows back at its default; the hidden ones stay. */
 export function resetOptions(options: IPackOptionsFull): IPackOptionsFull {
-  const { tinify, tinifyKey } = options;
-  return { ...applyOptionsDefaults(null), tinify, tinifyKey };
+  const { tinify, tinifyKey, savePath } = options;
+  return { ...applyOptionsDefaults(null), tinify, tinifyKey, savePath };
 }
 
 export function sameOptions(a: IPackOptionsFull, b: IPackOptionsFull): boolean {
