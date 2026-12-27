@@ -10,7 +10,7 @@
   let { message, closeCallback }: Props = $props();
 
   /** Buttons that lose something: focus starts on Cancel beside them. */
-  const CAUTION = new Set(["removeAll", "discard"]);
+  const CAUTION = new Set(["removeAll", "discard", "replace"]);
 
   let buttons = $derived(Object.entries(message?.buttons ?? {}));
   // Each queued message moves the focus to its own start.
@@ -31,7 +31,7 @@
   caution={buttons.some(([name]) => CAUTION.has(name))}
   step={key}
 >
-  <p>{String(message?.content ?? "")}</p>
+  {#each String(message?.content ?? "").split("\n") as line}<p>{line}</p>{/each}
   {#snippet actions()}
     {#each buttons as [name, button], index (name)}
       <button type="button" class={["k-btn", CAUTION.has(name) ? "is-caution" : index === 0 && "is-primary"]} onclick={() => onButtonClick(button)}>{button.caption}</button>

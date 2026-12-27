@@ -6,7 +6,7 @@ Packs sprites into sprite sheets for Unity and other engines, in the browser or 
 
 ## Start
 
-**Web app:** <https://maoyeedy.github.io/texel/>. Drop your sprites on it and press **Export ZIP**; nothing to install.
+**Web app:** <https://maoyeedy.github.io/texel/>. Drop your sprites on it and press **Save to Folder...** or **Export ZIP**; nothing to install.
 
 It also cuts a sheet back into images, and writes data for Godot, Phaser, PixiJS, Spine, Unreal Engine and more.
 

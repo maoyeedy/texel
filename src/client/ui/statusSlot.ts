@@ -1,3 +1,4 @@
+import { SAVED_TITLE } from "../exporters/folderPlan.ts";
 import { Observer, GLOBAL_EVENT } from "../Observer.ts";
 import type { IMessageBoxButton } from "./types.ts";
 
@@ -50,9 +51,9 @@ export function createStatusSlot(onChange: (shown: IStatus | null) => void): { c
   const onClearStatus = (status: IStatus): void => {
     if (message === status) show(null);
   };
-  // A question is answered in its dialog; only statements are repeated here.
-  const onShowMessage = (content: unknown, buttons: Record<string, IMessageBoxButton> | null = null): void => {
-    if (!buttons) show({ text: String(content), kind: "err", timeout: ERROR_CLEAR_MS });
+  // A question is answered in its dialog, and a finished save is no error; the other statements are repeated here.
+  const onShowMessage = (content: unknown, buttons: Record<string, IMessageBoxButton> | null = null, title?: string): void => {
+    if (!buttons && title !== SAVED_TITLE) show({ text: String(content), kind: "err", timeout: ERROR_CLEAR_MS });
   };
 
   Observer.on(GLOBAL_EVENT.SHOW_SHADER, onShowShader);

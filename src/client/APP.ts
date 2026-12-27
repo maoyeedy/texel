@@ -3,12 +3,15 @@ import PackProcessor from "./PackProcessor.ts";
 import type { IPackError } from "./PackProcessor.ts";
 import TextureRenderer from "./utils/TextureRenderer.ts";
 import { getFilterByType } from "./filters/index.ts";
-import { startExporter } from "./exporters/index.ts";
+import { exportData } from "./exporters/index.ts";
 import { exportFileNames } from "./exporters/fileNames.ts";
-import { UNITY, nameClash } from "./exporters/unity.ts";
+import { UNITY, nameClash, readOldSheet, type IOldSheet } from "./exporters/unity.ts";
+import { failedText, planFiles, questionText, SAVED_TITLE, savedText, type IPlannedFile, type ISheetFiles } from "./exporters/folderPlan.ts";
 import { sizeFix, type ISizeFix } from "./maxSize.ts";
 import Tinifyer from "./platform/web/Tinifyer.ts";
 import Downloader from "./platform/web/Downloader.ts";
+import Folder from "./platform/web/Folder.ts";
+import type { IFileSystemDirectoryHandle } from "./platform/web/FileSystem.ts";
 import type { IMessageBoxButton } from "./ui/types.ts";
 import type { IExportFile, IImageMap, IPackOptions, IPackedRect, IPackResult } from "./types.ts";
 
@@ -17,6 +20,12 @@ interface IPackedSheet {
   data: IPackedRect[];
   buffer: HTMLCanvasElement;
   renderer: TextureRenderer;
+}
+
+/** Every file of an export, and the same by sheet. */
+interface IMadeFiles {
+  files: IExportFile[];
+  sheets: ISheetFiles[];
 }
 
 /** Why the latest pack failed. The sheet of an earlier pack stays on screen but is not exported. */
@@ -42,6 +51,7 @@ class APP {
   packResult: IPackedSheet[] | null;
   packError: IPackError | null;
   private packTimer: ReturnType<typeof setTimeout> | null = null;
+  private saving = false;
 
   constructor() {
     APP.i = this;
@@ -58,6 +68,7 @@ class APP {
     Observer.on(GLOBAL_EVENT.PACK_OPTIONS_CHANGED, (data: IPackOptions) => this.onPackOptionsChanged(data));
     Observer.on(GLOBAL_EVENT.PACK_EXPORTER_CHANGED, (data: IPackOptions) => this.onPackExporterOptionsChanged(data));
     Observer.on(GLOBAL_EVENT.START_EXPORT, () => this.startExport());
+    Observer.on(GLOBAL_EVENT.START_SAVE, () => void this.startSave());
   }
 
   onImagesListChanged(data: IImageMap): void {
@@ -158,7 +169,8 @@ class APP {
     };
   }
 
-  startExport(): void {
+  /** Whether there is a sheet to export; if not, the page says why. */
+  private hasSheet(): boolean {
     // A pack still waiting for its debounce has to run first, or the old sheet goes out.
     if (this.packTimer !== null) {
       clearTimeout(this.packTimer);
@@ -167,12 +179,17 @@ class APP {
     }
 
     // The sheet of an earlier pack no longer matches the settings; the preview says why.
-    if (this.packError) return;
+    if (this.packError) return false;
 
     if (!this.packResult || !this.packResult.length) {
       Observer.emit(GLOBAL_EVENT.SHOW_MESSAGE, "Please, add images first");
-      return;
+      return false;
     }
+    return true;
+  }
+
+  startExport(): void {
+    if (!this.hasSheet()) return;
 
     Observer.emit(GLOBAL_EVENT.SHOW_SHADER);
     setTimeout(() => {
@@ -181,12 +198,79 @@ class APP {
   }
 
   async doExport(): Promise<void> {
+    const made = await this.makeFiles();
+    if (!made) return;
+
+    Downloader.run(made.files, this.packOptions.fileName as string);
+    Observer.emit(GLOBAL_EVENT.HIDE_SHADER);
+  }
+
+  async startSave(): Promise<void> {
+    if (this.saving) return;
+    this.saving = true;
+    try {
+      // First of all: the browser opens the dialog only right after the click.
+      const dir = await Folder.pick();
+      if (!dir || !this.hasSheet()) return;
+
+      Observer.emit(GLOBAL_EVENT.SHOW_SHADER);
+      await new Promise((resolve) => setTimeout(resolve, 0));
+      await this.doSave(dir);
+    } catch (e) {
+      Observer.emit(GLOBAL_EVENT.HIDE_SHADER);
+      Observer.emit(GLOBAL_EVENT.SHOW_MESSAGE, `Nothing was saved. ${e instanceof Error ? e.message : String(e)}\nChoose another folder, or use Export ZIP.`);
+    } finally {
+      this.saving = false;
+    }
+  }
+
+  /** Makes every file and reads what is in the folder; asks before it replaces what is no earlier sheet. */
+  async doSave(dir: IFileSystemDirectoryHandle): Promise<void> {
+    const unity = this.packOptions.exporter!.type === UNITY;
+    const made = await this.makeFiles(async (image) => {
+      const meta = unity ? await Folder.read(dir, `${image}.meta`) : undefined;
+      return meta && readOldSheet(image, meta, await Folder.read(dir, image));
+    });
+    if (!made) return;
+
+    const found = new Set<string>();
+    for (const { name } of made.files) if (await Folder.find(dir, name)) found.add(name);
+    const plan = planFiles(made.sheets, found, unity);
+
+    const ask = plan.filter((file) => file.action === "ask").map((file) => file.name);
+    if (!ask.length) {
+      await this.writeFolder(dir, made, plan, unity);
+      return;
+    }
+    const replace = (): void => {
+      Observer.emit(GLOBAL_EVENT.SHOW_SHADER);
+      void this.writeFolder(dir, made, plan, unity);
+    };
+    const caption = `Replace ${ask.length} ${ask.length === 1 ? "File" : "Files"}`;
+    Observer.emit(GLOBAL_EVENT.HIDE_SHADER);
+    Observer.emit(GLOBAL_EVENT.SHOW_MESSAGE, questionText(dir.name, ask), { replace: { caption, callback: replace } }, "Replace Files");
+  }
+
+  private async writeFolder(dir: IFileSystemDirectoryHandle, made: IMadeFiles, plan: IPlannedFile[], unity: boolean): Promise<void> {
+    this.saving = true;
+    const files = made.files.map((file, ix) => ({ ...file, isNew: plan[ix].action === "new" }));
+    // Data files before their pictures: if a picture fails, the next save still reads the old one's size, which decides about Unity's max size.
+    const { written, failed } = await Folder.write(dir, files.toReversed());
+    this.saving = false;
+    Observer.emit(GLOBAL_EVENT.HIDE_SHADER);
+    if (failed) Observer.emit(GLOBAL_EVENT.SHOW_MESSAGE, failedText(dir.name, plan, written, failed), null, written.length ? "Export Incomplete" : "Export Failed");
+    else Observer.emit(GLOBAL_EVENT.SHOW_MESSAGE, savedText(dir.name, plan, made.sheets, unity), null, SAVED_TITLE);
+  }
+
+  /** Every file of the export. Null when one can't be made; the page has said why. `oldSheet` reads the sheet that is to be replaced. */
+  private async makeFiles(oldSheet?: (image: string) => Promise<IOldSheet | undefined>): Promise<IMadeFiles | null> {
     const exporter = this.packOptions.exporter!;
     const textureName = this.packOptions.textureName as string;
     const filterClass = getFilterByType(this.packOptions.filter as string)!;
     const filter = new filterClass();
 
     const files: IExportFile[] = [];
+    const sheets: ISheetFiles[] = [];
 
     const packResult = this.packResult!;
 
@@ -213,7 +297,7 @@ class APP {
       }
       Observer.emit(GLOBAL_EVENT.HIDE_SHADER);
       Observer.emit(GLOBAL_EVENT.SHOW_MESSAGE, `${clash.message} ${advice}`, buttons);
-      return;
+      return null;
     }
 
     const names = exportFileNames(textureName, this.packOptions.textureFormat as string, exporter.fileExt, packResult.length);
@@ -233,7 +317,7 @@ class APP {
       if (!buffer || imageData === "data:,") {
         Observer.emit(GLOBAL_EVENT.HIDE_SHADER);
         Observer.emit(GLOBAL_EVENT.SHOW_MESSAGE, TOO_LARGE);
-        return;
+        return null;
       }
       // Strip the data-URL prefix up to the first comma. Equivalent to
       // split(",")/shift()/join(",") (empty string when no comma is present)
@@ -246,7 +330,7 @@ class APP {
       } catch (e) {
         Observer.emit(GLOBAL_EVENT.HIDE_SHADER);
         Observer.emit(GLOBAL_EVENT.SHOW_MESSAGE, e);
-        return;
+        return null;
       }
 
       files.push({
@@ -276,19 +360,17 @@ class APP {
       };
 
       try {
-        files.push({
-          name: names.data[ix],
-          content: await startExporter(exporter, item.data, options),
-        });
+        const { text, kept } = await exportData(exporter, item.data, options, await oldSheet?.(imageFile));
+        files.push({ name: names.data[ix], content: text });
+        sheets.push({ image: imageFile, data: names.data[ix], kept });
       } catch (e) {
         Observer.emit(GLOBAL_EVENT.HIDE_SHADER);
         Observer.emit(GLOBAL_EVENT.SHOW_MESSAGE, `Export error: ${e instanceof Error ? e.message : String(e)}`);
-        return;
+        return null;
       }
     }
 
-    Downloader.run(files, this.packOptions.fileName as string, this.packOptions.savePath);
-    Observer.emit(GLOBAL_EVENT.HIDE_SHADER);
+    return { files, sheets };
   }
 }
 

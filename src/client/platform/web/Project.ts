@@ -19,7 +19,6 @@ const MAX_RECENT_PROJECTS = 10;
 /** Persisted project file (.ftpp) content. Image binary data is not persisted. */
 export interface IProjectData {
   meta: { version: string };
-  savePath: string;
   images: IImageMeta[];
   folders: string[];
   packOptions: Record<string, unknown>;
@@ -71,7 +70,6 @@ class Project {
     const images: IImageMeta[] = [];
     const folders: string[] = [];
     const packOptions: Record<string, unknown> = {};
-    let savePath = "";
 
     if (app) {
       for (const key of Object.keys(app.images)) {
@@ -98,15 +96,10 @@ class Project {
       }
 
       packOptions.exporter = app.packOptions.exporter ? app.packOptions.exporter.type : undefined;
-
-      if (typeof app.packOptions.savePath === "string") {
-        savePath = app.packOptions.savePath;
-      }
     }
 
     return {
       meta: { version: appInfo.version },
-      savePath: savePath,
       images: images,
       folders: folders,
       packOptions: packOptions,
