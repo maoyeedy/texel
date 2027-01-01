@@ -3,13 +3,17 @@ name: CI
 on:
   pull_request:
     branches: [main]
+  # The release workflows run these checks before they publish.
+  workflow_call:
 
 permissions:
   contents: read
 
 concurrency:
-  group: ${{ github.workflow }}-${{ github.ref }}
-  cancel-in-progress: true
+  # When a release workflow calls this one, github.workflow is the caller's name.
+  # The event keeps a manual dry run on a tag from cancelling that tag's release.
+  group: ${{ github.workflow }}-${{ github.event_name }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
   check:

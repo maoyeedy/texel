@@ -67,7 +67,7 @@ texel-specific rules and deviations.
 
 ## CI/CD
 
-- `.github/workflows/ci.yml` -- `check` runs install, `bun run check`, build, and CLI compile on PRs targeting `main` only, not on pushes; `.github/workflows/deploy.yml` builds and publishes GitHub Pages on pushes to `main`; `.github/workflows/release.yml` attaches the built page as `texel-<tag>.zip` to a published GitHub release; `.github/workflows/npm-publish.yml` publishes `texel-cli` when a release is created (steps: `~/.claude/docs/npm.md`).
+- `.github/workflows/ci.yml` -- `check` runs install, `bun run check`, build, and CLI compile on PRs targeting `main`, not on pushes, and before each release workflow (both also run as dry runs on manual start and on PRs that touch them); `.github/workflows/deploy.yml` builds and publishes GitHub Pages on pushes to `main`; `.github/workflows/release.yml` attaches the built page as `texel-<tag>.zip` to a published GitHub release; `.github/workflows/npm-publish.yml` publishes `texel-cli` when a release is created (steps: `~/.claude/docs/npm.md`).
 
 ## Planned work
 
